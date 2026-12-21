@@ -219,6 +219,8 @@ typedef struct McDock {
     /* Visual drop-position indicator when dragging an icon from Workbench */
     int drop_mark_idx;          /* -1 = hidden, 0..pinned_count = insert slot */
     WORD drop_mark_pos;         /* pixel coordinate of marker line */
+    BOOL drop_mark_drawn;       /* drawn directly to screen bitmap while layers locked */
+    WORD drop_mark_drawn_pos;   /* coordinate currently drawn directly on screen */
 
     /* Launch animation (AmigaOS busy clock + pulsing frame) */
     BOOL ops_open;              /* the Ops overview is showing */

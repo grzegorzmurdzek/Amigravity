@@ -3578,29 +3578,141 @@ static void render_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H)
         }
     }
     if (has_knob(dk)) draw_knob(dk, rp, W, H, txt_pen);
-    if (dk->drop_mark_idx >= 0) {
-        BOOL row = (BOOL)(dk->cfg->dock_pos == MC_DOCK_BOTTOM);
-        WORD pos = dk->drop_mark_pos;
-        if (row) {
-            if (pos < 3) pos = 3;
-            if (pos > W - 4) pos = (WORD)(W - 4);
-            d_fill_rect(rp, (WORD)(pos - 2), 5, (WORD)(pos + 2), (WORD)(H - 6), dk->pen_shadow);
-            d_fill_rect(rp, (WORD)(pos - 1), 6, (WORD)(pos + 1), (WORD)(H - 7), dk->pen_active);
-            d_fill_rect(rp, pos, 6, pos, (WORD)(H - 7), dk->pen_shine);
-            /* small end caps */
-            d_fill_rect(rp, (WORD)(pos - 4), 4, (WORD)(pos + 4), 5, dk->pen_shine);
-            d_fill_rect(rp, (WORD)(pos - 4), (WORD)(H - 6), (WORD)(pos + 4), (WORD)(H - 5), dk->pen_shine);
-        } else {
-            if (pos < 3) pos = 3;
-            if (pos > H - 4) pos = (WORD)(H - 4);
-            d_fill_rect(rp, 5, (WORD)(pos - 2), (WORD)(W - 6), (WORD)(pos + 2), dk->pen_shadow);
-            d_fill_rect(rp, 6, (WORD)(pos - 1), (WORD)(W - 7), (WORD)(pos + 1), dk->pen_active);
-            d_fill_rect(rp, 6, pos, (WORD)(W - 7), pos, dk->pen_shine);
-            d_fill_rect(rp, 4, (WORD)(pos - 4), 5, (WORD)(pos + 4), dk->pen_shine);
-            d_fill_rect(rp, (WORD)(W - 6), (WORD)(pos - 4), (WORD)(W - 5), (WORD)(pos + 4), dk->pen_shine);
+#undef cached
+}
+
+#define DROP_MARK_HALF 5
+
+static void draw_drop_marker_rp(const McDock *dk, struct RastPort *rp,
+                                WORD ox, WORD oy, WORD W, WORD H, WORD pos) {
+    BOOL row = (BOOL)(dk->cfg->dock_pos == MC_DOCK_BOTTOM);
+    if (row) {
+        if (pos < DROP_MARK_HALF + 1) pos = DROP_MARK_HALF + 1;
+        if (pos > W - DROP_MARK_HALF - 2) pos = (WORD)(W - DROP_MARK_HALF - 2);
+        /* Dark outer outline + bright white core (visible on light & dark presets) */
+        d_fill_rect(rp, (WORD)(ox + pos - 2), (WORD)(oy + 4),
+                        (WORD)(ox + pos + 2), (WORD)(oy + H - 5), dk->pen_shadow);
+        d_fill_rect(rp, (WORD)(ox + pos - 1), (WORD)(oy + 4),
+                        (WORD)(ox + pos + 1), (WORD)(oy + H - 5), dk->pen_shine);
+        /* Crisp top & bottom T-caps so bar stays visible above/below dragged icon */
+        d_fill_rect(rp, (WORD)(ox + pos - DROP_MARK_HALF), (WORD)(oy + 2),
+                        (WORD)(ox + pos + DROP_MARK_HALF), (WORD)(oy + 5), dk->pen_shadow);
+        d_fill_rect(rp, (WORD)(ox + pos - (DROP_MARK_HALF - 1)), (WORD)(oy + 3),
+                        (WORD)(ox + pos + (DROP_MARK_HALF - 1)), (WORD)(oy + 4), dk->pen_shine);
+        d_fill_rect(rp, (WORD)(ox + pos - DROP_MARK_HALF), (WORD)(oy + H - 6),
+                        (WORD)(ox + pos + DROP_MARK_HALF), (WORD)(oy + H - 3), dk->pen_shadow);
+        d_fill_rect(rp, (WORD)(ox + pos - (DROP_MARK_HALF - 1)), (WORD)(oy + H - 5),
+                        (WORD)(ox + pos + (DROP_MARK_HALF - 1)), (WORD)(oy + H - 4), dk->pen_shine);
+    } else {
+        if (pos < DROP_MARK_HALF + 1) pos = DROP_MARK_HALF + 1;
+        if (pos > H - DROP_MARK_HALF - 2) pos = (WORD)(H - DROP_MARK_HALF - 2);
+        d_fill_rect(rp, (WORD)(ox + 4), (WORD)(oy + pos - 2),
+                        (WORD)(ox + W - 5), (WORD)(oy + pos + 2), dk->pen_shadow);
+        d_fill_rect(rp, (WORD)(ox + 4), (WORD)(oy + pos - 1),
+                        (WORD)(ox + W - 5), (WORD)(oy + pos + 1), dk->pen_shine);
+        d_fill_rect(rp, (WORD)(ox + 2), (WORD)(oy + pos - DROP_MARK_HALF),
+                        (WORD)(ox + 5), (WORD)(oy + pos + DROP_MARK_HALF), dk->pen_shadow);
+        d_fill_rect(rp, (WORD)(ox + 3), (WORD)(oy + pos - (DROP_MARK_HALF - 1)),
+                        (WORD)(ox + 4), (WORD)(oy + pos + (DROP_MARK_HALF - 1)), dk->pen_shine);
+        d_fill_rect(rp, (WORD)(ox + W - 6), (WORD)(oy + pos - DROP_MARK_HALF),
+                        (WORD)(ox + W - 3), (WORD)(oy + pos + DROP_MARK_HALF), dk->pen_shadow);
+        d_fill_rect(rp, (WORD)(ox + W - 5), (WORD)(oy + pos - (DROP_MARK_HALF - 1)),
+                        (WORD)(ox + W - 4), (WORD)(oy + pos + (DROP_MARK_HALF - 1)), dk->pen_shine);
+    }
+}
+
+static void drop_marker_strip_rect(const McDock *dk, WORD W, WORD H, WORD pos,
+                                   WORD *rx, WORD *ry, WORD *rw, WORD *rh) {
+    BOOL row = (BOOL)(dk->cfg->dock_pos == MC_DOCK_BOTTOM);
+    if (row) {
+        if (pos < DROP_MARK_HALF + 1) pos = DROP_MARK_HALF + 1;
+        if (pos > W - DROP_MARK_HALF - 2) pos = (WORD)(W - DROP_MARK_HALF - 2);
+        *rx = (WORD)(pos - DROP_MARK_HALF);
+        *ry = 2;
+        *rw = (WORD)(DROP_MARK_HALF * 2 + 1);
+        *rh = (WORD)(H - 4);
+    } else {
+        if (pos < DROP_MARK_HALF + 1) pos = DROP_MARK_HALF + 1;
+        if (pos > H - DROP_MARK_HALF - 2) pos = (WORD)(H - DROP_MARK_HALF - 2);
+        *rx = 2;
+        *ry = (WORD)(pos - DROP_MARK_HALF);
+        *rw = (WORD)(W - 4);
+        *rh = (WORD)(DROP_MARK_HALF * 2 + 1);
+    }
+}
+
+/* Check whether any other visible window overlaps the given screen rect,
+ * using LockIBase only so we never deadlock when Workbench holds LockLayers. */
+static BOOL rect_covered_nolayerlock(const McDock *dk, WORD sx, WORD sy, WORD sw, WORD sh) {
+    BOOL covered = FALSE;
+    ULONG lock;
+    struct Layer *me, *l;
+    struct Task *self = FindTask(NULL);
+    WORD x1 = (WORD)(sx + sw - 1);
+    WORD y1 = (WORD)(sy + sh - 1);
+
+    if (!dk || !dk->win || !dk->win->WLayer) return TRUE;
+    lock = LockIBase(0);
+    me = dk->win->WLayer;
+    for (l = me->front; l != NULL; l = l->front) {
+        struct Window *w = (struct Window *)l->Window;
+        if (!w || (l->Flags & LAYERHIDDEN)) continue;
+        if (w->UserPort && (w->UserPort->mp_Flags & PF_ACTION) == PA_SIGNAL &&
+            w->UserPort->mp_SigTask == self) continue;
+        if (l->bounds.MinX <= x1 && l->bounds.MaxX >= sx &&
+            l->bounds.MinY <= y1 && l->bounds.MaxY >= sy) {
+            covered = TRUE;
+            break;
         }
     }
-#undef cached
+    UnlockIBase(lock);
+    return covered;
+}
+
+static void drop_marker_erase_direct(McDock *dk) {
+    WORD W, H, rx, ry, rw, rh;
+    if (!dk->drop_mark_drawn || !dk->is_open || !dk->win || !dk->scr ||
+        !dk->scr->RastPort.BitMap || !dk->bf.ready || !dk->bf.bm) {
+        dk->drop_mark_drawn = FALSE;
+        return;
+    }
+    W = dk->win->Width;
+    H = dk->win->Height;
+    if (dk->bf.w != (UWORD)W || dk->bf.h != (UWORD)H) {
+        dk->drop_mark_drawn = FALSE;
+        return;
+    }
+    drop_marker_strip_rect(dk, W, H, dk->drop_mark_drawn_pos, &rx, &ry, &rw, &rh);
+    if (rx >= 0 && ry >= 0 && rw > 0 && rh > 0 &&
+        rx + rw <= W && ry + rh <= H &&
+        !rect_covered_nolayerlock(dk, (WORD)(dk->win->LeftEdge + rx),
+                                      (WORD)(dk->win->TopEdge + ry), rw, rh)) {
+        WaitBlit();
+        BltBitMap(dk->bf.bm, rx, ry, dk->scr->RastPort.BitMap,
+                  (WORD)(dk->win->LeftEdge + rx), (WORD)(dk->win->TopEdge + ry),
+                  (UWORD)rw, (UWORD)rh, 0xC0, 0xFF, NULL);
+        WaitBlit();
+    }
+    dk->drop_mark_drawn = FALSE;
+}
+
+static void drop_marker_draw_direct(McDock *dk, WORD pos) {
+    WORD W, H, rx, ry, rw, rh;
+    struct RastPort srp;
+    if (!dk->is_open || !dk->win || !dk->scr || !dk->scr->RastPort.BitMap) return;
+    W = dk->win->Width;
+    H = dk->win->Height;
+    drop_marker_strip_rect(dk, W, H, pos, &rx, &ry, &rw, &rh);
+    if (rx < 0 || ry < 0 || rw <= 0 || rh <= 0 || rx + rw > W || ry + rh > H) return;
+    if (rect_covered_nolayerlock(dk, (WORD)(dk->win->LeftEdge + rx),
+                                     (WORD)(dk->win->TopEdge + ry), rw, rh)) return;
+    InitRastPort(&srp);
+    srp.BitMap = dk->scr->RastPort.BitMap;
+    SetDrMd(&srp, JAM1);
+    draw_drop_marker_rp(dk, &srp, dk->win->LeftEdge, dk->win->TopEdge, W, H, pos);
+    WaitBlit();
+    dk->drop_mark_drawn = TRUE;
+    dk->drop_mark_drawn_pos = pos;
 }
 
 static void render_dock(McDock *dk) {
@@ -3611,10 +3723,18 @@ static void render_dock(McDock *dk) {
     if (ensure_backfill_cache(&dk->bf, dk->scr, dk->dri, W, H)) {
         render_dock_into_rp(dk, &dk->bf.rp, W, H);
         dk->bf.ready = TRUE;
+        dk->drop_mark_drawn = FALSE;
         WaitBlit();
         BltBitMapRastPort(dk->bf.bm, 0, 0, dk->win->RPort, 0, 0, (UWORD)W, (UWORD)H, 0xC0);
+        if (dk->drop_mark_idx >= 0) {
+            draw_drop_marker_rp(dk, dk->win->RPort, 0, 0, W, H, dk->drop_mark_pos);
+        }
     } else {
+        dk->drop_mark_drawn = FALSE;
         render_dock_into_rp(dk, dk->win->RPort, W, H);
+        if (dk->drop_mark_idx >= 0) {
+            draw_drop_marker_rp(dk, dk->win->RPort, 0, 0, W, H, dk->drop_mark_pos);
+        }
     }
 }
 
@@ -5264,6 +5384,7 @@ void dock_tick(McDock *dk, struct Window *ov_win, struct Window *prefs_win) {
     ULONG lock;
     struct Screen *scr;
     BOOL need_raise = FALSE;
+    BOOL layers_free = TRUE;
     WORD mx = -1, my = -1;
     BOOL inside_dock = FALSE;
     BOOL inside_tt = FALSE;
@@ -5276,12 +5397,18 @@ void dock_tick(McDock *dk, struct Window *ov_win, struct Window *prefs_win) {
     ULONG cur_osig;
 
     app_ctl_poll();
-    rmb_trap_watch(dk->dock_id, dk->is_open ? dk->win : NULL);
+    if (dk->is_open && dk->scr) {
+        layers_free = AttemptSemaphore(&dk->scr->LayerInfo.Lock);
+        if (layers_free) ReleaseSemaphore(&dk->scr->LayerInfo.Lock);
+    }
+    if (layers_free) {
+        rmb_trap_watch(dk->dock_id, dk->is_open ? dk->win : NULL);
+    }
     if (dk->knob_down) {
         if (dk->dock_id && --dk->knob_ticks <= 0) begin_knob_move(dk);
         return;
     }
-    if (dk->is_open && !dk->win_drag && !dk->win_follow && dplug_tick(&dk->plugs)) render_dock(dk);
+    if (layers_free && dk->is_open && !dk->win_drag && !dk->win_follow && dplug_tick(&dk->plugs)) render_dock(dk);
 
     if (!dk->cfg->dock_enabled) {
         close_edge_strip(dk);
@@ -5413,17 +5540,20 @@ void dock_tick(McDock *dk, struct Window *ov_win, struct Window *prefs_win) {
         }
     }
 
-    if (do_recapture) {
+    if (layers_free && do_recapture) {
         int n = morph_snapshot(dk, g_morph_old);
         if (!dock_morph(dk, g_morph_old, n, TRUE)) dock_reopen_fresh_bg(dk);
         return;
     }
 
-    if (need_raise && win_mgr_is_covered(dk->win)) {
+    if (layers_free && need_raise && win_mgr_is_covered(dk->win)) {
         WindowToFront(dk->win);
     }
 
-    /* Live drop-slot indicator when dragging an icon over the Dock from Workbench */
+    /* Live drop-slot indicator when dragging an icon over the Dock from Workbench.
+     * Note: AmigaOS Workbench holds LockLayers() for the entire icon drag, so when
+     * layers are busy we draw/restore the narrow bar strip directly on the screen
+     * bitmap (keeping dk->bf.bm clean) and repaint normally once the drag ends. */
     {
         int want_slot = -1;
         WORD want_pos = 0;
@@ -5449,12 +5579,20 @@ void dock_tick(McDock *dk, struct Window *ov_win, struct Window *prefs_win) {
                 want_slot = calc_drop_slot(dk, lmx, lmy, &want_pos);
             }
         }
-        if (want_slot != dk->drop_mark_idx || (want_slot >= 0 && want_pos != dk->drop_mark_pos)) {
+        if (want_slot != dk->drop_mark_idx || (want_slot >= 0 && want_pos != dk->drop_mark_pos) ||
+            (layers_free && dk->drop_mark_drawn)) {
             dk->drop_mark_idx = want_slot;
             dk->drop_mark_pos = want_pos;
-            render_dock(dk);
+            if (layers_free) {
+                render_dock(dk);
+            } else {
+                if (dk->drop_mark_drawn) drop_marker_erase_direct(dk);
+                if (want_slot >= 0) drop_marker_draw_direct(dk, want_pos);
+            }
         }
     }
+
+    if (!layers_free) return;
 
     if (blocked_by_ui) {
         close_tooltip(dk);
@@ -5561,42 +5699,66 @@ static void collect_group_windows(McDock *dk, const McDockGroup *g, struct Windo
 
 static int calc_drop_slot(const McDock *dk, WORD mx, WORD my, WORD *out_pos) {
     BOOL row = (BOOL)(dk->cfg->dock_pos == MC_DOCK_BOTTOM);
+    WORD cur = row ? mx : my;
     int i;
     int best = -1;
     WORD best_pos = 0;
+    WORD prev_end = -1;
     BOOL have_any = FALSE;
+    WORD W, H;
 
     if (!dk || !dk->win) return 0;
+    W = dk->win->Width;
+    H = dk->win->Height;
 
     for (i = 0; i < dk->num_dhits; i++) {
         const DockHit *h = &dk->dhits[i];
         const McDockGroup *g;
-        WORD center, cur;
+        WORD s0, s1, center;
         if (h->kind != DHIT_WIN_ITEM || h->index < 0 || h->index >= dk->group_count) continue;
         g = &dk->groups[h->index];
         if (!g->is_pinned || g->pinned_idx < 0) continue;
-        have_any = TRUE;
-        center = row ? (WORD)((h->x0 + h->x1) / 2) : (WORD)((h->y0 + h->y1) / 2);
-        cur = row ? mx : my;
+        s0 = row ? h->x0 : h->y0;
+        s1 = row ? h->x1 : h->y1;
+        center = (WORD)((s0 + s1) / 2);
+        if (!have_any) have_any = TRUE;
         if (cur < center) {
-            if (best < 0 || g->pinned_idx < best) {
-                best = g->pinned_idx;
-                best_pos = row ? (WORD)(h->x0 - 2) : (WORD)(h->y0 - 2);
-            }
-        } else {
-            if (best < 0 || g->pinned_idx + 1 > best) {
-                best = g->pinned_idx + 1;
-                best_pos = row ? (WORD)(h->x1 + 2) : (WORD)(h->y1 + 2);
+            best = g->pinned_idx;
+            best_pos = (prev_end >= 0) ? (WORD)((prev_end + s0) / 2) : (WORD)(s0 - 2);
+            break;
+        }
+        best = g->pinned_idx + 1;
+        best_pos = (WORD)(s1 + 2);
+        prev_end = s1;
+    }
+
+    if (have_any && best >= 0 && prev_end >= 0) {
+        for (i = 0; i < dk->num_dhits; i++) {
+            const DockHit *h = &dk->dhits[i];
+            const McDockGroup *g;
+            WORD s0;
+            if (h->kind != DHIT_WIN_ITEM || h->index < 0 || h->index >= dk->group_count) continue;
+            g = &dk->groups[h->index];
+            if (!g->is_pinned || g->pinned_idx < 0) continue;
+            s0 = row ? h->x0 : h->y0;
+            if (s0 > prev_end) {
+                if (g->pinned_idx == best) {
+                    best_pos = (WORD)((prev_end + s0) / 2);
+                }
+                break;
             }
         }
     }
 
     if (!have_any) {
         best = dk->pinned_count;
-        best_pos = row ? (WORD)(dk->win->Width / 2) : (WORD)(dk->win->Height / 2);
+        best_pos = row ? (WORD)(W / 2) : (WORD)(H / 2);
     }
     if (best < 0) best = dk->pinned_count;
     if (best > dk->pinned_count) best = dk->pinned_count;
+    if (best_pos < DROP_MARK_HALF + 1) best_pos = DROP_MARK_HALF + 1;
+    if (row && best_pos > W - DROP_MARK_HALF - 2) best_pos = (WORD)(W - DROP_MARK_HALF - 2);
+    if (!row && best_pos > H - DROP_MARK_HALF - 2) best_pos = (WORD)(H - DROP_MARK_HALF - 2);
     if (out_pos) *out_pos = best_pos;
     return best;
 }
@@ -6868,8 +7030,10 @@ void dock_handle_app_messages(McDock *dk) {
                 WORD dummy_pos = 0;
                 insert_at = calc_drop_slot(dk, am->am_MouseX, am->am_MouseY, &dummy_pos);
             }
-            if (dk->drop_mark_idx >= 0) {
+            if (dk->drop_mark_idx >= 0 || dk->drop_mark_drawn) {
                 dk->drop_mark_idx = -1;
+                dk->drop_mark_drawn = FALSE;
+                if (dk->is_open) render_dock(dk);
             }
 
             if (am->am_ID == 1) {
