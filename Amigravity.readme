@@ -61,5 +61,3 @@ Support & Source
 ----------------
 Project page & updates: https://github.com/grzegorzmurdzek/Amigravity
 
-Note: Formerly known as MissionControl. Existing ENV:/ENVARC: MissionControl.*
-files are read automatically until Amigravity.* configs are saved.

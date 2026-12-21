@@ -661,13 +661,6 @@ static void pinned_load(McDock *dk) {
             fh = Open((CONST_STRPTR)name, MODE_OLDFILE);
         }
     }
-    /* pins saved under the program's former name; saving writes the new files */
-    if (!fh && !dk->dock_id) {
-        fh = Open((CONST_STRPTR)"ENV:MissionControl.dock", MODE_OLDFILE);
-    }
-    if (!fh && !dk->dock_id) {
-        fh = Open((CONST_STRPTR)"ENVARC:MissionControl.dock", MODE_OLDFILE);
-    }
     if (fh) {
         while ((ch = FGetC(fh)) >= 0) {
             if (ch == '\n' || ch == '\r') {

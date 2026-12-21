@@ -51,8 +51,6 @@ Highlights:
   * Runs as a standard AmigaOS Commodity (managed via Exchange)
   * Built-in English UI plus 9 compiled locale.library catalogs
 
-Formerly known as MissionControl. Existing MissionControl.prefs and
-MissionControl.dock files remain supported until Amigravity.* are saved.
 
 @endnode
 

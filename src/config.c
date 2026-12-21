@@ -779,10 +779,7 @@ BOOL config_apply_preset(McConfig *cfg, const char *path) {
 BOOL config_load_prefs(McConfig *cfg) {
     if (!cfg) return FALSE;
     if (read_prefs_file(cfg, (CONST_STRPTR)"ENV:Amigravity.prefs")) return TRUE;
-    if (read_prefs_file(cfg, (CONST_STRPTR)"ENVARC:Amigravity.prefs")) return TRUE;
-    /* settings saved under the program's former name; saving writes the new files */
-    if (read_prefs_file(cfg, (CONST_STRPTR)"ENV:MissionControl.prefs")) return TRUE;
-    return read_prefs_file(cfg, (CONST_STRPTR)"ENVARC:MissionControl.prefs");
+    return read_prefs_file(cfg, (CONST_STRPTR)"ENVARC:Amigravity.prefs");
 }
 
 static void append_kv_str(char *dst, ULONG max_len, const char *k, const char *v) {
