@@ -143,9 +143,9 @@
           "clock.mcbar         - Zegar na belce ekranu (GG:MM)"
           "memory.mcbar        - Wolna pamiec na belce ekranu (Chip/Calosc)"
           "Ops.mcdock          - Zywa ikonka podgladu okien Ops"
-          "Zegar.mcdock        - Zywa ikonka: zegar analogowy"
-          "ZegarCyfrowy.mcdock - Zywa ikonka: zegar cyfrowy"
-          "Kalendarz.mcdock    - Zywa ikonka: kalendarz z data"
+          "Clock.mcdock        - Zywa ikonka: zegar analogowy"
+          "DigitalClock.mcdock - Zywa ikonka: zegar cyfrowy"
+          "Calendar.mcdock    - Zywa ikonka: kalendarz z data"
         )
         (default 63)
       )
@@ -172,13 +172,13 @@
           (copyfiles (source (tackon #pkg-dir "Plugins/Ops.mcdock")) (dest #plug-dest))
         )
         (if (BITAND #plug-mask 8)
-          (copyfiles (source (tackon #pkg-dir "Plugins/Zegar.mcdock")) (dest #plug-dest))
+          (copyfiles (source (tackon #pkg-dir "Plugins/Clock.mcdock")) (dest #plug-dest))
         )
         (if (BITAND #plug-mask 16)
-          (copyfiles (source (tackon #pkg-dir "Plugins/ZegarCyfrowy.mcdock")) (dest #plug-dest))
+          (copyfiles (source (tackon #pkg-dir "Plugins/DigitalClock.mcdock")) (dest #plug-dest))
         )
         (if (BITAND #plug-mask 32)
-          (copyfiles (source (tackon #pkg-dir "Plugins/Kalendarz.mcdock")) (dest #plug-dest))
+          (copyfiles (source (tackon #pkg-dir "Plugins/Calendar.mcdock")) (dest #plug-dest))
         )
       )
     )

@@ -1,4 +1,4 @@
-/* ZegarCyfrowy.mcdock: hours above, minutes below. */
+/* DigitalClock.mcdock: hours above, minutes below. */
 #include "mcdock.h"
 
 #include <dos/dos.h>
@@ -8,8 +8,8 @@
 
 struct DosLibrary *DOSBase;
 
-const char mcdock_name[] = "ZegarCyfrowy.mcdock";
-const char mcdock_id[] = "ZegarCyfrowy.mcdock 1.0 (19.12.2026)\r\n";
+const char mcdock_name[] = "DigitalClock.mcdock";
+const char mcdock_id[] = "DigitalClock.mcdock 1.0 (19.12.2026)\r\n";
 
 ULONG mcdock_lib_init(void) {
     DOSBase = (struct DosLibrary *)OpenLibrary((CONST_STRPTR)"dos.library", 39);

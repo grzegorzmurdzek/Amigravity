@@ -87,9 +87,9 @@ Installer. The installer asks you step by step:
        - clock.mcbar         (Screenbar clock HH:MM)
        - memory.mcbar        (Free memory indicator: Total / Chip)
        - Ops.mcdock          (Live Ops overview icon)
-       - Zegar.mcdock        (Live analog clock icon)
-       - ZegarCyfrowy.mcdock (Live digital clock icon)
-       - Kalendarz.mcdock    (Live calendar date icon)
+       - Clock.mcdock        (Live analog clock icon)
+       - DigitalClock.mcdock (Live digital clock icon)
+       - Calendar.mcdock    (Live calendar date icon)
   6. Optionally create a @{i}SYS:WBStartup@{ui} project launcher icon with
      @{b}DONOTWAIT@{ub} pointing to your installed binary.
 
@@ -264,9 +264,9 @@ SDK header: @{i}sdk/mcbar.h@{ui} (API 1).
 
 Added via RMB -> "Add plugin..." (RTG recommended):
   * @{b}Ops.mcdock@{ub}          Opens the Ops window overview.
-  * @{b}Zegar.mcdock@{ub}        Analog clock (default click: Clock).
-  * @{b}ZegarCyfrowy.mcdock@{ub} Digital clock (hours over minutes).
-  * @{b}Kalendarz.mcdock@{ub}    Daily calendar page with weekday tooltip.
+  * @{b}Clock.mcdock@{ub}        Analog clock (default click: Clock).
+  * @{b}DigitalClock.mcdock@{ub} Digital clock (hours over minutes).
+  * @{b}Calendar.mcdock@{ub}    Daily calendar page with weekday tooltip.
 SDK header: @{i}sdk/mcdock.h@{ui} (API 1).
 
 Note: AmigaOS has no memory protection; test third-party plugins carefully.

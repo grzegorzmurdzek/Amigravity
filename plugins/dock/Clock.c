@@ -1,4 +1,4 @@
-/* Zegar.mcdock: a clock with hands. */
+/* Clock.mcdock: a clock with hands. */
 #include "mcdock.h"
 
 #include <dos/dos.h>
@@ -8,8 +8,8 @@
 
 struct DosLibrary *DOSBase;
 
-const char mcdock_name[] = "Zegar.mcdock";
-const char mcdock_id[] = "Zegar.mcdock 1.0 (19.12.2026)\r\n";
+const char mcdock_name[] = "Clock.mcdock";
+const char mcdock_id[] = "Clock.mcdock 1.0 (19.12.2026)\r\n";
 
 ULONG mcdock_lib_init(void) {
     DOSBase = (struct DosLibrary *)OpenLibrary((CONST_STRPTR)"dos.library", 39);

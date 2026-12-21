@@ -1,4 +1,4 @@
-/* Kalendarz.mcdock: the leaf of the day. Attach any organiser to it. */
+/* Calendar.mcdock: the leaf of the day. Attach any organiser to it. */
 #include "mcdock.h"
 
 #include <dos/dos.h>
@@ -8,8 +8,8 @@
 
 struct DosLibrary *DOSBase;
 
-const char mcdock_name[] = "Kalendarz.mcdock";
-const char mcdock_id[] = "Kalendarz.mcdock 1.0 (19.12.2026)\r\n";
+const char mcdock_name[] = "Calendar.mcdock";
+const char mcdock_id[] = "Calendar.mcdock 1.0 (19.12.2026)\r\n";
 
 ULONG mcdock_lib_init(void) {
     DOSBase = (struct DosLibrary *)OpenLibrary((CONST_STRPTR)"dos.library", 39);

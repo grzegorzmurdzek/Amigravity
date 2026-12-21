@@ -16,8 +16,8 @@ TARGET   = Amigravity
 ELF      = build/$(TARGET).elf
 
 PLUGINS  = dist/Plugins/clock.mcbar dist/Plugins/memory.mcbar \
-           dist/Plugins/Zegar.mcdock dist/Plugins/ZegarCyfrowy.mcdock \
-           dist/Plugins/Kalendarz.mcdock dist/Plugins/Ops.mcdock
+           dist/Plugins/Clock.mcdock dist/Plugins/DigitalClock.mcdock \
+           dist/Plugins/Calendar.mcdock dist/Plugins/Ops.mcdock
 
 all: $(TARGET) $(PLUGINS)
 

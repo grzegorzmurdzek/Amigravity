@@ -742,10 +742,11 @@ static const char *plugin_open(const McPinnedApp *p) {
 
     if (p->x.open[0]) return p->x.open;
     file = dock_basename(p->path);
-    if (rt_stricmp(file, "Zegar.mcdock") == 0 || rt_stricmp(file, "ZegarCyfrowy.mcdock") == 0) {
+    if (rt_stricmp(file, "Clock.mcdock") == 0 || rt_stricmp(file, "DigitalClock.mcdock") == 0 ||
+        rt_stricmp(file, "Zegar.mcdock") == 0 || rt_stricmp(file, "ZegarCyfrowy.mcdock") == 0) {
         return "SYS:Utilities/Clock";
     }
-    if (rt_stricmp(file, "Kalendarz.mcdock") == 0) return "SYS:Prefs/Time";
+    if (rt_stricmp(file, "Calendar.mcdock") == 0 || rt_stricmp(file, "Kalendarz.mcdock") == 0) return "SYS:Prefs/Time";
     return "";
 }
 

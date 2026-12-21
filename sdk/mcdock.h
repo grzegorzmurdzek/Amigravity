@@ -42,8 +42,8 @@ struct McDockCanvas {
 
 /* ---- implemented by each plugin ---------------------------------------- */
 
-extern const char mcdock_name[];  /* must equal the file name, e.g. "Zegar.mcdock" */
-extern const char mcdock_id[];    /* e.g. "Zegar.mcdock 1.0 (19.12.2026)\r\n" */
+extern const char mcdock_name[];  /* must equal the file name, e.g. "Clock.mcdock" */
+extern const char mcdock_id[];    /* e.g. "Clock.mcdock 1.0 (19.12.2026)\r\n" */
 
 /* Called once when the library is loaded / expunged. Return 0 to refuse. */
 ULONG mcdock_lib_init(void);
