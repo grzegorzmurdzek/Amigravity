@@ -1,0 +1,829 @@
+## version $VER: Amigravity.catalog 1.2 (20.12.2026)
+## codeset 0
+## language español
+;
+MC_MSG_PREFS_TITLE
+Amigravity - Preferencias
+;
+MC_MSG_TAB_GENERAL
+Dock
+;
+MC_MSG_TAB_LOOK
+Aspecto
+;
+MC_MSG_TAB_MC
+Ops y barra
+;
+MC_MSG_GRP_LAYOUT
+Posición y comportamiento
+;
+MC_MSG_GRP_BEHAVIOR
+Ventanas y programas
+;
+MC_MSG_GRP_BG
+Fondo y marco
+;
+MC_MSG_GRP_LABELS
+Etiquetas de iconos
+;
+MC_MSG_GRP_MC
+Vista de ventanas (Ops)
+;
+MC_MSG_STYLE_MACOS
+Iconos (macOS)
+;
+MC_MSG_STYLE_TASKBAR
+Barra de tareas (Windows)
+;
+MC_MSG_POS_BOTTOM
+Borde inferior
+;
+MC_MSG_POS_RIGHT
+Borde derecho
+;
+MC_MSG_POS_LEFT
+Borde izquierdo
+;
+MC_MSG_ALIGN_CENTER
+Centro
+;
+MC_MSG_ALIGN_START
+Inicio (Izq./Arriba)
+;
+MC_MSG_ALIGN_END
+Final (Der./Abajo)
+;
+MC_MSG_ICON_SMALL
+Pequeños (24 px)
+;
+MC_MSG_ICON_MED
+Medianos (36 px)
+;
+MC_MSG_ICON_LARGE
+Grandes (48 px)
+;
+MC_MSG_MODE_THUMB
+Miniaturas
+;
+MC_MSG_MODE_OVER
+Mapa de pantalla
+;
+MC_MSG_BG_AUTO
+Auto (RTG cristal / WB gris)
+;
+MC_MSG_BG_TRANS
+Transparente (RTG)
+;
+MC_MSG_BG_GRAY
+Gris (Workbench)
+;
+MC_MSG_BG_DARK
+Oscuro
+;
+MC_MSG_BG_CUSTOM
+Color personalizado
+;
+MC_MSG_BG_WALLPAPER
+Fondo (imagen)
+;
+MC_MSG_FRAME_MACOS
+macOS redondeado (marco)
+;
+MC_MSG_FRAME_AMIGA3D
+AmigaOS 3D (clásico)
+;
+MC_MSG_FRAME_ROUND3D
+Amiga 3D redondeado
+;
+MC_MSG_FRAME_MUI
+MagicWB / MUI doble
+;
+MC_MSG_FRAME_NONE
+Sin marco (redondeado)
+;
+MC_MSG_LBL_AUTO
+Automático (contraste)
+;
+MC_MSG_LBL_CUSTOM
+Color personalizado
+;
+MC_MSG_LBL_DOCK_ON
+Dock activado:
+;
+MC_MSG_LBL_STYLE
+Estilo de barra:
+;
+MC_MSG_LBL_POS
+Posición:
+;
+MC_MSG_LBL_ALIGN
+Alineación:
+;
+MC_MSG_LBL_ICON_SZ
+Tamaño de iconos:
+;
+MC_MSG_LBL_PADDING
+Margen del marco (px):
+;
+MC_MSG_LBL_TRANS_ICONS
+Fondo de icono transp.:
+;
+MC_MSG_LBL_SHOW_LABELS
+Mostrar etiquetas:
+;
+MC_MSG_LBL_TOOLTIP
+Ayuda flotante:
+;
+MC_MSG_LBL_HOVER_PREV
+Vista previa al pasar:
+;
+MC_MSG_HOVER_OFF
+Desactivada
+;
+MC_MSG_HOVER_TASKBAR
+Solo barra de tareas
+;
+MC_MSG_HOVER_BOTH
+Dock y barra
+;
+MC_MSG_LBL_GROUP_WINS
+Agrupar ventanas:
+;
+MC_MSG_LBL_EDGE_RAISE
+Visibilidad del Dock:
+;
+MC_MSG_VIS_NORMAL
+Normal (detrás)
+;
+MC_MSG_VIS_EDGE
+Mostrar en el borde
+;
+MC_MSG_VIS_TOP
+Siempre encima
+;
+MC_MSG_VIS_AUTOHIDE
+Ocultar auto (macOS)
+;
+MC_MSG_LBL_BG_TYPE
+Tipo de fondo:
+;
+MC_MSG_LBL_FRAME
+Esquinas y marco:
+;
+MC_MSG_LBL_OPACITY
+Opacidad / tono (%):
+;
+MC_MSG_LBL_GLASS_COLOR
+Color cristal / tono:
+;
+MC_MSG_LBL_WALLPAPER
+Fondo (imagen):
+;
+MC_MSG_LBL_COLOR_MODE
+Modo de color:
+;
+MC_MSG_LBL_CUSTOM_COLOR
+Color personalizado:
+;
+MC_MSG_LBL_SHADOW
+Sombra de etiqueta:
+;
+MC_MSG_LBL_SHADOW_COLOR
+Color de sombra:
+;
+MC_MSG_LBL_MC_ICON
+Icono Ops en el Dock:
+;
+MC_MSG_LBL_HOTKEY
+Atajo de teclado:
+;
+MC_MSG_LBL_DEF_VIEW
+Vista predeterminada:
+;
+MC_MSG_LBL_SCRBAR
+Barra superior (WB):
+;
+MC_MSG_LBL_SCRBAR_OFF
+Margen derecho (px):
+;
+MC_MSG_SCRBAR_OFF
+Desactivada
+;
+MC_MSG_SCRBAR_ONE
+1 icono (Ops)
+;
+MC_MSG_SCRBAR_TWO
+2 iconos (miniaturas y mapa)
+;
+MC_MSG_PREFS_HINT
+Los cambios se aplican al instante.\n"Cancelar" restaura la configuración previa.
+;
+MC_MSG_BTN_PICK
+Elegir...
+;
+MC_MSG_BTN_CLEAR
+Borrar
+;
+MC_MSG_BTN_SAVE
+_Guardar
+;
+MC_MSG_BTN_USE
+_Usar
+;
+MC_MSG_BTN_CANCEL
+_Cancelar
+;
+MC_MSG_BTN_OK
+OK
+;
+MC_MSG_BTN_RESET_DEFAULT
+Por defecto
+;
+MC_MSG_REQ_WALLPAPER
+Elegir fondo para el Dock
+;
+MC_MSG_REQ_MUI_MISSING
+Falta muimaster.library v11+.\nPreferencias requiere MUI 3.8+.
+;
+MC_MSG_POP_COLOR_BG
+Color cristal / fondo Dock
+;
+MC_MSG_POP_COLOR_LBL
+Color de etiquetas
+;
+MC_MSG_POP_COLOR_SHD
+Color de sombra
+;
+MC_MSG_PM_OPEN_MC
+Abrir Ops
+;
+MC_MSG_PM_MOVE_ICON
+Mover icono...
+;
+MC_MSG_PM_MOVE_ICON_K
+Mover icono...
+;
+MC_MSG_PM_OPEN_CLOSE
+Abrir / Cerrar
+;
+MC_MSG_PM_RENAME_GROUP
+Renombrar...
+;
+MC_MSG_PM_PICK_GROUP_ICON
+Elegir icono...
+;
+MC_MSG_PM_SUBDOCK_BG
+Fondo del grupo...
+;
+MC_MSG_PM_DEL_SUBDOCK
+Eliminar SubDock
+;
+MC_MSG_PM_TO_FRONT
+Al frente
+;
+MC_MSG_PM_LAUNCH
+Ejecutar
+;
+MC_MSG_PM_MINIMIZE
+Al fondo
+;
+MC_MSG_PM_INFO
+Información del icono...
+;
+MC_MSG_PM_REMOVE_DOCK
+Quitar del Dock
+;
+MC_MSG_PM_KEEP_DOCK
+Mantener en el Dock
+;
+MC_MSG_PM_CX_SHOW
+Mostrar interfaz
+;
+MC_MSG_PM_CX_HIDE
+Ocultar interfaz
+;
+MC_MSG_PM_CX_ACTIVE
+Commodity: Activo
+;
+MC_MSG_PM_CX_KILL
+Quitar Commodity
+;
+MC_MSG_PM_PREFS
+Preferencias... (MUI)
+;
+MC_MSG_PM_ADD_SUBDOCK
+Añadir SubDock
+;
+MC_MSG_PM_STYLE_TASKBAR
+Estilo: Barra de tareas
+;
+MC_MSG_PM_STYLE_MACOS
+Estilo: Iconos (macOS)
+;
+MC_MSG_PM_POS_RIGHT
+Posición: Borde derecho
+;
+MC_MSG_PM_POS_LEFT
+Posición: Borde izquierdo
+;
+MC_MSG_PM_POS_BOTTOM
+Posición: Borde inferior
+;
+MC_MSG_PM_GROUP_WINS
+Agrupar ventanas
+;
+MC_MSG_PM_EDGE_RAISE
+Modo: Al borde encima
+;
+MC_MSG_PM_VIS_NORMAL
+Modo: Normal
+;
+MC_MSG_PM_VIS_TOP
+Modo: Siempre encima
+;
+MC_MSG_PM_VIS_AUTOHIDE
+Modo: Ocultar auto
+;
+MC_MSG_PM_SHOW_LABELS
+Mostrar etiquetas
+;
+MC_MSG_PM_TOOLTIP
+Ayuda flotante
+;
+MC_MSG_PM_HIDE_DOCK
+Ocultar Dock
+;
+MC_MSG_PM_REFRESH_BG
+Actualizar fondo Dock
+;
+MC_MSG_PM_QUIT
+Salir de Amigravity
+;
+MC_MSG_PM_SB_EXPOSE
+Vista: Miniaturas
+;
+MC_MSG_PM_SB_OVERVIEW
+Vista: Mapa de pantalla
+;
+MC_MSG_PM_SHOW_DOCK
+Mostrar Dock
+;
+MC_MSG_DOCK_DROP_HINT
+Soltar iconos (BD = menú)
+;
+MC_MSG_DOCK_DROP_SHORT
+Soltar
+;
+MC_MSG_SUBDOCK_DROP_HINT
+Suelta iconos WB aquí
+;
+MC_MSG_DLG_RENAME_TITLE
+Renombrar grupo
+;
+MC_MSG_DLG_RENAME_LBL
+Nombre del grupo:
+;
+MC_MSG_REQ_GROUP_ICON
+Elegir icono grupo (.info)
+;
+MC_MSG_REQ_PIN_PROGRAM
+Elegir programa para Dock
+;
+MC_MSG_DLG_SUBBG_TITLE
+Fondo del SubDock
+;
+MC_MSG_SUBBG_INHERIT
+Heredar del Dock
+;
+MC_MSG_OV_COVERED_HINT
+(Cubierta - clic para ver)
+;
+MC_MSG_OV_NO_FILTER_WINS
+No hay ventanas que coincidan.
+;
+MC_MSG_OV_NO_WINS
+No hay ventanas abiertas.
+;
+MC_MSG_OV_MINIMAP_PREFIX
+Minimapa: 
+;
+MC_MSG_OV_MINIMAP_TITLE
+Minimapa de pantalla
+;
+MC_MSG_OV_BTN_REFRESH
+Actualizar
+;
+MC_MSG_OV_SCR_CURRENT
+Pantalla: Actual
+;
+MC_MSG_OV_SCR_ALL
+Pantalla: Todas
+;
+MC_MSG_OV_DOCK_OFF
+Dock: No
+;
+MC_MSG_OV_DOCK_BOTTOM
+Dock: Abajo
+;
+MC_MSG_OV_DOCK_LEFT
+Dock: Izq.
+;
+MC_MSG_OV_DOCK_RIGHT
+Dock: Der.
+;
+MC_MSG_OV_MODE_THUMB
+Modo 1: Miniaturas (Tab)
+;
+MC_MSG_OV_MODE_OVER
+Modo 2: Mapa (Tab)
+;
+MC_MSG_OV_WINS_PREFIX
+Ventanas (
+;
+MC_MSG_OV_SEARCH_HINT
+Buscar (escribe título)...
+;
+MC_MSG_OV_ACT_SWITCH
+Cambiar
+;
+MC_MSG_OV_ACT_LEFT
+Izq. 1/2
+;
+MC_MSG_OV_ACT_RIGHT
+Der. 1/2
+;
+MC_MSG_OV_ACT_MAX
+Máx
+;
+MC_MSG_OV_ACT_CENTER
+Centro
+;
+MC_MSG_OV_ACT_CLOSE
+Cerrar
+;
+MC_MSG_CX_DESCR
+Dock y vista de ventanas
+;
+MC_MSG_GRP_PREVIEW
+Colores de vista previa
+;
+MC_MSG_PV_SYSTEM
+Sistema (gris)
+;
+MC_MSG_LBL_PV_COLORS
+Fondo / texto / sel.:
+;
+MC_MSG_POP_PV_BG
+Fondo vista previa
+;
+MC_MSG_POP_PV_TEXT
+Texto vista previa
+;
+MC_MSG_POP_PV_HI
+Color de selección
+;
+MC_MSG_PM_ICONIFY
+Iconificar
+;
+MC_MSG_PM_END
+Salir del programa
+;
+MC_MSG_PM_CLOSE_WINS
+Cerrar ventanas
+;
+MC_MSG_PM_RESTORE
+Restaurar
+;
+MC_MSG_LBL_PV_STYLE
+Vista previa muestra:
+;
+MC_MSG_PV_STYLE_THUMBS
+Miniaturas de ventanas
+;
+MC_MSG_PV_STYLE_LIST
+Solo títulos
+;
+MC_MSG_LBL_SLIDE
+Velocidad:
+;
+MC_MSG_SLIDE_SLOW
+Lenta
+;
+MC_MSG_SLIDE_NORMAL
+Normal
+;
+MC_MSG_SLIDE_FAST
+Rápida
+;
+MC_MSG_SLIDE_NONE
+Sin animación
+;
+MC_MSG_GRP_DOTS
+Puntos, separador y sel.
+;
+MC_MSG_LBL_DOT_STYLE
+Estilo de puntos:
+;
+MC_MSG_DOT_ROUND
+Redondos
+;
+MC_MSG_DOT_SQUARE
+Cuadrados
+;
+MC_MSG_DOT_BAR
+Barras
+;
+MC_MSG_DOT_NONE
+Sin puntos
+;
+MC_MSG_LBL_DOT_COLORS
+Colores de puntos:
+;
+MC_MSG_POP_DOT_ACT
+Punto - app activa
+;
+MC_MSG_POP_DOT_RUN
+Punto - app abierta
+;
+MC_MSG_LBL_SEP_STYLE
+Separador:
+;
+MC_MSG_SEP_BEVEL
+Relieve 3D
+;
+MC_MSG_SEP_LINE
+Línea fina
+;
+MC_MSG_SEP_DOTS
+Punteado
+;
+MC_MSG_SEP_NONE
+Solo espacio
+;
+MC_MSG_PM_FOLDER_LIST
+Mostrar como lista
+;
+MC_MSG_FL_OPEN_WB
+Abrir en Workbench
+;
+MC_MSG_FL_MORE
+Más... (abrir carpeta)
+;
+MC_MSG_FL_EMPTY
+(vacío)
+;
+MC_MSG_LBL_MENU_OPACITY
+Opacidad menú (%):
+;
+MC_MSG_LBL_RUN_ICON
+Segunda imagen icono:
+;
+MC_MSG_RUN_ICON_NONE
+No mostrar
+;
+MC_MSG_RUN_ICON_RUNNING
+Programas abiertos
+;
+MC_MSG_RUN_ICON_ACTIVE
+Solo programa activo
+;
+MC_MSG_LBL_PRESET
+Preajuste:
+;
+MC_MSG_PRESET_SAVE
+Guardar _como
+;
+MC_MSG_LBL_HILITE
+Programa activo:
+;
+MC_MSG_HILITE_ROUND
+Rectángulo redondeado
+;
+MC_MSG_HILITE_SQUARE
+Rectángulo
+;
+MC_MSG_HILITE_NONE
+Sin resaltado
+;
+MC_MSG_SEP_AMIDOCK
+Doble ranura (AmiDock)
+;
+MC_MSG_SEP_TOOLMAN
+Barra 3D (ToolManager)
+;
+MC_MSG_SEP_IMAGE
+Imagen propia
+;
+MC_MSG_LBL_SEP_IMAGE
+Imagen separador:
+;
+MC_MSG_REQ_SEPIMG
+Elegir imagen separador
+;
+MC_MSG_LBL_TILE_PAD
+Margen del icono (px):
+;
+MC_MSG_MENU_PROJECT
+Proyecto
+;
+MC_MSG_MENU_HIDE
+Ocultar ventana
+;
+MC_MSG_MENU_QUIT
+Salir de Amigravity
+;
+MC_MSG_MENU_EDIT
+Edición
+;
+MC_MSG_MENU_DEFAULTS
+Por defecto
+;
+MC_MSG_MENU_LASTSAVED
+Último guardado
+;
+MC_MSG_MENU_RESTORE
+Restaurar
+;
+MC_MSG_LBL_BAR_CLOCK
+Reloj en barra:
+;
+MC_MSG_LBL_BAR_MEMORY
+RAM libre en barra:
+;
+MC_MSG_PM_BAR_CLOCK
+Reloj en barra
+;
+MC_MSG_PM_BAR_MEMORY
+RAM libre en barra
+;
+MC_MSG_PM_HIDE_BAR
+Ocultar iconos barra
+;
+MC_MSG_PM_BAR_ICONS
+Mostrar iconos barra
+;
+MC_MSG_PM_APP_GROUP
+Agrupar siempre ventanas
+;
+MC_MSG_PM_APP_SPLIT
+No agrupar ventanas
+;
+MC_MSG_LBL_OPS_REFRESH
+Actualizar Ops en vivo:
+;
+MC_MSG_LBL_DOCK_WINS
+Ventanas abiertas Dock:
+;
+MC_MSG_WINS_ALL
+Todos los programas
+;
+MC_MSG_WINS_PINNED
+Solo fijados
+;
+MC_MSG_WINS_NONE
+No mostrar
+;
+MC_MSG_PM_ACTION
+Acción
+;
+MC_MSG_PM_EDIT_ITEM
+Ajustes del elemento...
+;
+MC_MSG_PM_ADD_PROGRAM
+Añadir programa...
+;
+MC_MSG_PM_NEW_DOCK
+Nuevo Dock
+;
+MC_MSG_PM_EDIT_DOCK
+Ajustes de este Dock...
+;
+MC_MSG_PM_MOVE_DOCK
+Mover Dock
+;
+MC_MSG_PM_REMOVE_THIS_DOCK
+Quitar este Dock
+;
+MC_MSG_REQ_REMOVE_DOCK
+¿Quitar "%s" con todos sus elementos?\nPodrás restaurarlo desde el menú del Dock.
+;
+MC_MSG_REQ_REMOVE_GADS
+Quitar|Cancelar
+;
+MC_MSG_IT_TITLE
+Elemento Dock: 
+;
+MC_MSG_IT_LABEL
+Nombre:
+;
+MC_MSG_IT_PROGRAM
+Programa (clic izq.):
+;
+MC_MSG_IT_ICON
+Icono propio:
+;
+MC_MSG_IT_MIDDLE
+Botón central:
+;
+MC_MSG_IT_MENU_NAME
+Menú - nombre:
+;
+MC_MSG_IT_MENU_CMD
+Menú - comando:
+;
+MC_MSG_IT_DROP_CMD
+Comando ({} = archivos):
+;
+MC_MSG_IT_DROP
+Archivo soltado:
+;
+MC_MSG_IT_DROP_ADD
+Añadir al Dock
+;
+MC_MSG_IT_DROP_OPEN
+Abrir con este programa
+;
+MC_MSG_IT_DROP_RUN
+Ejecutar comando
+;
+MC_MSG_DK_DIR
+Orientación:
+;
+MC_MSG_DK_HORIZ
+Horizontal
+;
+MC_MSG_DK_VERT
+Vertical
+;
+MC_MSG_LBL_PREFS_DOCK
+Ajustes del Dock:
+;
+MC_MSG_DK_MAIN
+Principal
+;
+MC_MSG_PRESET_OWN
+Personalizado
+;
+MC_MSG_PRESET_NAME
+Nombre del preajuste:
+;
+MC_MSG_PRESET_ASK
+El preajuste "%s" ya existe. ¿Reemplazar?
+;
+MC_MSG_PRESET_ASK_GADS
+Reemplazar|Cancelar
+;
+MC_MSG_PRESET_FAIL
+No se pudo guardar el preajuste.
+;
+MC_MSG_TAB_MARKS
+Extras
+;
+MC_MSG_GRP_ICONS
+Iconos y tam.
+;
+MC_MSG_GRP_BAR
+Barra sup.
+;
+MC_MSG_GRP_LABELS_SHORT
+Etiquetas
+;
+MC_MSG_LBL_SPACING
+Espacio iconos (px):
+;
+MC_MSG_LBL_FOLD
+Flecha plegar:
+;
+MC_MSG_PM_RESTORE_DOCK
+Restaurar Dock quitado
+;
+MC_MSG_LBL_CLOCK
+Reloj al iniciar:
+;
+MC_MSG_BG_SKIN
+Piel (estante)
+;
+MC_MSG_LBL_SKIN_LIFT
+Iconos sobre estante:
+;
+MC_MSG_PM_ADD_PLUGIN
+Añadir plugin...
+;
+MC_MSG_IT_OPEN
+Al hacer clic:
+;
+MC_MSG_PM_SEP_ADD
+Añadir separador
+;
+MC_MSG_PM_SEP_AFTER
+Separador tras icono
+;
+MC_MSG_PM_SEP_MOVE
+Mover separador...
+;
+MC_MSG_PM_SEP_REMOVE
+Quitar separador
+;
+MC_MSG_PM_OPS_ICON
+Icono Ops en el Dock
+;

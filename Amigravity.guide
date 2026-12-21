@@ -1,0 +1,361 @@
+@database "Amigravity.guide"
+@author "Grzegorz Murdzek"
+@(c) "Copyright (c) 2026 Grzegorz Murdzek"
+@$VER: Amigravity.guide 1.2 (20.12.2026)
+@wordwrap
+
+@node Main "Amigravity 1.2 - User Manual"
+
+    @{b}Amigravity 1.2@{ub}
+    Modern Dock, Ops Window Overview & Plugins for AmigaOS 3.x (68020+)
+    -------------------------------------------------------------------
+
+    @{" Introduction & Overview     " link Intro}   What Amigravity does
+    @{" System Requirements         " link Requirements}   Hardware & OS needed
+    @{" Installation                " link Install}   Using the system Installer
+    @{" Quick Start                 " link QuickStart}   First run & WBStartup
+
+    @{" Using the Dock              " link Dock}   Launch, reorder, menus, drops
+    @{" SubDocks & Folder Lists     " link Groups}   Grouping icons & browsing folders
+    @{" Separators & Extra Docks    " link MultiDock}   Organize your workspace
+    @{" Ops Window Overview         " link Ops}   Thumbnails, minimap & tiling
+
+    @{" MUI Preferences             " link Prefs}   All 4 tabs explained
+    @{" Presets & 3D Skins          " link Presets}   Instant themes & custom skins
+    @{" Plugins (.mcbar / .mcdock)  " link Plugins}   Screenbar & live dock icons
+    @{" Languages & Locales         " link Locales}   10 included languages
+
+    @{" Configuration Files         " link Config}   ENV: / ENVARC: reference
+    @{" Keyboard Shortcuts          " link Keys}   Quick reference table
+    @{" Troubleshooting & FAQ       " link FAQ}   Common questions
+    @{" Credits & Legal             " link Credits}   Author, history & notes
+
+@endnode
+
+@node Intro "Introduction & Overview"
+@{b}Introduction@{ub}
+
+Amigravity is a clean, responsive Dock and window overview utility for
+AmigaOS 3.x. Every option is tucked neatly into right-click context menus
+and a native MUI Preferences window, keeping your Workbench clean and
+uncluttered.
+
+Highlights:
+  * Icon Dock or Taskbar style on Bottom, Left or Right edge
+  * Smooth RTG animations: resizing, auto-hide reveal, launch clock
+  * Nested SubDocks and live folder listing popups (FOLDERLIST:)
+  * Up to 4 additional floating Docks with independent settings
+  * Ops window overview with live thumbnails, minimap and tiling
+  * Visual presets and 3D glass shelf skins
+  * Screenbar plugins (*.mcbar) and live Dock icon plugins (*.mcdock)
+  * Runs as a standard AmigaOS Commodity (managed via Exchange)
+  * Built-in English UI plus 9 compiled locale.library catalogs
+
+Formerly known as MissionControl. Existing MissionControl.prefs and
+MissionControl.dock files remain supported until Amigravity.* are saved.
+
+@endnode
+
+@node Requirements "System Requirements"
+@{b}System Requirements@{ub}
+
+  * AmigaOS 3.0 or newer (tested on AmigaOS 3.2)
+  * Motorola 68020 or better CPU
+  * MUI 3.8+ (muimaster.library v11+) for the Preferences window
+  * locale.library v38+ (standard in OS 2.1+) for translations
+  * Recommended: RTG screen (>8-bit truecolor) for glass transparency,
+    smooth Dock animations, translucent menus, 3D skins and *.mcdock
+    live icon plugins. Works cleanly on AGA/ECS in classic gray mode.
+
+@endnode
+
+@node Install "Installation"
+@{b}Installation@{ub}
+
+Double-click @{b}Install-Amigravity@{ub} to launch the standard AmigaOS
+Installer. The installer asks you step by step:
+
+  1. Destination drawer (default: @{i}SYS:Tools@{ui}, creates @{i}Amigravity/@{ui}).
+  2. Copy localization catalogs (@{i}Catalogs/@{ui}) for automatic language
+     detection via Workbench Locale preferences.
+  3. Copy ready-made presets and example screenshots (@{i}Presets/@{ui}).
+  4. Install clean default settings (@{i}Defaults/@{ui}) to ENVARC:/ENV:
+     containing standard AmigaOS system tools only:
+     Shell, Clock, Calculator, More, IconEdit, Exchange, Prefs list.
+  5. Choose whether to install plugins right away, and @{b}select which@{ub}
+     plugins to copy into @{i}Plugins/@{ui}:
+       - clock.mcbar         (Screenbar clock HH:MM)
+       - memory.mcbar        (Free memory indicator: Total / Chip)
+       - Ops.mcdock          (Live Ops overview icon)
+       - Zegar.mcdock        (Live analog clock icon)
+       - ZegarCyfrowy.mcdock (Live digital clock icon)
+       - Kalendarz.mcdock    (Live calendar date icon)
+  6. Optionally create a @{i}SYS:WBStartup@{ui} project launcher icon with
+     @{b}DONOTWAIT@{ub} pointing to your installed binary.
+
+@{b}Important:@{ub} Do NOT copy the Amigravity binary itself into SYS:WBStartup!
+Always use a project icon pointing to the program inside its own drawer so
+it can find @{i}Plugins/@{ui}, @{i}Presets/@{ui} and @{i}Catalogs/@{ui}.
+
+@endnode
+
+@node QuickStart "Quick Start"
+@{b}Quick Start@{ub}
+
+  * Launch Amigravity from its drawer (or WBStartup shortcut).
+  * Right-click the Dock background to add programs, plugins, separators,
+    SubDocks, extra Docks, or open Preferences (MUI).
+  * Right-click any icon to launch, bring to front/back, view WBInfo,
+    edit item settings, add a separator after it, or remove it.
+  * Press @{b}Left Amiga + Tab@{ub} (or click the Ops icon) to open the
+    Ops window overview.
+  * Open @{i}SYS:Tools/Exchange@{ui} to hide, show or quit Amigravity as a
+    Commodity ("Show Interface" opens MUI Preferences).
+
+@endnode
+
+@node Dock "Using the Dock"
+@{b}Using the Dock@{ub}
+
+@{b}Reordering icons:@{ub}
+  1. Drag any icon left/right directly with the left mouse button, OR
+  2. Right-click an icon -> "Move icon..." and click the new slot.
+  Order is saved automatically to ENV: and ENVARC:.
+
+@{b}Item settings (RMB on icon -> "Item settings..."):
+@{ub}  * Custom label, program path, and custom icon (.info or any datatype
+    image such as PNG/JPEG/IFF with alpha or solid-color transparency)
+  * Middle mouse button command or program
+  * Custom first context-menu entry (label + command)
+  * File drop behavior: add to Dock, open with app, or run command
+    ({} expands to dropped file paths)
+
+@{b}Open windows in Dock:@{ub}
+  Choose in Preferences -> Dock -> "Open windows in Dock":
+    * All programs (default)
+    * Pinned only
+    * Don't show
+
+@{b}Launch indicator:@{ub}
+  When enabled, a spinning Busy clock and pulsing border appear on the
+  icon while the application starts (up to ~2.5 seconds).
+
+@{b}Folding arrow:@{ub}
+  Enable "Collapse arrow at end" in Preferences -> Dock. Clicking the
+  arrow collapses or expands the Dock while keeping the arrow anchored.
+  State is stored in ENVARC:Amigravity.folded.
+
+@{b}Auto-hide & drag-drop:@{ub}
+  In Auto-hide mode, an invisible 3 px strip remains at the screen edge
+  so you can drag Workbench icons or drawers onto the hidden Dock.
+
+@endnode
+
+@node Groups "SubDocks & Folder Lists"
+@{b}SubDocks@{ub}
+
+Right-click the Dock background -> @{b}"Add SubDock"@{ub}. Click the new
+group icon to expand its frosted drawer and drop Workbench icons directly
+inside. Right-click the SubDock icon to rename it, pick a custom .info
+icon, change its background, or remove it.
+
+@{b}Folder Lists (FOLDERLIST:)@{ub}
+
+Pin any drawer or disk to the Dock. By default it opens in Workbench
+(via workbench.library, so Magellan/Scalos are supported too).
+Right-click it -> @{b}"Show as list"@{ub} to turn it into a quick popup
+menu with mini AmigaOS icons (drawers first, up to 20 entries, ending
+with "More... (open folder)"). Saved as @{i}FOLDERLIST:<path>@{ui}.
+
+@endnode
+
+@node MultiDock "Separators & Extra Docks"
+@{b}Separators@{ub}
+
+Divide icons into logical groups:
+  * RMB on an icon -> "Add separator after icon"
+  * RMB on Dock background -> "Add separator" (at the end)
+Separators can be dragged just like icons and removed via their menu.
+Styles (Preferences -> Extras): 3D bevel, Thin line, Dotted, Gap only,
+Double bevel (AmiDock), 3D bar (ToolManager), or Custom image (PNG/IFF,
+e.g. @{i}Presets/Separators/Grip.png@{ui}).
+
+@{b}Additional Docks@{ub}
+
+Create up to 4 extra independent Docks via RMB -> @{b}"New Dock"@{ub}.
+They hold pinned shortcuts only, can be positioned horizontally or
+vertically anywhere on screen, and each has its own look settings.
+Removing an extra Dock keeps a single-level backup restorable via
+"Restore removed Dock".
+
+@endnode
+
+@node Ops "Ops Window Overview"
+@{b}Ops Window Overview@{ub}
+
+Open Ops with @{b}Left Amiga + Tab@{ub} (configurable via CX_POPKEY) or the
+Ops Dock icon.
+
+  * @{b}Mode 1 (Thumbnails):@{ub} grid of live window previews with instant
+    type-to-filter search box.
+  * @{b}Mode 2 (Screen Map / Minimap):@{ub} proportional layout of open
+    windows across screens.
+  * Switch modes with @{b}Tab / F1 / F2@{ub}.
+  * Toggle current screen / all screens with @{b}F4@{ub}.
+  * Tile the selected window: @{b}F5@{ub} (Left 1/2), @{b}F6@{ub} (Right 1/2),
+    @{b}F7@{ub} (Maximize), @{b}F8@{ub} (Center).
+  * Close selected window with @{b}Del@{ub}.
+  * Switch to window with @{b}Enter@{ub}; dismiss Ops with @{b}Esc@{ub} or RMB.
+
+@endnode
+
+@node Prefs "MUI Preferences"
+@{b}MUI Preferences (4 Tabs)@{ub}
+
+Open via RMB on Dock background -> "Preferences... (MUI)" or Exchange.
+@{b}Use@{ub} writes to ENV:, @{b}Save@{ub} writes to ENV: and ENVARC:,
+@{b}Cancel@{ub} reverts live preview changes.
+
+  * @{b}Dock:@{ub} position, alignment, visibility (Normal / Raise at edge /
+    Always on top / Auto-hide), slide speed, folding arrow, launch clock,
+    hover preview, grouping, open windows filter, Ops icon toggle.
+  * @{b}Look:@{ub} built-in presets + "Save As", bar style, icon size
+    (24/36/48 px), padding & spacing, background (Auto / Transparent /
+    Gray / Dark / Custom / Wallpaper / Skin), frame, opacity & menu opacity.
+  * @{b}Extras:@{ub} label colors & shadow, indicator dot style & colors,
+    separator style & custom image, active highlight style, preview colors.
+  * @{b}Ops & Bar:@{ub} hotkey, default Ops mode, live auto-refresh, top
+    screenbar button count & offset, toggles for installed *.mcbar plugins.
+
+Shortcuts: S/U/C (Save/Use/Cancel), Esc (Cancel), Amiga+H (Hide),
+Amiga+Q (Quit), Amiga+D (Defaults), Amiga+L (Last saved), Amiga+R (Restore).
+
+@endnode
+
+@node Presets "Presets & 3D Skins"
+@{b}Presets@{ub}
+
+Predefined themes live in @{i}Presets/@{ui}, each with its own dedicated
+preview icon and example screenshot in @{i}Presets/Screenshots/@{ui}:
+
+  * Default      Classic gray Dock with rounded highlight & labels
+  * Glass        Frosted translucent dark glass panel
+  * Glass Table  3D perspective glass shelf skin (RTG)
+  * Graphite     Brushed dark graphite panel
+  * Midnight     Deep night theme for dark desktops
+  * Silver       Bright metallic silver bar
+  * Slate Blue   Cool blue tone inspired by classic Amiga themes
+  * Compact Bar  Minimal 24 px bar without labels
+
+Apply from Preferences -> Look -> "Preset", by double-clicking any preset
+icon in @{i}Presets/@{ui}, or from Shell: @{i}Amigravity PRESET=<file>@{ui}.
+
+@endnode
+
+@node Plugins "Plugins (.mcbar / .mcdock)"
+@{b}Screenbar Plugins (*.mcbar)@{ub}
+
+Loaded from @{i}Plugins/@{ui} (up to 6, alphabetical order):
+  * @{b}clock.mcbar@{ub}   Clock (HH:MM) on the Workbench titlebar.
+  * @{b}memory.mcbar@{ub}  Free RAM in MB; click toggles Total / Chip.
+SDK header: @{i}sdk/mcbar.h@{ui} (API 1).
+
+@{b}Live Dock Icon Plugins (*.mcdock)@{ub}
+
+Added via RMB -> "Add plugin..." (RTG recommended):
+  * @{b}Ops.mcdock@{ub}          Opens the Ops window overview.
+  * @{b}Zegar.mcdock@{ub}        Analog clock (default click: Clock).
+  * @{b}ZegarCyfrowy.mcdock@{ub} Digital clock (hours over minutes).
+  * @{b}Kalendarz.mcdock@{ub}    Daily calendar page with weekday tooltip.
+SDK header: @{i}sdk/mcdock.h@{ui} (API 1).
+
+Note: AmigaOS has no memory protection; test third-party plugins carefully.
+
+@endnode
+
+@node Locales "Languages & Locales"
+@{b}Localization (locale.library v38+)@{ub}
+
+English is the built-in default language. Amigravity automatically selects
+a matching catalog from @{i}PROGDIR:Catalogs/<lang>/@{ui} or
+@{i}LOCALE:Catalogs/<lang>/@{ui}:
+
+  * english     (built-in default)
+  * polski      (ISO-8859-2, CSET=5, automatic AmigaPL support)
+  * deutsch     (ISO-8859-1)
+  * italiano    (ISO-8859-1)
+  * espanol     (ISO-8859-1)
+  * portugues   (ISO-8859-1)
+  * francais    (ISO-8859-1)
+  * svenska     (ISO-8859-1)
+  * nederlands  (ISO-8859-1)
+  * czech       (ISO-8859-2, CSET=5)
+
+Catalog sources (@{i}Amigravity.cd@{ui} and @{i}*.ct@{ui}) are provided in
+the project repository for adding further languages.
+
+@endnode
+
+@node Config "Configuration Files"
+@{b}Configuration Files (ENV: and ENVARC:)@{ub}
+
+  * Amigravity.prefs         Main Preferences settings
+  * Amigravity.dock          Main Dock items, separators, SubDocks, FOLDERLIST:
+  * Amigravity.docks         Positions and names of extra Docks (1..4)
+  * Amigravity.dock1..4      Items for each extra Dock
+  * Amigravity.look1..4      Visual look for each extra Dock
+  * Amigravity.folded        Remembered fold/collapse states
+  * Amigravity.groups        Per-application window grouping overrides
+  * Amigravity.removed*      Backup of the most recently removed Dock
+
+@endnode
+
+@node Keys "Keyboard Shortcuts"
+@{b}Ops Shortcuts@{ub}
+
+  Left Amiga + Tab     Open Ops (configurable via CX_POPKEY)
+  Tab / F1 / F2        Switch Thumbnails <-> Screen Map (Minimap)
+  F4                   Current screen <-> All screens
+  Arrows / Typing      Navigate and filter windows
+  Enter                Switch to selected window (and its screen)
+  F5 / F6 / F7 / F8    Tile: Left 1/2, Right 1/2, Maximize, Center
+  Del                  Close selected window
+  Esc / RMB            Close Ops
+
+@{b}Preferences Shortcuts@{ub}
+
+  Amiga + H / Q        Hide window / Quit Amigravity
+  Amiga + D / L / R    Defaults / Last saved / Restore
+
+@endnode
+
+@node FAQ "Troubleshooting & FAQ"
+@{b}Q: Why didn't the new language appear after switching Locale?@{ub}
+A: AmigaOS caches catalogs in memory. Run @{i}Avail FLUSH@{ui} in Shell
+and restart Amigravity.
+
+@{b}Q: Transparency or *.mcdock plugins don't look transparent.@{ub}
+A: Glass transparency, translucent menus, 3D skins and *.mcdock plugins
+require an RTG screen (>8-bit truecolor). On AGA/ECS use Gray or Dark mode.
+
+@{b}Q: Dock didn't refresh after changing WBPattern wallpaper.@{ub}
+A: Normally it updates automatically within a few seconds. You can force
+a refresh anytime via RMB -> "Refresh Dock background".
+
+@{b}Q: How do I autostart Amigravity safely?@{ub}
+A: Use the Installer's WBStartup option (creates a project icon with
+DONOTWAIT), never copy the binary itself into SYS:WBStartup.
+
+@endnode
+
+@node Credits "Credits & Legal"
+@{b}Amigravity 1.2@{ub}
+
+  Author:   Grzegorz Murdzek
+  GitHub:   https://github.com/grzegorzmurdzek/Amigravity
+  Platform: AmigaOS 3.x (68020+ / RTG & AGA)
+
+Built with m68k-elf-gcc, elf2hunk and MUI 3.8+ headers.
+Demo videos captured live on Amiberry (AmigaOS 3.2 RTG 1920x1080).
+
+@endnode

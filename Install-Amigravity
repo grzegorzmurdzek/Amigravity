@@ -1,0 +1,219 @@
+; $VER: Install-Amigravity 1.2 (20.12.2026)
+; Systemowy instalator AmigaOS dla programu Amigravity 1.2
+
+(set #app-name "Amigravity")
+(set #src-dir (pathonly @icon))
+(set #pkg-dir
+  (if (exists (tackon #src-dir "Amigravity/Amigravity"))
+    (tackon #src-dir "Amigravity")
+    #src-dir
+  )
+)
+
+(welcome
+  "Witaj w instalatorze programu Amigravity 1.2!\n\n"
+  "Amigravity to nowoczesny Dock w stylu macOS / MorphOS Ambient, "
+  "przeglad okien Ops (miniatury i minimapa), Preferencje MUI "
+  "oraz wtyczki belki ekranu i zywych ikonek.\n\n"
+  "Ten instalator zainstaluje czysta, domyslna wersje programu."
+)
+
+(set #dest-parent
+  (askdir
+    (prompt "Wybierz szuflade, w ktorej zostanie utworzony katalog Amigravity:")
+    (help "W wybranej szufladzie instalator utworzy katalog 'Amigravity' wraz z plikami programu.")
+    (default "SYS:Tools")
+  )
+)
+
+(set #dest-dir (tackon #dest-parent "Amigravity"))
+(set @default-dest #dest-dir)
+
+(if (not (exists #dest-dir))
+  (makedir #dest-dir (infos))
+)
+
+; Kopiowanie glownej ikonki katalogu jesli jest w paczce
+(if (exists (tackon #src-dir "Amigravity.info"))
+  (copyfiles
+    (prompt "Kopiowanie ikonki katalogu Amigravity...")
+    (help "Instaluje nowa ikonke katalogu Amigravity.")
+    (source (tackon #src-dir "Amigravity.info"))
+    (dest #dest-parent)
+    (newname "Amigravity.info")
+  )
+)
+
+; Glowny plik programu i dokumentacja
+(copyfiles
+  (prompt "Kopiowanie plikow programu Amigravity...")
+  (help "Kopiuje program wykonywalny Amigravity, jego ikonke oraz plik README.txt.")
+  (source #pkg-dir)
+  (dest #dest-dir)
+  (choices "Amigravity" "Amigravity.info" "Amigravity.guide" "Amigravity.guide.info" "Amigravity.readme" "README.txt" "README.txt.info")
+)
+
+(protect (tackon #dest-dir "Amigravity") "+e")
+
+; Tlumaczenia (Catalogs) - angielski jest wbudowany domyslnie
+(if (exists (tackon #pkg-dir "Catalogs"))
+  (
+    (makedir (tackon #dest-dir "Catalogs") (infos))
+    (copyfiles
+      (prompt "Kopiowanie plikow jezykowych (Catalogs)...")
+      (help "Instaluje tlumaczenia: polski, deutsch, italiano, espanol, portugues, francais, svenska, nederlands, czech. Jezyk angielski jest wbudowany.")
+      (source (tackon #pkg-dir "Catalogs"))
+      (dest (tackon #dest-dir "Catalogs"))
+      (all)
+    )
+    (if (exists (tackon #pkg-dir "Catalogs.info"))
+      (copyfiles
+        (source (tackon #pkg-dir "Catalogs.info"))
+        (dest #dest-dir)
+      )
+    )
+  )
+)
+
+; Gotowe zestawy wygladu i przykladowe screenshoty
+(if
+  (askbool
+    (prompt "Czy zainstalowac gotowe zestawy wygladu (Presets) oraz przykladowe screenshoty?")
+    (help "Zainstaluje zestawy: Default, Glass, Glass Table, Graphite, Midnight, Silver, Slate Blue, Compact Bar oraz katalog Screenshots z podgladami.")
+    (choices "Tak, zainstaluj" "Pomin")
+    (default 1)
+  )
+  (
+    (makedir (tackon #dest-dir "Presets") (infos))
+    (copyfiles
+      (prompt "Kopiowanie zestawow wygladu (Presets)...")
+      (help "Kopiuje predefiniowane zestawy wygladu wraz z dedykowanymi ikonkami i screenshotami.")
+      (source (tackon #pkg-dir "Presets"))
+      (dest (tackon #dest-dir "Presets"))
+      (all)
+      (infos)
+    )
+    (if (exists (tackon #pkg-dir "Presets.info"))
+      (copyfiles
+        (source (tackon #pkg-dir "Presets.info"))
+        (dest #dest-dir)
+      )
+    )
+  )
+)
+
+; Domyslna konfiguracja (tylko systemowe programy AmigaOS 2.x/3.x)
+(if
+  (askbool
+    (prompt "Czy zainstalowac domyslne ustawienia i pasek Dock z programami systemowymi AmigaOS 2.x/3.x (Shell, Clock, Calculator, More, IconEdit, Exchange, Prefs)?")
+    (help "Kopiuje czyste pliki Amigravity.prefs oraz Amigravity.dock do ENVARC: i ENV:. Jesli masz juz wlasne ustawienia, zostana nadpisane.")
+    (choices "Tak, zainstaluj domyslne" "Zachowaj obecne")
+    (default 1)
+  )
+  (
+    (copyfiles
+      (prompt "Instalowanie domyslnych ustawien do ENVARC: i ENV:...")
+      (help "Zapisuje czyste ustawienia domyslne bez prywatnych sciezek.")
+      (source (tackon #pkg-dir "Defaults"))
+      (dest "ENVARC:")
+      (all)
+    )
+    (copyfiles
+      (source (tackon #pkg-dir "Defaults"))
+      (dest "ENV:")
+      (all)
+    )
+  )
+)
+
+; Wtyczki - pytanie czy dodac od razu oraz wybor ktore!
+(if
+  (askbool
+    (prompt "Czy chcesz dodac wtyczki (Plugins) od razu podczas instalacji?")
+    (help "Wtyczki dodaja zegar i wskaznik pamieci na gornej belce ekranu (*.mcbar) oraz zywe ikonki w Docku (*.mcdock).")
+    (choices "Tak, wybierz wtyczki" "Nie teraz")
+    (default 1)
+  )
+  (
+    (set #plug-mask
+      (askoptions
+        (prompt "Zaznacz wtyczki, ktore chcesz zainstalowac do katalogu Plugins/:")
+        (help "Wtyczki *.mcbar pokazuja sie na gornej belce ekranu. Wtyczki *.mcdock sa zywymi ikonkami Docka (wymagaja ekranu RTG).")
+        (choices
+          "clock.mcbar         - Zegar na belce ekranu (GG:MM)"
+          "memory.mcbar        - Wolna pamiec na belce ekranu (Chip/Calosc)"
+          "Ops.mcdock          - Zywa ikonka podgladu okien Ops"
+          "Zegar.mcdock        - Zywa ikonka: zegar analogowy"
+          "ZegarCyfrowy.mcdock - Zywa ikonka: zegar cyfrowy"
+          "Kalendarz.mcdock    - Zywa ikonka: kalendarz z data"
+        )
+        (default 63)
+      )
+    )
+    (if (<> #plug-mask 0)
+      (
+        (set #plug-dest (tackon #dest-dir "Plugins"))
+        (if (not (exists #plug-dest))
+          (makedir #plug-dest (infos))
+        )
+        (if (exists (tackon #pkg-dir "Plugins.info"))
+          (copyfiles
+            (source (tackon #pkg-dir "Plugins.info"))
+            (dest #dest-dir)
+          )
+        )
+        (if (BITAND #plug-mask 1)
+          (copyfiles (source (tackon #pkg-dir "Plugins/clock.mcbar")) (dest #plug-dest))
+        )
+        (if (BITAND #plug-mask 2)
+          (copyfiles (source (tackon #pkg-dir "Plugins/memory.mcbar")) (dest #plug-dest))
+        )
+        (if (BITAND #plug-mask 4)
+          (copyfiles (source (tackon #pkg-dir "Plugins/Ops.mcdock")) (dest #plug-dest))
+        )
+        (if (BITAND #plug-mask 8)
+          (copyfiles (source (tackon #pkg-dir "Plugins/Zegar.mcdock")) (dest #plug-dest))
+        )
+        (if (BITAND #plug-mask 16)
+          (copyfiles (source (tackon #pkg-dir "Plugins/ZegarCyfrowy.mcdock")) (dest #plug-dest))
+        )
+        (if (BITAND #plug-mask 32)
+          (copyfiles (source (tackon #pkg-dir "Plugins/Kalendarz.mcdock")) (dest #plug-dest))
+        )
+      )
+    )
+  )
+)
+
+; Opcjonalny skrot w SYS:WBStartup (projekt z DONOTWAIT, jak zaleca README)
+(if
+  (askbool
+    (prompt "Czy dodac Amigravity do automatycznego uruchamiania (SYS:WBStartup)?")
+    (help "Tworzy w SYS:WBStartup ikonke projektu wskazujaca na program (z tooltype DONOTWAIT), aby poprawnie widzial swoje szuflady Plugins/ i Presets/.")
+    (choices "Tak, dodaj do WBStartup" "Nie")
+    (default 0)
+  )
+  (
+    (textfile
+      (dest "SYS:WBStartup/Amigravity")
+      (append "")
+    )
+    (copyfiles
+      (source (tackon #pkg-dir "Amigravity.info"))
+      (dest "SYS:WBStartup")
+      (newname "Amigravity.info")
+    )
+    (tooltype
+      (dest "SYS:WBStartup/Amigravity")
+      (settooltype "DONOTWAIT" "")
+      (setdefaulttool (tackon #dest-dir "Amigravity"))
+    )
+  )
+)
+
+(exit
+  "Instalacja Amigravity 1.2 zostala zakonczona!\n\n"
+  "Program znajduje sie w: " #dest-dir "\n\n"
+  "Skrot klawiaturowy Ops: Left Amiga + Tab\n"
+  "Menu podreczne Docka: prawy przycisk myszy na tle lub ikonce."
+)

@@ -1,0 +1,829 @@
+## version $VER: Amigravity.catalog 1.2 (20.12.2026)
+## codeset 0
+## language svenska
+;
+MC_MSG_PREFS_TITLE
+Amigravity - Inställningar
+;
+MC_MSG_TAB_GENERAL
+Dock
+;
+MC_MSG_TAB_LOOK
+Utseende
+;
+MC_MSG_TAB_MC
+Ops & list
+;
+MC_MSG_GRP_LAYOUT
+Plats & beteende
+;
+MC_MSG_GRP_BEHAVIOR
+Fönster & program
+;
+MC_MSG_GRP_BG
+Bakgrund & ram
+;
+MC_MSG_GRP_LABELS
+Ikonetiketter
+;
+MC_MSG_GRP_MC
+Fönsteröversikt (Ops)
+;
+MC_MSG_STYLE_MACOS
+Ikoner (macOS)
+;
+MC_MSG_STYLE_TASKBAR
+Aktivitetfält (Win)
+;
+MC_MSG_POS_BOTTOM
+Nederkant
+;
+MC_MSG_POS_RIGHT
+Högerkant
+;
+MC_MSG_POS_LEFT
+Vänsterkant
+;
+MC_MSG_ALIGN_CENTER
+Centrerad
+;
+MC_MSG_ALIGN_START
+Start (Vänster/Upp)
+;
+MC_MSG_ALIGN_END
+Slut (Höger/Ner)
+;
+MC_MSG_ICON_SMALL
+Små (24 px)
+;
+MC_MSG_ICON_MED
+Mellan (36 px)
+;
+MC_MSG_ICON_LARGE
+Stora (48 px)
+;
+MC_MSG_MODE_THUMB
+Miniatyrer
+;
+MC_MSG_MODE_OVER
+Skärmkarta
+;
+MC_MSG_BG_AUTO
+Auto (RTG glas / WB grå)
+;
+MC_MSG_BG_TRANS
+Genomskinlig (RTG)
+;
+MC_MSG_BG_GRAY
+Grå (Workbench)
+;
+MC_MSG_BG_DARK
+Mörk
+;
+MC_MSG_BG_CUSTOM
+Egen färg
+;
+MC_MSG_BG_WALLPAPER
+Bakgrundsbild
+;
+MC_MSG_FRAME_MACOS
+macOS rundad (ram)
+;
+MC_MSG_FRAME_AMIGA3D
+AmigaOS 3D (klassisk)
+;
+MC_MSG_FRAME_ROUND3D
+Amiga 3D rundad
+;
+MC_MSG_FRAME_MUI
+MagicWB / MUI dubbel
+;
+MC_MSG_FRAME_NONE
+Utan ram (rundad)
+;
+MC_MSG_LBL_AUTO
+Automatisk (kontrast)
+;
+MC_MSG_LBL_CUSTOM
+Egen färg
+;
+MC_MSG_LBL_DOCK_ON
+Dock aktiv:
+;
+MC_MSG_LBL_STYLE
+Liststil:
+;
+MC_MSG_LBL_POS
+Position:
+;
+MC_MSG_LBL_ALIGN
+Justering:
+;
+MC_MSG_LBL_ICON_SZ
+Ikonstorlek:
+;
+MC_MSG_LBL_PADDING
+Rammarginal (px):
+;
+MC_MSG_LBL_TRANS_ICONS
+Transparent ikon-bg:
+;
+MC_MSG_LBL_SHOW_LABELS
+Visa etiketter:
+;
+MC_MSG_LBL_TOOLTIP
+Verktygstips:
+;
+MC_MSG_LBL_HOVER_PREV
+Förhandsgranskning:
+;
+MC_MSG_HOVER_OFF
+Av
+;
+MC_MSG_HOVER_TASKBAR
+Endast aktivitetsfält
+;
+MC_MSG_HOVER_BOTH
+Dock & aktivitetsfält
+;
+MC_MSG_LBL_GROUP_WINS
+Gruppera fönster:
+;
+MC_MSG_LBL_EDGE_RAISE
+Dock-synlighet:
+;
+MC_MSG_VIS_NORMAL
+Normal (bakom fönster)
+;
+MC_MSG_VIS_EDGE
+Fram vid skärmkant
+;
+MC_MSG_VIS_TOP
+Alltid överst
+;
+MC_MSG_VIS_AUTOHIDE
+Dölj auto (macOS)
+;
+MC_MSG_LBL_BG_TYPE
+Bakgrundstyp:
+;
+MC_MSG_LBL_FRAME
+Hörn & ram:
+;
+MC_MSG_LBL_OPACITY
+Opacitet / ton (%):
+;
+MC_MSG_LBL_GLASS_COLOR
+Glas- / tonfärg:
+;
+MC_MSG_LBL_WALLPAPER
+Bakgrundsbild:
+;
+MC_MSG_LBL_COLOR_MODE
+Färgläge:
+;
+MC_MSG_LBL_CUSTOM_COLOR
+Egen färg:
+;
+MC_MSG_LBL_SHADOW
+Etikettskugga:
+;
+MC_MSG_LBL_SHADOW_COLOR
+Skuggfärg:
+;
+MC_MSG_LBL_MC_ICON
+Ops-ikon i Dock:
+;
+MC_MSG_LBL_HOTKEY
+Snabbtangent:
+;
+MC_MSG_LBL_DEF_VIEW
+Standardvy:
+;
+MC_MSG_LBL_SCRBAR
+Topplist (WB):
+;
+MC_MSG_LBL_SCRBAR_OFF
+Högermarginal (px):
+;
+MC_MSG_SCRBAR_OFF
+Av
+;
+MC_MSG_SCRBAR_ONE
+1 ikon (Ops)
+;
+MC_MSG_SCRBAR_TWO
+2 ikoner (miniat. & karta)
+;
+MC_MSG_PREFS_HINT
+Ändringar visas direkt.\n"Avbryt" återställer föregående val.
+;
+MC_MSG_BTN_PICK
+Välj...
+;
+MC_MSG_BTN_CLEAR
+Rensa
+;
+MC_MSG_BTN_SAVE
+_Spara
+;
+MC_MSG_BTN_USE
+_Använd
+;
+MC_MSG_BTN_CANCEL
+_Avbryt
+;
+MC_MSG_BTN_OK
+OK
+;
+MC_MSG_BTN_RESET_DEFAULT
+Standard
+;
+MC_MSG_REQ_WALLPAPER
+Välj bakgrundsbild
+;
+MC_MSG_REQ_MUI_MISSING
+muimaster.library v11+ saknas.\nInställningar kräver MUI 3.8+.
+;
+MC_MSG_POP_COLOR_BG
+Glas- / bakgrundsfärg
+;
+MC_MSG_POP_COLOR_LBL
+Etikettfärg
+;
+MC_MSG_POP_COLOR_SHD
+Skuggfärg
+;
+MC_MSG_PM_OPEN_MC
+Öppna Ops
+;
+MC_MSG_PM_MOVE_ICON
+Flytta ikon...
+;
+MC_MSG_PM_MOVE_ICON_K
+Flytta ikon...
+;
+MC_MSG_PM_OPEN_CLOSE
+Öppna / Stäng
+;
+MC_MSG_PM_RENAME_GROUP
+Byt namn...
+;
+MC_MSG_PM_PICK_GROUP_ICON
+Välj ikon...
+;
+MC_MSG_PM_SUBDOCK_BG
+Gruppbakgrund...
+;
+MC_MSG_PM_DEL_SUBDOCK
+Ta bort SubDock
+;
+MC_MSG_PM_TO_FRONT
+Längst fram
+;
+MC_MSG_PM_LAUNCH
+Starta
+;
+MC_MSG_PM_MINIMIZE
+Längst bak
+;
+MC_MSG_PM_INFO
+Ikoninformation...
+;
+MC_MSG_PM_REMOVE_DOCK
+Ta bort från Dock
+;
+MC_MSG_PM_KEEP_DOCK
+Behåll i Dock
+;
+MC_MSG_PM_CX_SHOW
+Visa gränssnitt
+;
+MC_MSG_PM_CX_HIDE
+Dölj gränssnitt
+;
+MC_MSG_PM_CX_ACTIVE
+Commodity: Aktiv
+;
+MC_MSG_PM_CX_KILL
+Ta bort Commodity
+;
+MC_MSG_PM_PREFS
+Inställningar... (MUI)
+;
+MC_MSG_PM_ADD_SUBDOCK
+Lägg till SubDock
+;
+MC_MSG_PM_STYLE_TASKBAR
+Stil: Aktivitetsfält
+;
+MC_MSG_PM_STYLE_MACOS
+Stil: Ikoner (macOS)
+;
+MC_MSG_PM_POS_RIGHT
+Plats: Högerkant
+;
+MC_MSG_PM_POS_LEFT
+Plats: Vänsterkant
+;
+MC_MSG_PM_POS_BOTTOM
+Plats: Nederkant
+;
+MC_MSG_PM_GROUP_WINS
+Gruppera fönster
+;
+MC_MSG_PM_EDGE_RAISE
+Läge: Fram vid kant
+;
+MC_MSG_PM_VIS_NORMAL
+Läge: Normal
+;
+MC_MSG_PM_VIS_TOP
+Läge: Alltid överst
+;
+MC_MSG_PM_VIS_AUTOHIDE
+Läge: Dölj auto
+;
+MC_MSG_PM_SHOW_LABELS
+Visa etiketter
+;
+MC_MSG_PM_TOOLTIP
+Verktygstips
+;
+MC_MSG_PM_HIDE_DOCK
+Dölj Dock
+;
+MC_MSG_PM_REFRESH_BG
+Uppdatera bakgrund
+;
+MC_MSG_PM_QUIT
+Avsluta Amigravity
+;
+MC_MSG_PM_SB_EXPOSE
+Vy: Miniatyrer
+;
+MC_MSG_PM_SB_OVERVIEW
+Vy: Skärmkarta
+;
+MC_MSG_PM_SHOW_DOCK
+Visa Dock
+;
+MC_MSG_DOCK_DROP_HINT
+Släpp ikoner (HB = meny)
+;
+MC_MSG_DOCK_DROP_SHORT
+Släpp
+;
+MC_MSG_SUBDOCK_DROP_HINT
+Släpp WB-ikoner här
+;
+MC_MSG_DLG_RENAME_TITLE
+Byt namn på grupp
+;
+MC_MSG_DLG_RENAME_LBL
+Gruppnamn:
+;
+MC_MSG_REQ_GROUP_ICON
+Välj gruppikon (.info)
+;
+MC_MSG_REQ_PIN_PROGRAM
+Välj program till Dock
+;
+MC_MSG_DLG_SUBBG_TITLE
+SubDock-bakgrund
+;
+MC_MSG_SUBBG_INHERIT
+Ärv från Dock (standard)
+;
+MC_MSG_OV_COVERED_HINT
+(Täckt - klicka för att visa)
+;
+MC_MSG_OV_NO_FILTER_WINS
+Inga matchande fönster.
+;
+MC_MSG_OV_NO_WINS
+Inga öppna fönster.
+;
+MC_MSG_OV_MINIMAP_PREFIX
+Minikarta: 
+;
+MC_MSG_OV_MINIMAP_TITLE
+Skärm-minikarta
+;
+MC_MSG_OV_BTN_REFRESH
+Uppdatera
+;
+MC_MSG_OV_SCR_CURRENT
+Skärm: Aktuell
+;
+MC_MSG_OV_SCR_ALL
+Skärm: Alla
+;
+MC_MSG_OV_DOCK_OFF
+Dock: Av
+;
+MC_MSG_OV_DOCK_BOTTOM
+Dock: Ner
+;
+MC_MSG_OV_DOCK_LEFT
+Dock: Vänster
+;
+MC_MSG_OV_DOCK_RIGHT
+Dock: Höger
+;
+MC_MSG_OV_MODE_THUMB
+Läge 1: Miniatyrer (Tab)
+;
+MC_MSG_OV_MODE_OVER
+Läge 2: Karta (Tab)
+;
+MC_MSG_OV_WINS_PREFIX
+Fönster (
+;
+MC_MSG_OV_SEARCH_HINT
+Sök (skriv titel)...
+;
+MC_MSG_OV_ACT_SWITCH
+Byt till
+;
+MC_MSG_OV_ACT_LEFT
+Vänster 1/2
+;
+MC_MSG_OV_ACT_RIGHT
+Höger 1/2
+;
+MC_MSG_OV_ACT_MAX
+Max
+;
+MC_MSG_OV_ACT_CENTER
+Mitten
+;
+MC_MSG_OV_ACT_CLOSE
+Stäng
+;
+MC_MSG_CX_DESCR
+Dock & fönsteröversikt
+;
+MC_MSG_GRP_PREVIEW
+Färger för förhandsvisning
+;
+MC_MSG_PV_SYSTEM
+System (grå)
+;
+MC_MSG_LBL_PV_COLORS
+Bg / text / markering:
+;
+MC_MSG_POP_PV_BG
+Förhandsv. bakgrund
+;
+MC_MSG_POP_PV_TEXT
+Förhandsv. text
+;
+MC_MSG_POP_PV_HI
+Markeringsfärg
+;
+MC_MSG_PM_ICONIFY
+Ikonifiera
+;
+MC_MSG_PM_END
+Avsluta program
+;
+MC_MSG_PM_CLOSE_WINS
+Stäng fönster
+;
+MC_MSG_PM_RESTORE
+Återställ
+;
+MC_MSG_LBL_PV_STYLE
+Förhandsvisning visar:
+;
+MC_MSG_PV_STYLE_THUMBS
+Fönsterminiatyrer
+;
+MC_MSG_PV_STYLE_LIST
+Endast titlar
+;
+MC_MSG_LBL_SLIDE
+Glidhastighet:
+;
+MC_MSG_SLIDE_SLOW
+Långsam
+;
+MC_MSG_SLIDE_NORMAL
+Normal
+;
+MC_MSG_SLIDE_FAST
+Snabb
+;
+MC_MSG_SLIDE_NONE
+Ingen animation
+;
+MC_MSG_GRP_DOTS
+Prickar, avdelare & mark.
+;
+MC_MSG_LBL_DOT_STYLE
+Prickstil:
+;
+MC_MSG_DOT_ROUND
+Runda
+;
+MC_MSG_DOT_SQUARE
+Fyrkantiga
+;
+MC_MSG_DOT_BAR
+Streck
+;
+MC_MSG_DOT_NONE
+Inga prickar
+;
+MC_MSG_LBL_DOT_COLORS
+Prickfärger:
+;
+MC_MSG_POP_DOT_ACT
+Prick - aktivt program
+;
+MC_MSG_POP_DOT_RUN
+Prick - startat program
+;
+MC_MSG_LBL_SEP_STYLE
+Avdelare:
+;
+MC_MSG_SEP_BEVEL
+3D-spår
+;
+MC_MSG_SEP_LINE
+Tunn linje
+;
+MC_MSG_SEP_DOTS
+Prickad
+;
+MC_MSG_SEP_NONE
+Endast mellanrum
+;
+MC_MSG_PM_FOLDER_LIST
+Visa som lista
+;
+MC_MSG_FL_OPEN_WB
+Öppna i Workbench
+;
+MC_MSG_FL_MORE
+Mer... (öppna mapp)
+;
+MC_MSG_FL_EMPTY
+(tom)
+;
+MC_MSG_LBL_MENU_OPACITY
+Menyopacitet (%):
+;
+MC_MSG_LBL_RUN_ICON
+Andra ikonbild:
+;
+MC_MSG_RUN_ICON_NONE
+Visa aldrig
+;
+MC_MSG_RUN_ICON_RUNNING
+Startade program
+;
+MC_MSG_RUN_ICON_ACTIVE
+Endast aktivt program
+;
+MC_MSG_LBL_PRESET
+Förval:
+;
+MC_MSG_PRESET_SAVE
+Spara _som
+;
+MC_MSG_LBL_HILITE
+Aktiv markering:
+;
+MC_MSG_HILITE_ROUND
+Rundad rektangel
+;
+MC_MSG_HILITE_SQUARE
+Rektangel
+;
+MC_MSG_HILITE_NONE
+Ingen markering
+;
+MC_MSG_SEP_AMIDOCK
+Dubbelspår (AmiDock)
+;
+MC_MSG_SEP_TOOLMAN
+3D-balk (ToolManager)
+;
+MC_MSG_SEP_IMAGE
+Egen bild
+;
+MC_MSG_LBL_SEP_IMAGE
+Avdelarbild:
+;
+MC_MSG_REQ_SEPIMG
+Välj avdelarbild
+;
+MC_MSG_LBL_TILE_PAD
+Ikonmarginal (px):
+;
+MC_MSG_MENU_PROJECT
+Projekt
+;
+MC_MSG_MENU_HIDE
+Dölj fönster
+;
+MC_MSG_MENU_QUIT
+Avsluta Amigravity
+;
+MC_MSG_MENU_EDIT
+Redigera
+;
+MC_MSG_MENU_DEFAULTS
+Standardvärden
+;
+MC_MSG_MENU_LASTSAVED
+Senast sparad
+;
+MC_MSG_MENU_RESTORE
+Återställ
+;
+MC_MSG_LBL_BAR_CLOCK
+Klocka i list:
+;
+MC_MSG_LBL_BAR_MEMORY
+Ledigt RAM i list:
+;
+MC_MSG_PM_BAR_CLOCK
+Klocka i list
+;
+MC_MSG_PM_BAR_MEMORY
+Ledigt RAM i list
+;
+MC_MSG_PM_HIDE_BAR
+Dölj listikoner
+;
+MC_MSG_PM_BAR_ICONS
+Visa listikoner
+;
+MC_MSG_PM_APP_GROUP
+Gruppera alltid fönster
+;
+MC_MSG_PM_APP_SPLIT
+Gruppera aldrig fönster
+;
+MC_MSG_LBL_OPS_REFRESH
+Uppdatera Ops auto:
+;
+MC_MSG_LBL_DOCK_WINS
+Öppna fönster i Dock:
+;
+MC_MSG_WINS_ALL
+Alla program
+;
+MC_MSG_WINS_PINNED
+Endast fästa
+;
+MC_MSG_WINS_NONE
+Visa inte
+;
+MC_MSG_PM_ACTION
+Åtgärd
+;
+MC_MSG_PM_EDIT_ITEM
+Postinställningar...
+;
+MC_MSG_PM_ADD_PROGRAM
+Lägg till program...
+;
+MC_MSG_PM_NEW_DOCK
+Ny Dock
+;
+MC_MSG_PM_EDIT_DOCK
+Inställningar för Dock...
+;
+MC_MSG_PM_MOVE_DOCK
+Flytta Dock
+;
+MC_MSG_PM_REMOVE_THIS_DOCK
+Ta bort denna Dock
+;
+MC_MSG_REQ_REMOVE_DOCK
+Ta bort "%s" med alla poster?\nKan återställas via Dock-menyn.
+;
+MC_MSG_REQ_REMOVE_GADS
+Ta bort|Avbryt
+;
+MC_MSG_IT_TITLE
+Dock-post: 
+;
+MC_MSG_IT_LABEL
+Namn:
+;
+MC_MSG_IT_PROGRAM
+Program (vänsterklick):
+;
+MC_MSG_IT_ICON
+Egen ikon:
+;
+MC_MSG_IT_MIDDLE
+Mittenknapp:
+;
+MC_MSG_IT_MENU_NAME
+Menypost - namn:
+;
+MC_MSG_IT_MENU_CMD
+Menypost - kommando:
+;
+MC_MSG_IT_DROP_CMD
+Kommando ({} = filer):
+;
+MC_MSG_IT_DROP
+Släppt fil:
+;
+MC_MSG_IT_DROP_ADD
+Lägg till i Dock
+;
+MC_MSG_IT_DROP_OPEN
+Öppna med programmet
+;
+MC_MSG_IT_DROP_RUN
+Kör kommando
+;
+MC_MSG_DK_DIR
+Riktning:
+;
+MC_MSG_DK_HORIZ
+Horisontell
+;
+MC_MSG_DK_VERT
+Vertikal
+;
+MC_MSG_LBL_PREFS_DOCK
+Dock-inställningar:
+;
+MC_MSG_DK_MAIN
+Huvud
+;
+MC_MSG_PRESET_OWN
+Egen
+;
+MC_MSG_PRESET_NAME
+Förvalsnamn:
+;
+MC_MSG_PRESET_ASK
+Förvalet "%s" finns redan. Ersätta?
+;
+MC_MSG_PRESET_ASK_GADS
+Ersätt|Avbryt
+;
+MC_MSG_PRESET_FAIL
+Kunde inte spara förvalet.
+;
+MC_MSG_TAB_MARKS
+Extra
+;
+MC_MSG_GRP_ICONS
+Ikoner & strl
+;
+MC_MSG_GRP_BAR
+Topplist
+;
+MC_MSG_GRP_LABELS_SHORT
+Etiketter
+;
+MC_MSG_LBL_SPACING
+Ikonavstånd (px):
+;
+MC_MSG_LBL_FOLD
+Vikpil i slutet:
+;
+MC_MSG_PM_RESTORE_DOCK
+Återställ borttagen Dock
+;
+MC_MSG_LBL_CLOCK
+Startklocka:
+;
+MC_MSG_BG_SKIN
+Skal (hylla)
+;
+MC_MSG_LBL_SKIN_LIFT
+Ikoner ovan hylla (px):
+;
+MC_MSG_PM_ADD_PLUGIN
+Lägg till instick...
+;
+MC_MSG_IT_OPEN
+Vid klick:
+;
+MC_MSG_PM_SEP_ADD
+Lägg till avdelare
+;
+MC_MSG_PM_SEP_AFTER
+Avdelare efter ikon
+;
+MC_MSG_PM_SEP_MOVE
+Flytta avdelare...
+;
+MC_MSG_PM_SEP_REMOVE
+Ta bort avdelare
+;
+MC_MSG_PM_OPS_ICON
+Ops-ikon i Dock
+;

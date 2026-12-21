@@ -1,0 +1,829 @@
+## version $VER: Amigravity.catalog 1.2 (20.12.2026)
+## codeset 0
+## language nederlands
+;
+MC_MSG_PREFS_TITLE
+Amigravity - Voorkeuren
+;
+MC_MSG_TAB_GENERAL
+Dock
+;
+MC_MSG_TAB_LOOK
+Uiterlijk
+;
+MC_MSG_TAB_MC
+Ops & balk
+;
+MC_MSG_GRP_LAYOUT
+Positie & gedrag
+;
+MC_MSG_GRP_BEHAVIOR
+Vensters & programma's
+;
+MC_MSG_GRP_BG
+Achtergrond & kader
+;
+MC_MSG_GRP_LABELS
+Icoonlabels
+;
+MC_MSG_GRP_MC
+Vensteroverzicht (Ops)
+;
+MC_MSG_STYLE_MACOS
+Iconen (macOS)
+;
+MC_MSG_STYLE_TASKBAR
+Taakbalk (Windows)
+;
+MC_MSG_POS_BOTTOM
+Onderrand
+;
+MC_MSG_POS_RIGHT
+Rechterrand
+;
+MC_MSG_POS_LEFT
+Linkerrand
+;
+MC_MSG_ALIGN_CENTER
+Midden
+;
+MC_MSG_ALIGN_START
+Begin (Links/Boven)
+;
+MC_MSG_ALIGN_END
+Einde (Rechts/Onder)
+;
+MC_MSG_ICON_SMALL
+Klein (24 px)
+;
+MC_MSG_ICON_MED
+Middel (36 px)
+;
+MC_MSG_ICON_LARGE
+Groot (48 px)
+;
+MC_MSG_MODE_THUMB
+Miniaturen
+;
+MC_MSG_MODE_OVER
+Schermkaart
+;
+MC_MSG_BG_AUTO
+Auto (RTG glas / WB grijs)
+;
+MC_MSG_BG_TRANS
+Transparant (RTG)
+;
+MC_MSG_BG_GRAY
+Grijs (Workbench)
+;
+MC_MSG_BG_DARK
+Donker
+;
+MC_MSG_BG_CUSTOM
+Eigen kleur
+;
+MC_MSG_BG_WALLPAPER
+Achtergrond (beeld)
+;
+MC_MSG_FRAME_MACOS
+macOS afgerond (rand)
+;
+MC_MSG_FRAME_AMIGA3D
+AmigaOS 3D (klassiek)
+;
+MC_MSG_FRAME_ROUND3D
+Amiga 3D afgerond
+;
+MC_MSG_FRAME_MUI
+MagicWB / MUI dubbel
+;
+MC_MSG_FRAME_NONE
+Zonder rand (afgerond)
+;
+MC_MSG_LBL_AUTO
+Automatisch (contrast)
+;
+MC_MSG_LBL_CUSTOM
+Eigen kleur
+;
+MC_MSG_LBL_DOCK_ON
+Dock actief:
+;
+MC_MSG_LBL_STYLE
+Balkstijl:
+;
+MC_MSG_LBL_POS
+Positie:
+;
+MC_MSG_LBL_ALIGN
+Uitlijning:
+;
+MC_MSG_LBL_ICON_SZ
+Icoongrootte:
+;
+MC_MSG_LBL_PADDING
+Randmarge (px):
+;
+MC_MSG_LBL_TRANS_ICONS
+Transparante icoon-ag:
+;
+MC_MSG_LBL_SHOW_LABELS
+Labels tonen:
+;
+MC_MSG_LBL_TOOLTIP
+Tooltip bij aanwijzen:
+;
+MC_MSG_LBL_HOVER_PREV
+Venstervoorbeeld:
+;
+MC_MSG_HOVER_OFF
+Uit
+;
+MC_MSG_HOVER_TASKBAR
+Alleen taakbalk
+;
+MC_MSG_HOVER_BOTH
+Dock & taakbalk
+;
+MC_MSG_LBL_GROUP_WINS
+Vensters groeperen:
+;
+MC_MSG_LBL_EDGE_RAISE
+Dock-zichtbaarheid:
+;
+MC_MSG_VIS_NORMAL
+Normaal (achter vensters)
+;
+MC_MSG_VIS_EDGE
+Naar voren aan rand
+;
+MC_MSG_VIS_TOP
+Altijd op voorgrond
+;
+MC_MSG_VIS_AUTOHIDE
+Auto-verbergen (macOS)
+;
+MC_MSG_LBL_BG_TYPE
+Achtergrondtype:
+;
+MC_MSG_LBL_FRAME
+Hoeken & kader:
+;
+MC_MSG_LBL_OPACITY
+Dekking / tint (%):
+;
+MC_MSG_LBL_GLASS_COLOR
+Glas- / tintkleur:
+;
+MC_MSG_LBL_WALLPAPER
+Achtergrondbeeld:
+;
+MC_MSG_LBL_COLOR_MODE
+Kleurmodus:
+;
+MC_MSG_LBL_CUSTOM_COLOR
+Eigen kleur:
+;
+MC_MSG_LBL_SHADOW
+Labelschaduw:
+;
+MC_MSG_LBL_SHADOW_COLOR
+Schaduwkleur:
+;
+MC_MSG_LBL_MC_ICON
+Ops-icoon in Dock:
+;
+MC_MSG_LBL_HOTKEY
+Sneltoets:
+;
+MC_MSG_LBL_DEF_VIEW
+Standaardweergave:
+;
+MC_MSG_LBL_SCRBAR
+Bovenbalk (WB):
+;
+MC_MSG_LBL_SCRBAR_OFF
+Rechtermarge (px):
+;
+MC_MSG_SCRBAR_OFF
+Uit
+;
+MC_MSG_SCRBAR_ONE
+1 icoon (Ops)
+;
+MC_MSG_SCRBAR_TWO
+2 iconen (miniat. & kaart)
+;
+MC_MSG_PREFS_HINT
+Wijzigingen zijn direct zichtbaar.\n"Annuleer" herstelt vorige instellingen.
+;
+MC_MSG_BTN_PICK
+Kies...
+;
+MC_MSG_BTN_CLEAR
+Wis
+;
+MC_MSG_BTN_SAVE
+_Bewaar
+;
+MC_MSG_BTN_USE
+_Gebruik
+;
+MC_MSG_BTN_CANCEL
+_Annuleer
+;
+MC_MSG_BTN_OK
+OK
+;
+MC_MSG_BTN_RESET_DEFAULT
+Standaard
+;
+MC_MSG_REQ_WALLPAPER
+Kies Dock-achtergrond
+;
+MC_MSG_REQ_MUI_MISSING
+muimaster.library v11+ ontbreekt.\nVoorkeuren vereisen MUI 3.8+.
+;
+MC_MSG_POP_COLOR_BG
+Dock glas- / achtergrondkleur
+;
+MC_MSG_POP_COLOR_LBL
+Labelkleur
+;
+MC_MSG_POP_COLOR_SHD
+Schaduwkleur
+;
+MC_MSG_PM_OPEN_MC
+Open Ops
+;
+MC_MSG_PM_MOVE_ICON
+Verplaats icoon...
+;
+MC_MSG_PM_MOVE_ICON_K
+Verplaats icoon...
+;
+MC_MSG_PM_OPEN_CLOSE
+Openen / Sluiten
+;
+MC_MSG_PM_RENAME_GROUP
+Hernoemen...
+;
+MC_MSG_PM_PICK_GROUP_ICON
+Kies icoon...
+;
+MC_MSG_PM_SUBDOCK_BG
+Groepsachtergrond...
+;
+MC_MSG_PM_DEL_SUBDOCK
+Verwijder SubDock
+;
+MC_MSG_PM_TO_FRONT
+Naar voren
+;
+MC_MSG_PM_LAUNCH
+Starten
+;
+MC_MSG_PM_MINIMIZE
+Naar achteren
+;
+MC_MSG_PM_INFO
+Icooninfo...
+;
+MC_MSG_PM_REMOVE_DOCK
+Verwijder uit Dock
+;
+MC_MSG_PM_KEEP_DOCK
+Houd in Dock
+;
+MC_MSG_PM_CX_SHOW
+Toon interface
+;
+MC_MSG_PM_CX_HIDE
+Verberg interface
+;
+MC_MSG_PM_CX_ACTIVE
+Commodity: Actief
+;
+MC_MSG_PM_CX_KILL
+Verwijder Commodity
+;
+MC_MSG_PM_PREFS
+Voorkeuren... (MUI)
+;
+MC_MSG_PM_ADD_SUBDOCK
+Voeg SubDock toe
+;
+MC_MSG_PM_STYLE_TASKBAR
+Stijl: Taakbalk
+;
+MC_MSG_PM_STYLE_MACOS
+Stijl: Iconen (macOS)
+;
+MC_MSG_PM_POS_RIGHT
+Positie: Rechterrand
+;
+MC_MSG_PM_POS_LEFT
+Positie: Linkerrand
+;
+MC_MSG_PM_POS_BOTTOM
+Positie: Onderrand
+;
+MC_MSG_PM_GROUP_WINS
+Vensters groeperen
+;
+MC_MSG_PM_EDGE_RAISE
+Modus: Naar voren rand
+;
+MC_MSG_PM_VIS_NORMAL
+Modus: Normaal
+;
+MC_MSG_PM_VIS_TOP
+Modus: Altijd boven
+;
+MC_MSG_PM_VIS_AUTOHIDE
+Modus: Auto-verbergen
+;
+MC_MSG_PM_SHOW_LABELS
+Labels tonen
+;
+MC_MSG_PM_TOOLTIP
+Tooltip tonen
+;
+MC_MSG_PM_HIDE_DOCK
+Verberg Dock
+;
+MC_MSG_PM_REFRESH_BG
+Ververs Dock-achtergrond
+;
+MC_MSG_PM_QUIT
+Stop Amigravity
+;
+MC_MSG_PM_SB_EXPOSE
+Weergave: Miniaturen
+;
+MC_MSG_PM_SB_OVERVIEW
+Weergave: Schermkaart
+;
+MC_MSG_PM_SHOW_DOCK
+Toon Dock
+;
+MC_MSG_DOCK_DROP_HINT
+Sleep iconen (RM = menu)
+;
+MC_MSG_DOCK_DROP_SHORT
+Sleep
+;
+MC_MSG_SUBDOCK_DROP_HINT
+Sleep WB-iconen hier
+;
+MC_MSG_DLG_RENAME_TITLE
+Groep hernoemen
+;
+MC_MSG_DLG_RENAME_LBL
+Groepsnaam:
+;
+MC_MSG_REQ_GROUP_ICON
+Kies groepsicoon (.info)
+;
+MC_MSG_REQ_PIN_PROGRAM
+Kies programma voor Dock
+;
+MC_MSG_DLG_SUBBG_TITLE
+SubDock-achtergrond
+;
+MC_MSG_SUBBG_INHERIT
+Erf van Dock (standaard)
+;
+MC_MSG_OV_COVERED_HINT
+(Bedekt - klik om te tonen)
+;
+MC_MSG_OV_NO_FILTER_WINS
+Geen passende vensters.
+;
+MC_MSG_OV_NO_WINS
+Geen open vensters.
+;
+MC_MSG_OV_MINIMAP_PREFIX
+Minimap: 
+;
+MC_MSG_OV_MINIMAP_TITLE
+Scherm-minimap
+;
+MC_MSG_OV_BTN_REFRESH
+Ververs
+;
+MC_MSG_OV_SCR_CURRENT
+Scherm: Huidig
+;
+MC_MSG_OV_SCR_ALL
+Scherm: Alle
+;
+MC_MSG_OV_DOCK_OFF
+Dock: Uit
+;
+MC_MSG_OV_DOCK_BOTTOM
+Dock: Onder
+;
+MC_MSG_OV_DOCK_LEFT
+Dock: Links
+;
+MC_MSG_OV_DOCK_RIGHT
+Dock: Rechts
+;
+MC_MSG_OV_MODE_THUMB
+Modus 1: Miniaturen (Tab)
+;
+MC_MSG_OV_MODE_OVER
+Modus 2: Kaart (Tab)
+;
+MC_MSG_OV_WINS_PREFIX
+Vensters (
+;
+MC_MSG_OV_SEARCH_HINT
+Zoek (typ titel)...
+;
+MC_MSG_OV_ACT_SWITCH
+Wissel
+;
+MC_MSG_OV_ACT_LEFT
+Links 1/2
+;
+MC_MSG_OV_ACT_RIGHT
+Rechts 1/2
+;
+MC_MSG_OV_ACT_MAX
+Max
+;
+MC_MSG_OV_ACT_CENTER
+Midden
+;
+MC_MSG_OV_ACT_CLOSE
+Sluit
+;
+MC_MSG_CX_DESCR
+Dock & vensteroverzicht
+;
+MC_MSG_GRP_PREVIEW
+Voorbeeld- & tooltipkleuren
+;
+MC_MSG_PV_SYSTEM
+Systeem (grijs)
+;
+MC_MSG_LBL_PV_COLORS
+AG / tekst / selectie:
+;
+MC_MSG_POP_PV_BG
+Voorbeeldachtergrond
+;
+MC_MSG_POP_PV_TEXT
+Voorbeeldtekst
+;
+MC_MSG_POP_PV_HI
+Selectiekleur
+;
+MC_MSG_PM_ICONIFY
+Iconificeer
+;
+MC_MSG_PM_END
+Sluit programma
+;
+MC_MSG_PM_CLOSE_WINS
+Sluit vensters
+;
+MC_MSG_PM_RESTORE
+Herstel
+;
+MC_MSG_LBL_PV_STYLE
+Voorbeeld toont:
+;
+MC_MSG_PV_STYLE_THUMBS
+Vensterminiaturen
+;
+MC_MSG_PV_STYLE_LIST
+Alleen titels
+;
+MC_MSG_LBL_SLIDE
+Schuifsnelheid:
+;
+MC_MSG_SLIDE_SLOW
+Langzaam
+;
+MC_MSG_SLIDE_NORMAL
+Normaal
+;
+MC_MSG_SLIDE_FAST
+Snel
+;
+MC_MSG_SLIDE_NONE
+Geen animatie
+;
+MC_MSG_GRP_DOTS
+Stippen, scheider & selectie
+;
+MC_MSG_LBL_DOT_STYLE
+Stipstijl:
+;
+MC_MSG_DOT_ROUND
+Rond
+;
+MC_MSG_DOT_SQUARE
+Vierkant
+;
+MC_MSG_DOT_BAR
+Streepjes
+;
+MC_MSG_DOT_NONE
+Geen stippen
+;
+MC_MSG_LBL_DOT_COLORS
+Stipkleuren:
+;
+MC_MSG_POP_DOT_ACT
+Stip - actief programma
+;
+MC_MSG_POP_DOT_RUN
+Stip - actief/open
+;
+MC_MSG_LBL_SEP_STYLE
+Scheider:
+;
+MC_MSG_SEP_BEVEL
+3D-groef
+;
+MC_MSG_SEP_LINE
+Dunne lijn
+;
+MC_MSG_SEP_DOTS
+Gestippeld
+;
+MC_MSG_SEP_NONE
+Alleen ruimte
+;
+MC_MSG_PM_FOLDER_LIST
+Toon als lijst
+;
+MC_MSG_FL_OPEN_WB
+Open in Workbench
+;
+MC_MSG_FL_MORE
+Meer... (open lade)
+;
+MC_MSG_FL_EMPTY
+(leeg)
+;
+MC_MSG_LBL_MENU_OPACITY
+Menudekking (%):
+;
+MC_MSG_LBL_RUN_ICON
+Tweede icoonbeeld:
+;
+MC_MSG_RUN_ICON_NONE
+Nooit tonen
+;
+MC_MSG_RUN_ICON_RUNNING
+Actieve programma's
+;
+MC_MSG_RUN_ICON_ACTIVE
+Alleen actief programma
+;
+MC_MSG_LBL_PRESET
+Voorinstelling:
+;
+MC_MSG_PRESET_SAVE
+Bewaar _als
+;
+MC_MSG_LBL_HILITE
+Actief programma:
+;
+MC_MSG_HILITE_ROUND
+Afgeronde rechthoek
+;
+MC_MSG_HILITE_SQUARE
+Rechthoek
+;
+MC_MSG_HILITE_NONE
+Geen markering
+;
+MC_MSG_SEP_AMIDOCK
+Dubbele groef (AmiDock)
+;
+MC_MSG_SEP_TOOLMAN
+3D-balk (ToolManager)
+;
+MC_MSG_SEP_IMAGE
+Eigen beeld
+;
+MC_MSG_LBL_SEP_IMAGE
+Scheiderbeeld:
+;
+MC_MSG_REQ_SEPIMG
+Kies scheiderbeeld
+;
+MC_MSG_LBL_TILE_PAD
+Icoonmarge (px):
+;
+MC_MSG_MENU_PROJECT
+Project
+;
+MC_MSG_MENU_HIDE
+Verberg venster
+;
+MC_MSG_MENU_QUIT
+Stop Amigravity
+;
+MC_MSG_MENU_EDIT
+Bewerken
+;
+MC_MSG_MENU_DEFAULTS
+Standaardwaarden
+;
+MC_MSG_MENU_LASTSAVED
+Laatst bewaard
+;
+MC_MSG_MENU_RESTORE
+Herstel
+;
+MC_MSG_LBL_BAR_CLOCK
+Klok in balk:
+;
+MC_MSG_LBL_BAR_MEMORY
+Vrij RAM in balk:
+;
+MC_MSG_PM_BAR_CLOCK
+Klok in balk
+;
+MC_MSG_PM_BAR_MEMORY
+Vrij RAM in balk
+;
+MC_MSG_PM_HIDE_BAR
+Verberg balkiconen
+;
+MC_MSG_PM_BAR_ICONS
+Toon balkiconen
+;
+MC_MSG_PM_APP_GROUP
+Altijd groeperen
+;
+MC_MSG_PM_APP_SPLIT
+Nooit groeperen
+;
+MC_MSG_LBL_OPS_REFRESH
+Ops live verversen:
+;
+MC_MSG_LBL_DOCK_WINS
+Open vensters in Dock:
+;
+MC_MSG_WINS_ALL
+Alle programma's
+;
+MC_MSG_WINS_PINNED
+Alleen vastgezet
+;
+MC_MSG_WINS_NONE
+Niet tonen
+;
+MC_MSG_PM_ACTION
+Actie
+;
+MC_MSG_PM_EDIT_ITEM
+Iteminstellingen...
+;
+MC_MSG_PM_ADD_PROGRAM
+Programma toevoegen...
+;
+MC_MSG_PM_NEW_DOCK
+Nieuw Dock
+;
+MC_MSG_PM_EDIT_DOCK
+Dit Dock instellen...
+;
+MC_MSG_PM_MOVE_DOCK
+Verplaats Dock
+;
+MC_MSG_PM_REMOVE_THIS_DOCK
+Verwijder dit Dock
+;
+MC_MSG_REQ_REMOVE_DOCK
+"%s" met alle items verwijderen?\nHerstelbaar via het Dock-menu.
+;
+MC_MSG_REQ_REMOVE_GADS
+Verwijder|Annuleer
+;
+MC_MSG_IT_TITLE
+Dock-item: 
+;
+MC_MSG_IT_LABEL
+Naam:
+;
+MC_MSG_IT_PROGRAM
+Programma (linksklik):
+;
+MC_MSG_IT_ICON
+Eigen icoon:
+;
+MC_MSG_IT_MIDDLE
+Middelste knop:
+;
+MC_MSG_IT_MENU_NAME
+Menu-item - naam:
+;
+MC_MSG_IT_MENU_CMD
+Menu-item - opdracht:
+;
+MC_MSG_IT_DROP_CMD
+Opdracht ({} = bestanden):
+;
+MC_MSG_IT_DROP
+Gesleept bestand:
+;
+MC_MSG_IT_DROP_ADD
+Toevoegen aan Dock
+;
+MC_MSG_IT_DROP_OPEN
+Open met dit prog.
+;
+MC_MSG_IT_DROP_RUN
+Voer opdracht uit
+;
+MC_MSG_DK_DIR
+Richting:
+;
+MC_MSG_DK_HORIZ
+Horizontaal
+;
+MC_MSG_DK_VERT
+Verticaal
+;
+MC_MSG_LBL_PREFS_DOCK
+Dock-instellingen:
+;
+MC_MSG_DK_MAIN
+Hoofd
+;
+MC_MSG_PRESET_OWN
+Eigen
+;
+MC_MSG_PRESET_NAME
+Naam voorinstelling:
+;
+MC_MSG_PRESET_ASK
+"%s" bestaat al. Vervangen?
+;
+MC_MSG_PRESET_ASK_GADS
+Vervang|Annuleer
+;
+MC_MSG_PRESET_FAIL
+Kan voorinstelling niet bewaren.
+;
+MC_MSG_TAB_MARKS
+Extra's
+;
+MC_MSG_GRP_ICONS
+Iconen & maat
+;
+MC_MSG_GRP_BAR
+Bovenbalk
+;
+MC_MSG_GRP_LABELS_SHORT
+Labels
+;
+MC_MSG_LBL_SPACING
+Icoonafstand (px):
+;
+MC_MSG_LBL_FOLD
+Invouwpijl aan eind:
+;
+MC_MSG_PM_RESTORE_DOCK
+Herstel verwijderd Dock
+;
+MC_MSG_LBL_CLOCK
+Startklok:
+;
+MC_MSG_BG_SKIN
+Skin (plank)
+;
+MC_MSG_LBL_SKIN_LIFT
+Iconen boven plank:
+;
+MC_MSG_PM_ADD_PLUGIN
+Plugin toevoegen...
+;
+MC_MSG_IT_OPEN
+Bij klik:
+;
+MC_MSG_PM_SEP_ADD
+Scheider toevoegen
+;
+MC_MSG_PM_SEP_AFTER
+Scheider na icoon
+;
+MC_MSG_PM_SEP_MOVE
+Verplaats scheider...
+;
+MC_MSG_PM_SEP_REMOVE
+Verwijder scheider
+;
+MC_MSG_PM_OPS_ICON
+Ops-icoon in Dock
+;

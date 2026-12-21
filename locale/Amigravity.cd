@@ -1,0 +1,826 @@
+; Amigravity 1.2 catalog description (built-in: english)
+MC_MSG_PREFS_TITLE (0//)
+Amigravity - Preferences
+;
+MC_MSG_TAB_GENERAL (1//)
+Dock
+;
+MC_MSG_TAB_LOOK (2//)
+Look
+;
+MC_MSG_TAB_MC (3//)
+Ops & Bar
+;
+MC_MSG_GRP_LAYOUT (4//)
+Position & behavior
+;
+MC_MSG_GRP_BEHAVIOR (5//)
+Windows & apps
+;
+MC_MSG_GRP_BG (6//)
+Background & frame
+;
+MC_MSG_GRP_LABELS (7//)
+Icon labels
+;
+MC_MSG_GRP_MC (8//)
+Window overview (Ops)
+;
+MC_MSG_STYLE_MACOS (9//)
+Icons (macOS)
+;
+MC_MSG_STYLE_TASKBAR (10//)
+Taskbar (Windows)
+;
+MC_MSG_POS_BOTTOM (11//)
+Bottom edge
+;
+MC_MSG_POS_RIGHT (12//)
+Right edge
+;
+MC_MSG_POS_LEFT (13//)
+Left edge
+;
+MC_MSG_ALIGN_CENTER (14//)
+Center
+;
+MC_MSG_ALIGN_START (15//)
+Start (Left/Top)
+;
+MC_MSG_ALIGN_END (16//)
+End (Right/Bottom)
+;
+MC_MSG_ICON_SMALL (17//)
+Small (24 px)
+;
+MC_MSG_ICON_MED (18//)
+Medium (36 px)
+;
+MC_MSG_ICON_LARGE (19//)
+Large (48 px)
+;
+MC_MSG_MODE_THUMB (20//)
+Thumbnails
+;
+MC_MSG_MODE_OVER (21//)
+Screen map
+;
+MC_MSG_BG_AUTO (22//)
+Auto (RTG glass / WB gray)
+;
+MC_MSG_BG_TRANS (23//)
+Transparent (RTG)
+;
+MC_MSG_BG_GRAY (24//)
+Gray (Workbench)
+;
+MC_MSG_BG_DARK (25//)
+Dark
+;
+MC_MSG_BG_CUSTOM (26//)
+Custom color
+;
+MC_MSG_BG_WALLPAPER (27//)
+Wallpaper (image)
+;
+MC_MSG_FRAME_MACOS (28//)
+macOS rounded (frame)
+;
+MC_MSG_FRAME_AMIGA3D (29//)
+AmigaOS 3D (classic)
+;
+MC_MSG_FRAME_ROUND3D (30//)
+Amiga rounded 3D
+;
+MC_MSG_FRAME_MUI (31//)
+MagicWB / MUI double
+;
+MC_MSG_FRAME_NONE (32//)
+Frameless (rounded)
+;
+MC_MSG_LBL_AUTO (33//)
+Automatic (contrast)
+;
+MC_MSG_LBL_CUSTOM (34//)
+Custom color
+;
+MC_MSG_LBL_DOCK_ON (35//)
+Dock enabled:
+;
+MC_MSG_LBL_STYLE (36//)
+Bar style:
+;
+MC_MSG_LBL_POS (37//)
+Position:
+;
+MC_MSG_LBL_ALIGN (38//)
+Alignment:
+;
+MC_MSG_LBL_ICON_SZ (39//)
+Icon size:
+;
+MC_MSG_LBL_PADDING (40//)
+Frame padding (px):
+;
+MC_MSG_LBL_TRANS_ICONS (41//)
+Transparent icon bg:
+;
+MC_MSG_LBL_SHOW_LABELS (42//)
+Show labels:
+;
+MC_MSG_LBL_TOOLTIP (43//)
+Hover tooltip:
+;
+MC_MSG_LBL_HOVER_PREV (44//)
+Hover window preview:
+;
+MC_MSG_HOVER_OFF (45//)
+Off
+;
+MC_MSG_HOVER_TASKBAR (46//)
+Taskbar only
+;
+MC_MSG_HOVER_BOTH (47//)
+Dock & Taskbar
+;
+MC_MSG_LBL_GROUP_WINS (48//)
+Group app windows:
+;
+MC_MSG_LBL_EDGE_RAISE (49//)
+Dock visibility:
+;
+MC_MSG_VIS_NORMAL (50//)
+Normal (behind windows)
+;
+MC_MSG_VIS_EDGE (51//)
+Raise at edge
+;
+MC_MSG_VIS_TOP (52//)
+Always on top
+;
+MC_MSG_VIS_AUTOHIDE (53//)
+Auto-hide (macOS style)
+;
+MC_MSG_LBL_BG_TYPE (54//)
+Background type:
+;
+MC_MSG_LBL_FRAME (55//)
+Corners & frame:
+;
+MC_MSG_LBL_OPACITY (56//)
+Opacity / tint (%):
+;
+MC_MSG_LBL_GLASS_COLOR (57//)
+Glass / tint color:
+;
+MC_MSG_LBL_WALLPAPER (58//)
+Wallpaper (image):
+;
+MC_MSG_LBL_COLOR_MODE (59//)
+Color mode:
+;
+MC_MSG_LBL_CUSTOM_COLOR (60//)
+Custom color:
+;
+MC_MSG_LBL_SHADOW (61//)
+Label shadow:
+;
+MC_MSG_LBL_SHADOW_COLOR (62//)
+Shadow color:
+;
+MC_MSG_LBL_MC_ICON (63//)
+Ops icon in Dock:
+;
+MC_MSG_LBL_HOTKEY (64//)
+Hotkey:
+;
+MC_MSG_LBL_DEF_VIEW (65//)
+Default view:
+;
+MC_MSG_LBL_SCRBAR (66//)
+Top screenbar (WB):
+;
+MC_MSG_LBL_SCRBAR_OFF (67//)
+Right offset (px):
+;
+MC_MSG_SCRBAR_OFF (68//)
+Off
+;
+MC_MSG_SCRBAR_ONE (69//)
+1 icon (Ops)
+;
+MC_MSG_SCRBAR_TWO (70//)
+2 icons (thumbs & map)
+;
+MC_MSG_PREFS_HINT (71//)
+Changes apply live on screen.\n"Cancel" restores previous settings.
+;
+MC_MSG_BTN_PICK (72//)
+Pick...
+;
+MC_MSG_BTN_CLEAR (73//)
+Clear
+;
+MC_MSG_BTN_SAVE (74//)
+_Save
+;
+MC_MSG_BTN_USE (75//)
+_Use
+;
+MC_MSG_BTN_CANCEL (76//)
+_Cancel
+;
+MC_MSG_BTN_OK (77//)
+OK
+;
+MC_MSG_BTN_RESET_DEFAULT (78//)
+Defaults
+;
+MC_MSG_REQ_WALLPAPER (79//)
+Choose Dock wallpaper
+;
+MC_MSG_REQ_MUI_MISSING (80//)
+muimaster.library v11+ not found.\nPreferences window requires MUI 3.8+.
+;
+MC_MSG_POP_COLOR_BG (81//)
+Dock glass / bg color
+;
+MC_MSG_POP_COLOR_LBL (82//)
+Icon label color
+;
+MC_MSG_POP_COLOR_SHD (83//)
+Label shadow color
+;
+MC_MSG_PM_OPEN_MC (84//)
+Open Ops
+;
+MC_MSG_PM_MOVE_ICON (85//)
+Move icon...
+;
+MC_MSG_PM_MOVE_ICON_K (86//)
+Move icon...
+;
+MC_MSG_PM_OPEN_CLOSE (87//)
+Open / Close
+;
+MC_MSG_PM_RENAME_GROUP (88//)
+Rename...
+;
+MC_MSG_PM_PICK_GROUP_ICON (89//)
+Choose icon...
+;
+MC_MSG_PM_SUBDOCK_BG (90//)
+Group background...
+;
+MC_MSG_PM_DEL_SUBDOCK (91//)
+Remove SubDock
+;
+MC_MSG_PM_TO_FRONT (92//)
+To front
+;
+MC_MSG_PM_LAUNCH (93//)
+Launch
+;
+MC_MSG_PM_MINIMIZE (94//)
+To back
+;
+MC_MSG_PM_INFO (95//)
+Icon information...
+;
+MC_MSG_PM_REMOVE_DOCK (96//)
+Remove from Dock
+;
+MC_MSG_PM_KEEP_DOCK (97//)
+Keep in Dock
+;
+MC_MSG_PM_CX_SHOW (98//)
+Show interface
+;
+MC_MSG_PM_CX_HIDE (99//)
+Hide interface
+;
+MC_MSG_PM_CX_ACTIVE (100//)
+Commodity: Active
+;
+MC_MSG_PM_CX_KILL (101//)
+Remove Commodity
+;
+MC_MSG_PM_PREFS (102//)
+Preferences... (MUI)
+;
+MC_MSG_PM_ADD_SUBDOCK (103//)
+Add SubDock
+;
+MC_MSG_PM_STYLE_TASKBAR (104//)
+Style: Taskbar
+;
+MC_MSG_PM_STYLE_MACOS (105//)
+Style: Icons (macOS)
+;
+MC_MSG_PM_POS_RIGHT (106//)
+Position: Right edge
+;
+MC_MSG_PM_POS_LEFT (107//)
+Position: Left edge
+;
+MC_MSG_PM_POS_BOTTOM (108//)
+Position: Bottom edge
+;
+MC_MSG_PM_GROUP_WINS (109//)
+Group app windows
+;
+MC_MSG_PM_EDGE_RAISE (110//)
+Mode: Raise at edge
+;
+MC_MSG_PM_VIS_NORMAL (111//)
+Mode: Normal
+;
+MC_MSG_PM_VIS_TOP (112//)
+Mode: Always on top
+;
+MC_MSG_PM_VIS_AUTOHIDE (113//)
+Mode: Auto-hide
+;
+MC_MSG_PM_SHOW_LABELS (114//)
+Show icon labels
+;
+MC_MSG_PM_TOOLTIP (115//)
+Hover tooltip
+;
+MC_MSG_PM_HIDE_DOCK (116//)
+Hide Dock
+;
+MC_MSG_PM_REFRESH_BG (117//)
+Refresh Dock background
+;
+MC_MSG_PM_QUIT (118//)
+Quit Amigravity
+;
+MC_MSG_PM_SB_EXPOSE (119//)
+View: Thumbnails
+;
+MC_MSG_PM_SB_OVERVIEW (120//)
+View: Screen map
+;
+MC_MSG_PM_SHOW_DOCK (121//)
+Show Dock
+;
+MC_MSG_DOCK_DROP_HINT (122//)
+Drop icons (RMB = menu)
+;
+MC_MSG_DOCK_DROP_SHORT (123//)
+Drop
+;
+MC_MSG_SUBDOCK_DROP_HINT (124//)
+Drop WB icons here
+;
+MC_MSG_DLG_RENAME_TITLE (125//)
+Rename group
+;
+MC_MSG_DLG_RENAME_LBL (126//)
+Group name:
+;
+MC_MSG_REQ_GROUP_ICON (127//)
+Choose group icon (.info)
+;
+MC_MSG_REQ_PIN_PROGRAM (128//)
+Choose program to add to Dock
+;
+MC_MSG_DLG_SUBBG_TITLE (129//)
+SubDock background
+;
+MC_MSG_SUBBG_INHERIT (130//)
+Inherit from Dock (default)
+;
+MC_MSG_OV_COVERED_HINT (131//)
+(Covered - click to reveal)
+;
+MC_MSG_OV_NO_FILTER_WINS (132//)
+No open windows match the filter.
+;
+MC_MSG_OV_NO_WINS (133//)
+No open windows.
+;
+MC_MSG_OV_MINIMAP_PREFIX (134//)
+Minimap: 
+;
+MC_MSG_OV_MINIMAP_TITLE (135//)
+Screen minimap
+;
+MC_MSG_OV_BTN_REFRESH (136//)
+Refresh
+;
+MC_MSG_OV_SCR_CURRENT (137//)
+Screen: Current
+;
+MC_MSG_OV_SCR_ALL (138//)
+Screen: All
+;
+MC_MSG_OV_DOCK_OFF (139//)
+Dock: Off
+;
+MC_MSG_OV_DOCK_BOTTOM (140//)
+Dock: Bottom
+;
+MC_MSG_OV_DOCK_LEFT (141//)
+Dock: Left
+;
+MC_MSG_OV_DOCK_RIGHT (142//)
+Dock: Right
+;
+MC_MSG_OV_MODE_THUMB (143//)
+Mode 1: Thumbnails (Tab)
+;
+MC_MSG_OV_MODE_OVER (144//)
+Mode 2: Screen map (Tab)
+;
+MC_MSG_OV_WINS_PREFIX (145//)
+Windows (
+;
+MC_MSG_OV_SEARCH_HINT (146//)
+Search (type window title)...
+;
+MC_MSG_OV_ACT_SWITCH (147//)
+Switch
+;
+MC_MSG_OV_ACT_LEFT (148//)
+Left 1/2
+;
+MC_MSG_OV_ACT_RIGHT (149//)
+Right 1/2
+;
+MC_MSG_OV_ACT_MAX (150//)
+Max
+;
+MC_MSG_OV_ACT_CENTER (151//)
+Center
+;
+MC_MSG_OV_ACT_CLOSE (152//)
+Close window
+;
+MC_MSG_CX_DESCR (153//)
+Dock & window overview
+;
+MC_MSG_GRP_PREVIEW (154//)
+Preview & tooltip colors
+;
+MC_MSG_PV_SYSTEM (155//)
+System (gray)
+;
+MC_MSG_LBL_PV_COLORS (156//)
+Bg / text / selected:
+;
+MC_MSG_POP_PV_BG (157//)
+Preview background
+;
+MC_MSG_POP_PV_TEXT (158//)
+Preview text
+;
+MC_MSG_POP_PV_HI (159//)
+Selected window color
+;
+MC_MSG_PM_ICONIFY (160//)
+Iconify
+;
+MC_MSG_PM_END (161//)
+Quit program
+;
+MC_MSG_PM_CLOSE_WINS (162//)
+Close windows
+;
+MC_MSG_PM_RESTORE (163//)
+Restore
+;
+MC_MSG_LBL_PV_STYLE (164//)
+Preview shows:
+;
+MC_MSG_PV_STYLE_THUMBS (165//)
+Window thumbnails
+;
+MC_MSG_PV_STYLE_LIST (166//)
+Titles only
+;
+MC_MSG_LBL_SLIDE (167//)
+Slide speed:
+;
+MC_MSG_SLIDE_SLOW (168//)
+Slow
+;
+MC_MSG_SLIDE_NORMAL (169//)
+Normal
+;
+MC_MSG_SLIDE_FAST (170//)
+Fast
+;
+MC_MSG_SLIDE_NONE (171//)
+No animation
+;
+MC_MSG_GRP_DOTS (172//)
+Dots, separator & highlight
+;
+MC_MSG_LBL_DOT_STYLE (173//)
+Dot style:
+;
+MC_MSG_DOT_ROUND (174//)
+Round
+;
+MC_MSG_DOT_SQUARE (175//)
+Square
+;
+MC_MSG_DOT_BAR (176//)
+Bars
+;
+MC_MSG_DOT_NONE (177//)
+No dots
+;
+MC_MSG_LBL_DOT_COLORS (178//)
+Dot colors:
+;
+MC_MSG_POP_DOT_ACT (179//)
+Dot color - active app
+;
+MC_MSG_POP_DOT_RUN (180//)
+Dot color - running app
+;
+MC_MSG_LBL_SEP_STYLE (181//)
+Separator:
+;
+MC_MSG_SEP_BEVEL (182//)
+3D bevel
+;
+MC_MSG_SEP_LINE (183//)
+Thin line
+;
+MC_MSG_SEP_DOTS (184//)
+Dotted
+;
+MC_MSG_SEP_NONE (185//)
+Gap only
+;
+MC_MSG_PM_FOLDER_LIST (186//)
+Show as list
+;
+MC_MSG_FL_OPEN_WB (187//)
+Open in Workbench
+;
+MC_MSG_FL_MORE (188//)
+More... (open folder)
+;
+MC_MSG_FL_EMPTY (189//)
+(empty)
+;
+MC_MSG_LBL_MENU_OPACITY (190//)
+Menu opacity (%):
+;
+MC_MSG_LBL_RUN_ICON (191//)
+Second icon image:
+;
+MC_MSG_RUN_ICON_NONE (192//)
+Never show
+;
+MC_MSG_RUN_ICON_RUNNING (193//)
+Running programs
+;
+MC_MSG_RUN_ICON_ACTIVE (194//)
+Active program only
+;
+MC_MSG_LBL_PRESET (195//)
+Preset:
+;
+MC_MSG_PRESET_SAVE (196//)
+Save _As
+;
+MC_MSG_LBL_HILITE (197//)
+Active highlight:
+;
+MC_MSG_HILITE_ROUND (198//)
+Rounded rectangle
+;
+MC_MSG_HILITE_SQUARE (199//)
+Rectangle
+;
+MC_MSG_HILITE_NONE (200//)
+No highlight
+;
+MC_MSG_SEP_AMIDOCK (201//)
+Double bevel (AmiDock)
+;
+MC_MSG_SEP_TOOLMAN (202//)
+3D bar (ToolManager)
+;
+MC_MSG_SEP_IMAGE (203//)
+Custom image
+;
+MC_MSG_LBL_SEP_IMAGE (204//)
+Separator image:
+;
+MC_MSG_REQ_SEPIMG (205//)
+Choose separator image
+;
+MC_MSG_LBL_TILE_PAD (206//)
+Tile padding (px):
+;
+MC_MSG_MENU_PROJECT (207//)
+Project
+;
+MC_MSG_MENU_HIDE (208//)
+Hide window
+;
+MC_MSG_MENU_QUIT (209//)
+Quit Amigravity
+;
+MC_MSG_MENU_EDIT (210//)
+Edit
+;
+MC_MSG_MENU_DEFAULTS (211//)
+Reset to defaults
+;
+MC_MSG_MENU_LASTSAVED (212//)
+Last saved
+;
+MC_MSG_MENU_RESTORE (213//)
+Restore
+;
+MC_MSG_LBL_BAR_CLOCK (214//)
+Clock on bar:
+;
+MC_MSG_LBL_BAR_MEMORY (215//)
+Free RAM on bar:
+;
+MC_MSG_PM_BAR_CLOCK (216//)
+Clock on bar
+;
+MC_MSG_PM_BAR_MEMORY (217//)
+Free RAM on bar
+;
+MC_MSG_PM_HIDE_BAR (218//)
+Hide bar icons
+;
+MC_MSG_PM_BAR_ICONS (219//)
+Show bar icons
+;
+MC_MSG_PM_APP_GROUP (220//)
+Always group app windows
+;
+MC_MSG_PM_APP_SPLIT (221//)
+Never group app windows
+;
+MC_MSG_LBL_OPS_REFRESH (222//)
+Auto-refresh Ops:
+;
+MC_MSG_LBL_DOCK_WINS (223//)
+Open windows in Dock:
+;
+MC_MSG_WINS_ALL (224//)
+All programs
+;
+MC_MSG_WINS_PINNED (225//)
+Pinned only
+;
+MC_MSG_WINS_NONE (226//)
+Don't show
+;
+MC_MSG_PM_ACTION (227//)
+Action
+;
+MC_MSG_PM_EDIT_ITEM (228//)
+Item settings...
+;
+MC_MSG_PM_ADD_PROGRAM (229//)
+Add program...
+;
+MC_MSG_PM_NEW_DOCK (230//)
+New Dock
+;
+MC_MSG_PM_EDIT_DOCK (231//)
+This Dock settings...
+;
+MC_MSG_PM_MOVE_DOCK (232//)
+Move Dock
+;
+MC_MSG_PM_REMOVE_THIS_DOCK (233//)
+Remove this Dock
+;
+MC_MSG_REQ_REMOVE_DOCK (234//)
+Remove "%s" with all its items?\nIt can be restored later from the Dock menu.
+;
+MC_MSG_REQ_REMOVE_GADS (235//)
+Remove|Cancel
+;
+MC_MSG_IT_TITLE (236//)
+Dock item: 
+;
+MC_MSG_IT_LABEL (237//)
+Label:
+;
+MC_MSG_IT_PROGRAM (238//)
+Program (left click):
+;
+MC_MSG_IT_ICON (239//)
+Custom icon:
+;
+MC_MSG_IT_MIDDLE (240//)
+Middle button:
+;
+MC_MSG_IT_MENU_NAME (241//)
+Menu item - label:
+;
+MC_MSG_IT_MENU_CMD (242//)
+Menu item - command:
+;
+MC_MSG_IT_DROP_CMD (243//)
+Command ({} = files):
+;
+MC_MSG_IT_DROP (244//)
+Dropped file:
+;
+MC_MSG_IT_DROP_ADD (245//)
+Add to Dock
+;
+MC_MSG_IT_DROP_OPEN (246//)
+Open with this app
+;
+MC_MSG_IT_DROP_RUN (247//)
+Run command
+;
+MC_MSG_DK_DIR (248//)
+Orientation:
+;
+MC_MSG_DK_HORIZ (249//)
+Horizontal
+;
+MC_MSG_DK_VERT (250//)
+Vertical
+;
+MC_MSG_LBL_PREFS_DOCK (251//)
+Dock settings:
+;
+MC_MSG_DK_MAIN (252//)
+Main
+;
+MC_MSG_PRESET_OWN (253//)
+Custom
+;
+MC_MSG_PRESET_NAME (254//)
+Preset name:
+;
+MC_MSG_PRESET_ASK (255//)
+Preset "%s" already exists. Replace it?
+;
+MC_MSG_PRESET_ASK_GADS (256//)
+Replace|Cancel
+;
+MC_MSG_PRESET_FAIL (257//)
+Cannot save a preset with this name.
+;
+MC_MSG_TAB_MARKS (258//)
+Extras
+;
+MC_MSG_GRP_ICONS (259//)
+Icons & size
+;
+MC_MSG_GRP_BAR (260//)
+Top bar
+;
+MC_MSG_GRP_LABELS_SHORT (261//)
+Labels
+;
+MC_MSG_LBL_SPACING (262//)
+Icon spacing (px):
+;
+MC_MSG_LBL_FOLD (263//)
+Collapse arrow at end:
+;
+MC_MSG_PM_RESTORE_DOCK (264//)
+Restore removed Dock
+;
+MC_MSG_LBL_CLOCK (265//)
+Launch clock:
+;
+MC_MSG_BG_SKIN (266//)
+Skin (shelf)
+;
+MC_MSG_LBL_SKIN_LIFT (267//)
+Icons above shelf (px):
+;
+MC_MSG_PM_ADD_PLUGIN (268//)
+Add plugin...
+;
+MC_MSG_IT_OPEN (269//)
+On click:
+;
+MC_MSG_PM_SEP_ADD (270//)
+Add separator
+;
+MC_MSG_PM_SEP_AFTER (271//)
+Add separator after icon
+;
+MC_MSG_PM_SEP_MOVE (272//)
+Move separator...
+;
+MC_MSG_PM_SEP_REMOVE (273//)
+Remove separator
+;
+MC_MSG_PM_OPS_ICON (274//)
+Ops icon in Dock
+;

@@ -1,0 +1,2219 @@
+#include "prefs_mui.h"
+#include "dock_plug.h"
+#include "docks.h"
+#include "mc_locale.h"
+#include "amiga_rt.h"
+#include "win_mgr.h"
+
+#include <libraries/mui.h>
+#include <libraries/asl.h>
+#include <proto/exec.h>
+#include <proto/dos.h>
+#include <proto/intuition.h>
+#include <proto/icon.h>
+#include <workbench/workbench.h>
+#include <proto/graphics.h>
+#include <proto/utility.h>
+#include <proto/asl.h>
+#include <proto/muimaster.h>
+#include <intuition/classes.h>
+#include <utility/tagitem.h>
+
+extern struct ExecBase *SysBase;
+extern struct DosLibrary *DOSBase;
+extern struct IntuitionBase *IntuitionBase;
+extern struct GfxBase *GfxBase;
+extern struct Library *UtilityBase;
+extern struct Library *AslBase;
+extern struct Library *MUIMasterBase;
+extern struct Library *IconBase;
+
+enum {
+    RET_PREFS_TARGET = 1990,
+    RET_PREFS_SAVE = 1001,
+    RET_PREFS_USE,
+    RET_PREFS_CANCEL,
+    RET_PREFS_PICK_WALL,
+    RET_PREFS_CLEAR_WALL,
+    RET_PREFS_PREVIEW,
+    RET_PREFS_PRESET,
+    RET_PREFS_STYLE_SAVE,
+    RET_PREFS_PICK_SEP,
+    RET_PREFS_QUIT,
+    RET_PREFS_DEFAULTS,
+    RET_PREFS_LASTSAVED,
+    RET_PREFS_RESTORE
+};
+
+static void mui_notify_retid(APTR src, ULONG attr, ULONG trig_val, APTR app, ULONG retid) {
+    struct {
+        ULONG MethodID;
+        ULONG TrigAttr;
+        ULONG TrigVal;
+        APTR DestObj;
+        ULONG FollowParams;
+        ULONG p1;
+        ULONG p2;
+    } msg;
+    msg.MethodID = MUIM_Notify;
+    msg.TrigAttr = attr;
+    msg.TrigVal = trig_val;
+    msg.DestObj = app;
+    msg.FollowParams = 2;
+    msg.p1 = MUIM_Application_ReturnID;
+    msg.p2 = retid;
+    CallHookPkt(&OCLASS(src)->cl_Dispatcher, src, &msg);
+}
+
+static APTR make_label(const char *txt) {
+    ULONG p[2];
+    p[0] = (ULONG)txt;
+    p[1] = MUIO_Label_SingleFrame;
+    return MUI_MakeObjectA(MUIO_Label, p);
+}
+
+static APTR make_label2(const char *txt) {
+    ULONG p[2];
+    p[0] = (ULONG)txt;
+    p[1] = MUIO_Label_DoubleFrame;
+    return MUI_MakeObjectA(MUIO_Label, p);
+}
+
+static APTR make_spacer(void) {
+    struct TagItem t[1];
+    t[0].ti_Tag = TAG_DONE; t[0].ti_Data = 0;
+    return MUI_NewObjectA(MUIC_Rectangle, t);
+}
+
+static APTR make_left_row(APTR child) {
+    struct TagItem t[5];
+    t[0].ti_Tag = MUIA_Group_Horiz;   t[0].ti_Data = TRUE;
+    t[1].ti_Tag = MUIA_Group_Spacing; t[1].ti_Data = 4;
+    t[2].ti_Tag = MUIA_Group_Child;   t[2].ti_Data = (ULONG)child;
+    t[3].ti_Tag = MUIA_Group_Child;   t[3].ti_Data = (ULONG)make_spacer();
+    t[4].ti_Tag = TAG_DONE;           t[4].ti_Data = 0;
+    return MUI_NewObjectA(MUIC_Group, t);
+}
+
+static APTR make_button(const char *txt) {
+    ULONG p[1];
+    APTR b;
+    p[0] = (ULONG)txt;
+    b = MUI_MakeObjectA(MUIO_Button, p);
+    if (b) {
+        struct TagItem st[2];
+        st[0].ti_Tag = MUIA_CycleChain; st[0].ti_Data = 1;
+        st[1].ti_Tag = TAG_DONE;        st[1].ti_Data = 0;
+        SetAttrsA(b, st);
+    }
+    return b;
+}
+
+static APTR make_compact_button(const char *txt) {
+    APTR b = make_button(txt);
+    if (b) {
+        struct TagItem st[2];
+        st[0].ti_Tag = MUIA_Weight; st[0].ti_Data = 0;
+        st[1].ti_Tag = TAG_DONE;    st[1].ti_Data = 0;
+        SetAttrsA(b, st);
+    }
+    return b;
+}
+
+static APTR make_check(BOOL checked) {
+    ULONG cp[1];
+    APTR chk;
+    cp[0] = (ULONG)NULL;
+    chk = MUI_MakeObjectA(MUIO_Checkmark, cp);
+    if (chk) {
+        struct TagItem st[3];
+        st[0].ti_Tag = MUIA_Selected;   st[0].ti_Data = (ULONG)checked;
+        st[1].ti_Tag = MUIA_CycleChain; st[1].ti_Data = 1;
+        st[2].ti_Tag = TAG_DONE;        st[2].ti_Data = 0;
+        SetAttrsA(chk, st);
+    }
+    return chk;
+}
+
+static APTR make_cycle(const char *const *entries, ULONG active) {
+    struct TagItem tags[5];
+    tags[0].ti_Tag = MUIA_Cycle_Entries; tags[0].ti_Data = (ULONG)entries;
+    tags[1].ti_Tag = MUIA_Cycle_Active;  tags[1].ti_Data = active;
+    tags[2].ti_Tag = MUIA_Font;          tags[2].ti_Data = MUIV_Font_Button;
+    tags[3].ti_Tag = MUIA_CycleChain;    tags[3].ti_Data = 1;
+    tags[4].ti_Tag = TAG_DONE;           tags[4].ti_Data = 0;
+    return MUI_NewObjectA(MUIC_Cycle, tags);
+}
+
+static APTR make_slider(LONG minv, LONG maxv, LONG val) {
+    struct TagItem tags[5];
+    tags[0].ti_Tag = MUIA_Slider_Min;   tags[0].ti_Data = (ULONG)minv;
+    tags[1].ti_Tag = MUIA_Slider_Max;   tags[1].ti_Data = (ULONG)maxv;
+    tags[2].ti_Tag = MUIA_Slider_Level; tags[2].ti_Data = (ULONG)val;
+    tags[3].ti_Tag = MUIA_CycleChain;   tags[3].ti_Data = 1;
+    tags[4].ti_Tag = TAG_DONE;          tags[4].ti_Data = 0;
+    return MUI_NewObjectA(MUIC_Slider, tags);
+}
+
+static APTR make_string(const char *contents, LONG maxlen) {
+    struct TagItem tags[5];
+    tags[0].ti_Tag = MUIA_Frame;           tags[0].ti_Data = MUIV_Frame_String;
+    tags[1].ti_Tag = MUIA_String_MaxLen;   tags[1].ti_Data = (ULONG)maxlen;
+    tags[2].ti_Tag = MUIA_String_Contents; tags[2].ti_Data = (ULONG)contents;
+    tags[3].ti_Tag = MUIA_CycleChain;      tags[3].ti_Data = 1;
+    tags[4].ti_Tag = TAG_DONE;             tags[4].ti_Data = 0;
+    return MUI_NewObjectA(MUIC_String, tags);
+}
+
+static APTR make_poppen(const char *title) {
+    struct TagItem pt[4];
+    pt[0].ti_Tag = MUIA_Window_Title; pt[0].ti_Data = (ULONG)title;
+    pt[1].ti_Tag = MUIA_CycleChain;   pt[1].ti_Data = 1;
+    pt[2].ti_Tag = MUIA_FixWidth;     pt[2].ti_Data = 42;
+    pt[3].ti_Tag = TAG_DONE;          pt[3].ti_Data = 0;
+    return MUI_NewObjectA(MUIC_Poppen, pt);
+}
+
+static void set_poppen_rgb(APTR obj, UBYTE r, UBYTE g, UBYTE b) {
+    struct MUIP_Pendisplay_SetRGB srgb;
+    if (!obj) return;
+    srgb.MethodID = MUIM_Pendisplay_SetRGB;
+    srgb.red   = (ULONG)r * 0x01010101UL;
+    srgb.green = (ULONG)g * 0x01010101UL;
+    srgb.blue  = (ULONG)b * 0x01010101UL;
+    CallHookPkt(&OCLASS(obj)->cl_Dispatcher, obj, &srgb);
+}
+
+static ULONG get_mui_attr(APTR obj, ULONG attr) {
+    ULONG v = 0;
+    if (obj) GetAttr(attr, obj, &v);
+    return v;
+}
+
+static void read_poppen_rgb(APTR obj, struct Window *w, UBYTE *r, UBYTE *g, UBYTE *b) {
+    LONG pen;
+    ULONG rgb[3];
+    if (!obj || !w || !w->WScreen || !w->WScreen->ViewPort.ColorMap) return;
+    pen = (LONG)get_mui_attr(obj, MUIA_Pendisplay_Pen);
+    if (pen >= 0) {
+        GetRGB32(w->WScreen->ViewPort.ColorMap, MUIPEN(pen), 1, rgb);
+        *r = (UBYTE)(rgb[0] >> 24);
+        *g = (UBYTE)(rgb[1] >> 24);
+        *b = (UBYTE)(rgb[2] >> 24);
+    }
+}
+
+void prefs_mui_init(McPrefsMui *pm, McConfig *cfg) {
+    memset(pm, 0, sizeof(*pm));
+    pm->live_cfg = cfg;
+    pm->main_cfg = cfg;
+}
+
+void prefs_mui_shutdown(McPrefsMui *pm) {
+    prefs_mui_close(pm);
+}
+
+static ULONG icon_size_to_idx(UWORD sz) {
+    if (sz <= 28) return 0;
+    if (sz >= 42) return 2;
+    return 1;
+}
+
+static UWORD idx_to_icon_size(ULONG idx) {
+    if (idx == 0) return 24;
+    if (idx == 2) return 48;
+    return 36;
+}
+
+static const UWORD g_dk_sizes[5] = { 20, 24, 32, 48, 64 };
+
+/* Objects an extra Dock's window leaves out. Their values are still read, so
+ * they exist, and are disposed of together with the window. */
+static APTR g_left_out[32];
+static int g_left_count;
+
+static void leave_out(APTR obj) {
+    if (obj && g_left_count < 32) g_left_out[g_left_count++] = obj;
+}
+
+static void add_child(struct TagItem *t, int *k, APTR obj, BOOL show) {
+    if (!show) {
+        leave_out(obj);
+        return;
+    }
+    t[*k].ti_Tag = MUIA_Group_Child;
+    t[(*k)++].ti_Data = (ULONG)obj;
+}
+
+static BOOL pick_asl_file(struct Window *win, struct Screen *scr, const char *title,
+                          const char *initial_path, BOOL reject_icons, const char *pattern,
+                          char *out_path, ULONG max_len) {
+    struct FileRequester *req;
+    char dir[160];
+    const char *file = "";
+    struct TagItem tags[9];
+    int k = 0;
+    LONG i, split = -1;
+    BOOL ok = FALSE;
+
+    if (!out_path || max_len < 2) return FALSE;
+    if (!AslBase) {
+        AslBase = OpenLibrary((CONST_STRPTR)"asl.library", 37);
+    }
+    if (!AslBase) return FALSE;
+
+    dir[0] = '\0';
+    if (initial_path && initial_path[0]) {
+        LONG len = (LONG)rt_strlen(initial_path);
+        for (i = len - 1; i >= 0; i--) {
+            if (initial_path[i] == '/' || initial_path[i] == ':') {
+                split = i;
+                break;
+            }
+        }
+        if (split >= 0) {
+            LONG dlen = (initial_path[split] == ':') ? (split + 1) : split;
+            if (dlen >= (LONG)sizeof(dir)) dlen = (LONG)sizeof(dir) - 1;
+            memcpy(dir, initial_path, (ULONG)dlen);
+            dir[dlen] = '\0';
+            file = initial_path + split + 1;
+        } else {
+            file = initial_path;
+        }
+    }
+
+    if (win) {
+        tags[k].ti_Tag = ASLFR_Window; tags[k++].ti_Data = (ULONG)win;
+    } else if (scr) {
+        tags[k].ti_Tag = ASLFR_Screen; tags[k++].ti_Data = (ULONG)scr;
+    }
+    tags[k].ti_Tag = ASLFR_TitleText;      tags[k++].ti_Data = (ULONG)(title ? title : "Wybierz plik");
+    tags[k].ti_Tag = ASLFR_InitialDrawer;  tags[k++].ti_Data = (ULONG)dir;
+    tags[k].ti_Tag = ASLFR_InitialFile;    tags[k++].ti_Data = (ULONG)file;
+    tags[k].ti_Tag = ASLFR_RejectIcons;    tags[k++].ti_Data = (ULONG)reject_icons;
+    if (pattern && pattern[0]) {
+        tags[k].ti_Tag = ASLFR_DoPatterns;     tags[k++].ti_Data = TRUE;
+        tags[k].ti_Tag = ASLFR_InitialPattern; tags[k++].ti_Data = (ULONG)pattern;
+    }
+    tags[k].ti_Tag = TAG_DONE; tags[k++].ti_Data = 0;
+
+    req = (struct FileRequester *)AllocAslRequest(ASL_FileRequest, tags);
+    if (!req) return FALSE;
+
+    if (AslRequest(req, NULL)) {
+        char full[160];
+        if (req->fr_Drawer && req->fr_Drawer[0]) {
+            rt_strncpy(full, (const char *)req->fr_Drawer, sizeof(full));
+            if (req->fr_File && req->fr_File[0]) {
+                AddPart((STRPTR)full, (CONST_STRPTR)req->fr_File, sizeof(full));
+            }
+        } else if (req->fr_File) {
+            rt_strncpy(full, (const char *)req->fr_File, sizeof(full));
+        } else {
+            full[0] = '\0';
+        }
+        if (full[0]) {
+            rt_strncpy(out_path, full, max_len);
+            ok = TRUE;
+        }
+    }
+    FreeAslRequest(req);
+    return ok;
+}
+
+BOOL prefs_mui_pick_file(struct Screen *scr, const char *title, const char *initial_path,
+                         BOOL reject_icons, const char *pattern,
+                         char *out_path, ULONG max_len) {
+    return pick_asl_file(NULL, scr, title, initial_path, reject_icons, pattern, out_path, max_len);
+}
+
+BOOL prefs_mui_prompt_string(struct Screen *scr, const char *title, const char *label,
+                             char *buf, ULONG max_len) {
+    APTR str_obj, btn_ok, btn_cancel, grp_form, grp_btns, root, win, app;
+    BOOL accepted = FALSE;
+
+    if (!buf || max_len < 2) return FALSE;
+    if (!UtilityBase) UtilityBase = OpenLibrary((CONST_STRPTR)"utility.library", 37);
+    if (!MUIMasterBase) MUIMasterBase = OpenLibrary((CONST_STRPTR)MUIMASTER_NAME, MUIMASTER_VMIN);
+    if (!MUIMasterBase || !UtilityBase) return FALSE;
+
+    str_obj = make_string(buf, (LONG)(max_len - 1));
+    btn_ok = make_button(mc_str(MC_MSG_BTN_OK));
+    btn_cancel = make_button(mc_str(MC_MSG_BTN_CANCEL));
+
+    {
+        struct TagItem t[6];
+        t[0].ti_Tag = MUIA_Group_Columns; t[0].ti_Data = 2;
+        t[1].ti_Tag = MUIA_Group_Child;   t[1].ti_Data = (ULONG)make_label2(label ? label : mc_str(MC_MSG_DLG_RENAME_LBL));
+        t[2].ti_Tag = MUIA_Group_Child;   t[2].ti_Data = (ULONG)str_obj;
+        t[3].ti_Tag = TAG_DONE;           t[3].ti_Data = 0;
+        grp_form = MUI_NewObjectA(MUIC_Group, t);
+    }
+    {
+        struct TagItem t[5];
+        t[0].ti_Tag = MUIA_Group_Horiz; t[0].ti_Data = TRUE;
+        t[1].ti_Tag = MUIA_Group_Child; t[1].ti_Data = (ULONG)btn_ok;
+        t[2].ti_Tag = MUIA_Group_Child; t[2].ti_Data = (ULONG)btn_cancel;
+        t[3].ti_Tag = TAG_DONE;         t[3].ti_Data = 0;
+        grp_btns = MUI_NewObjectA(MUIC_Group, t);
+    }
+    {
+        struct TagItem t[4];
+        t[0].ti_Tag = MUIA_Group_Child; t[0].ti_Data = (ULONG)grp_form;
+        t[1].ti_Tag = MUIA_Group_Child; t[1].ti_Data = (ULONG)grp_btns;
+        t[2].ti_Tag = TAG_DONE;         t[2].ti_Data = 0;
+        root = MUI_NewObjectA(MUIC_Group, t);
+    }
+    {
+        struct TagItem wt[6];
+        int k = 0;
+        wt[k].ti_Tag = MUIA_Window_Title;      wt[k++].ti_Data = (ULONG)(title ? title : "Nazwa grupy");
+        wt[k].ti_Tag = MUIA_Window_ID;         wt[k++].ti_Data = 0x4D43524EUL;
+        if (scr) {
+            wt[k].ti_Tag = MUIA_Window_Screen; wt[k++].ti_Data = (ULONG)scr;
+        }
+        wt[k].ti_Tag = MUIA_Window_RootObject; wt[k++].ti_Data = (ULONG)root;
+        wt[k].ti_Tag = TAG_DONE;               wt[k++].ti_Data = 0;
+        win = MUI_NewObjectA(MUIC_Window, wt);
+    }
+    {
+        struct TagItem at[5];
+        at[0].ti_Tag = MUIA_Application_Title;  at[0].ti_Data = (ULONG)"Amigravity Prefs";
+        at[1].ti_Tag = MUIA_Application_Base;   at[1].ti_Data = (ULONG)"MCRENAME";
+        at[2].ti_Tag = MUIA_Application_Window; at[2].ti_Data = (ULONG)win;
+        at[3].ti_Tag = TAG_DONE;                at[3].ti_Data = 0;
+        app = MUI_NewObjectA(MUIC_Application, at);
+    }
+
+    if (!app || !win) {
+        if (app) MUI_DisposeObject(app);
+        return FALSE;
+    }
+
+    mui_notify_retid(win, MUIA_Window_CloseRequest, TRUE, app, RET_PREFS_CANCEL);
+    mui_notify_retid(btn_ok, MUIA_Pressed, FALSE, app, RET_PREFS_USE);
+    mui_notify_retid(btn_cancel, MUIA_Pressed, FALSE, app, RET_PREFS_CANCEL);
+    mui_notify_retid(str_obj, MUIA_String_Acknowledge, MUIV_EveryTime, app, RET_PREFS_USE);
+
+    {
+        struct TagItem ot[3];
+        ot[0].ti_Tag = MUIA_Window_Open;         ot[0].ti_Data = TRUE;
+        ot[1].ti_Tag = MUIA_Window_ActiveObject; ot[1].ti_Data = (ULONG)str_obj;
+        ot[2].ti_Tag = TAG_DONE;                 ot[2].ti_Data = 0;
+        SetAttrsA(win, ot);
+    }
+
+    if (get_mui_attr(win, MUIA_Window_Open)) {
+        ULONG sigs = 0;
+        struct MUIP_Application_NewInput ni;
+        ni.MethodID = MUIM_Application_NewInput;
+        ni.signal = (LONGBITS *)&sigs;
+
+        for (;;) {
+            ULONG ret = CallHookPkt(&OCLASS(app)->cl_Dispatcher, app, &ni);
+            if (ret == RET_PREFS_USE) {
+                const char *val = (const char *)get_mui_attr(str_obj, MUIA_String_Contents);
+                if (val) {
+                    char clean[64];
+                    ULONG len;
+                    while (*val == ' ') val++;
+                    rt_strncpy(clean, val, sizeof(clean));
+                    len = rt_strlen(clean);
+                    while (len > 0 && clean[len - 1] == ' ') clean[--len] = '\0';
+                    if (clean[0]) {
+                        rt_strncpy(buf, clean, max_len);
+                        accepted = TRUE;
+                    }
+                }
+                break;
+            } else if (ret == RET_PREFS_CANCEL || ret == (ULONG)MUIV_Application_ReturnID_Quit) {
+                break;
+            } else if (ret != 0) {
+                sigs = 0;
+                continue;
+            }
+            if (sigs) {
+                ULONG recvd = Wait(sigs | SIGBREAKF_CTRL_C);
+                if (recvd & SIGBREAKF_CTRL_C) break;
+                sigs = recvd;
+            } else {
+                Delay(1);
+            }
+        }
+        {
+            struct TagItem ot[2];
+            ot[0].ti_Tag = MUIA_Window_Open; ot[0].ti_Data = FALSE;
+            ot[1].ti_Tag = TAG_DONE;         ot[1].ti_Data = 0;
+            SetAttrsA(win, ot);
+        }
+    }
+
+    MUI_DisposeObject(app);
+    return accepted;
+}
+
+BOOL prefs_mui_edit_subdock_bg(struct Screen *scr, const char *group_name,
+                               UBYTE *bg_mode, UBYTE *r, UBYTE *g, UBYTE *b,
+                               UBYTE *opacity, char *image_path, ULONG image_max) {
+    static const char *bg_entries[7];
+    char title_buf[64];
+    APTR app = NULL, win = NULL;
+    APTR cyc_bg, sld_op, pop_col, str_wall, btn_pick, btn_clr;
+    APTR grp_wall, grp_form, grp_btns, root;
+    APTR btn_ok, btn_reset, btn_cancel;
+    BOOL accepted = FALSE;
+
+    if (!MUIMasterBase || !bg_mode || !r || !g || !b || !opacity || !image_path) return FALSE;
+
+    bg_entries[0] = mc_str(MC_MSG_SUBBG_INHERIT);
+    bg_entries[1] = mc_str(MC_MSG_BG_TRANS);
+    bg_entries[2] = mc_str(MC_MSG_BG_GRAY);
+    bg_entries[3] = mc_str(MC_MSG_BG_DARK);
+    bg_entries[4] = mc_str(MC_MSG_BG_CUSTOM);
+    bg_entries[5] = mc_str(MC_MSG_BG_WALLPAPER);
+    bg_entries[6] = NULL;
+
+    rt_strncpy(title_buf, mc_str(MC_MSG_DLG_SUBBG_TITLE), sizeof(title_buf));
+    if (group_name && group_name[0]) {
+        rt_strcat_safe(title_buf, ": ", sizeof(title_buf));
+        rt_strcat_safe(title_buf, group_name, sizeof(title_buf));
+    }
+
+    cyc_bg    = make_cycle(bg_entries, (*bg_mode <= 5) ? (ULONG)*bg_mode : 0UL);
+    sld_op    = make_slider(0, 100, (*opacity <= 100) ? (LONG)*opacity : 60L);
+    pop_col   = make_poppen(mc_str(MC_MSG_POP_COLOR_BG));
+    str_wall  = make_string(image_path, (LONG)image_max);
+    btn_pick  = make_compact_button(mc_str(MC_MSG_BTN_PICK));
+    btn_clr   = make_compact_button(mc_str(MC_MSG_BTN_CLEAR));
+    btn_ok    = make_button(mc_str(MC_MSG_BTN_OK));
+    btn_reset = make_button(mc_str(MC_MSG_BTN_RESET_DEFAULT));
+    btn_cancel = make_button(mc_str(MC_MSG_BTN_CANCEL));
+
+    if (!cyc_bg || !sld_op || !pop_col || !str_wall || !btn_pick || !btn_clr ||
+        !btn_ok || !btn_reset || !btn_cancel) {
+        if (cyc_bg)     MUI_DisposeObject(cyc_bg);
+        if (sld_op)     MUI_DisposeObject(sld_op);
+        if (pop_col)    MUI_DisposeObject(pop_col);
+        if (str_wall)   MUI_DisposeObject(str_wall);
+        if (btn_pick)   MUI_DisposeObject(btn_pick);
+        if (btn_clr)    MUI_DisposeObject(btn_clr);
+        if (btn_ok)     MUI_DisposeObject(btn_ok);
+        if (btn_reset)  MUI_DisposeObject(btn_reset);
+        if (btn_cancel) MUI_DisposeObject(btn_cancel);
+        return FALSE;
+    }
+
+    {
+        struct TagItem t[6];
+        t[0].ti_Tag = MUIA_Group_Horiz;   t[0].ti_Data = TRUE;
+        t[1].ti_Tag = MUIA_Group_Spacing; t[1].ti_Data = 4;
+        t[2].ti_Tag = MUIA_Group_Child;   t[2].ti_Data = (ULONG)str_wall;
+        t[3].ti_Tag = MUIA_Group_Child;   t[3].ti_Data = (ULONG)btn_pick;
+        t[4].ti_Tag = MUIA_Group_Child;   t[4].ti_Data = (ULONG)btn_clr;
+        t[5].ti_Tag = TAG_DONE;           t[5].ti_Data = 0;
+        grp_wall = MUI_NewObjectA(MUIC_Group, t);
+    }
+    {
+        struct TagItem t[14];
+        int k = 0;
+        t[k].ti_Tag = MUIA_Frame;              t[k++].ti_Data = MUIV_Frame_Group;
+        t[k].ti_Tag = MUIA_Background;         t[k++].ti_Data = MUII_GroupBack;
+        t[k].ti_Tag = MUIA_Group_Columns;      t[k++].ti_Data = 2;
+        t[k].ti_Tag = MUIA_Group_HorizSpacing; t[k++].ti_Data = 8;
+        t[k].ti_Tag = MUIA_Group_VertSpacing;  t[k++].ti_Data = 4;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_BG_TYPE));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)cyc_bg;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_OPACITY));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)sld_op;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_GLASS_COLOR));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pop_col);
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_WALLPAPER));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)grp_wall;
+        t[k].ti_Tag = TAG_DONE;                t[k++].ti_Data = 0;
+        grp_form = MUI_NewObjectA(MUIC_Group, t);
+    }
+    {
+        struct TagItem t[7];
+        t[0].ti_Tag = MUIA_Group_Horiz;     t[0].ti_Data = TRUE;
+        t[1].ti_Tag = MUIA_Group_SameWidth; t[1].ti_Data = TRUE;
+        t[2].ti_Tag = MUIA_Group_Spacing;   t[2].ti_Data = 6;
+        t[3].ti_Tag = MUIA_Group_Child;     t[3].ti_Data = (ULONG)btn_ok;
+        t[4].ti_Tag = MUIA_Group_Child;     t[4].ti_Data = (ULONG)btn_reset;
+        t[5].ti_Tag = MUIA_Group_Child;     t[5].ti_Data = (ULONG)btn_cancel;
+        t[6].ti_Tag = TAG_DONE;             t[6].ti_Data = 0;
+        grp_btns = MUI_NewObjectA(MUIC_Group, t);
+    }
+    {
+        struct TagItem t[5];
+        t[0].ti_Tag = MUIA_Group_VertSpacing; t[0].ti_Data = 6;
+        t[1].ti_Tag = MUIA_Group_Child;       t[1].ti_Data = (ULONG)grp_form;
+        t[2].ti_Tag = MUIA_Group_Child;       t[2].ti_Data = (ULONG)grp_btns;
+        t[3].ti_Tag = TAG_DONE;               t[3].ti_Data = 0;
+        root = MUI_NewObjectA(MUIC_Group, t);
+    }
+    {
+        struct TagItem wt[6];
+        int k = 0;
+        wt[k].ti_Tag = MUIA_Window_Title;      wt[k++].ti_Data = (ULONG)title_buf;
+        wt[k].ti_Tag = MUIA_Window_ID;         wt[k++].ti_Data = 0x4D435342UL;
+        if (scr) {
+            wt[k].ti_Tag = MUIA_Window_Screen; wt[k++].ti_Data = (ULONG)scr;
+        }
+        wt[k].ti_Tag = MUIA_Window_RootObject; wt[k++].ti_Data = (ULONG)root;
+        wt[k].ti_Tag = TAG_DONE;               wt[k++].ti_Data = 0;
+        win = MUI_NewObjectA(MUIC_Window, wt);
+    }
+    {
+        struct TagItem at[5];
+        at[0].ti_Tag = MUIA_Application_Title;  at[0].ti_Data = (ULONG)"Amigravity Prefs";
+        at[1].ti_Tag = MUIA_Application_Base;   at[1].ti_Data = (ULONG)"MCSUBBG";
+        at[2].ti_Tag = MUIA_Application_Window; at[2].ti_Data = (ULONG)win;
+        at[3].ti_Tag = TAG_DONE;                at[3].ti_Data = 0;
+        app = MUI_NewObjectA(MUIC_Application, at);
+    }
+
+    if (!app || !win) {
+        if (app) MUI_DisposeObject(app);
+        return FALSE;
+    }
+
+    mui_notify_retid(win, MUIA_Window_CloseRequest, TRUE, app, RET_PREFS_CANCEL);
+    mui_notify_retid(btn_pick, MUIA_Pressed, FALSE, app, RET_PREFS_PICK_WALL);
+    mui_notify_retid(btn_clr, MUIA_Pressed, FALSE, app, RET_PREFS_CLEAR_WALL);
+    mui_notify_retid(btn_ok, MUIA_Pressed, FALSE, app, RET_PREFS_USE);
+    mui_notify_retid(btn_reset, MUIA_Pressed, FALSE, app, RET_PREFS_SAVE);
+    mui_notify_retid(btn_cancel, MUIA_Pressed, FALSE, app, RET_PREFS_CANCEL);
+
+    set_poppen_rgb(pop_col, *r, *g, *b);
+
+    {
+        struct TagItem ot[2];
+        ot[0].ti_Tag = MUIA_Window_Open; ot[0].ti_Data = TRUE;
+        ot[1].ti_Tag = TAG_DONE;         ot[1].ti_Data = 0;
+        SetAttrsA(win, ot);
+    }
+
+    if (get_mui_attr(win, MUIA_Window_Open)) {
+        ULONG sigs = 0;
+        struct MUIP_Application_NewInput ni;
+        ni.MethodID = MUIM_Application_NewInput;
+        ni.signal = (LONGBITS *)&sigs;
+
+        for (;;) {
+            ULONG ret = CallHookPkt(&OCLASS(app)->cl_Dispatcher, app, &ni);
+            if (ret == RET_PREFS_PICK_WALL) {
+                char full[160];
+                const char *cur = (const char *)get_mui_attr(str_wall, MUIA_String_Contents);
+                struct Window *mw = (struct Window *)get_mui_attr(win, MUIA_Window_Window);
+                if (pick_asl_file(mw, scr, mc_str(MC_MSG_REQ_WALLPAPER),
+                                  cur, TRUE, NULL, full, sizeof(full))) {
+                    struct TagItem st[2];
+                    st[0].ti_Tag = MUIA_String_Contents; st[0].ti_Data = (ULONG)full;
+                    st[1].ti_Tag = TAG_DONE;             st[1].ti_Data = 0;
+                    SetAttrsA(str_wall, st);
+                    st[0].ti_Tag = MUIA_Cycle_Active;    st[0].ti_Data = 5;
+                    SetAttrsA(cyc_bg, st);
+                }
+                sigs = 0;
+                continue;
+            } else if (ret == RET_PREFS_CLEAR_WALL) {
+                struct TagItem st[2];
+                st[0].ti_Tag = MUIA_String_Contents; st[0].ti_Data = (ULONG)"";
+                st[1].ti_Tag = TAG_DONE;             st[1].ti_Data = 0;
+                SetAttrsA(str_wall, st);
+                if (get_mui_attr(cyc_bg, MUIA_Cycle_Active) == 5) {
+                    st[0].ti_Tag = MUIA_Cycle_Active; st[0].ti_Data = 0;
+                    SetAttrsA(cyc_bg, st);
+                }
+                sigs = 0;
+                continue;
+            } else if (ret == RET_PREFS_SAVE) {
+                *bg_mode = 0;
+                image_path[0] = '\0';
+                accepted = TRUE;
+                break;
+            } else if (ret == RET_PREFS_USE) {
+                struct Window *mw = (struct Window *)get_mui_attr(win, MUIA_Window_Window);
+                const char *wp = (const char *)get_mui_attr(str_wall, MUIA_String_Contents);
+                *bg_mode = (UBYTE)get_mui_attr(cyc_bg, MUIA_Cycle_Active);
+                *opacity = (UBYTE)get_mui_attr(sld_op, MUIA_Slider_Level);
+                read_poppen_rgb(pop_col, mw, r, g, b);
+                rt_strncpy(image_path, wp ? wp : "", image_max);
+                accepted = TRUE;
+                break;
+            } else if (ret == RET_PREFS_CANCEL || ret == (ULONG)MUIV_Application_ReturnID_Quit) {
+                break;
+            } else if (ret != 0) {
+                sigs = 0;
+                continue;
+            }
+            if (sigs) {
+                ULONG recvd = Wait(sigs | SIGBREAKF_CTRL_C);
+                if (recvd & SIGBREAKF_CTRL_C) break;
+                sigs = recvd;
+            } else {
+                Delay(1);
+            }
+        }
+        {
+            struct TagItem ot[2];
+            ot[0].ti_Tag = MUIA_Window_Open; ot[0].ti_Data = FALSE;
+            ot[1].ti_Tag = TAG_DONE;         ot[1].ti_Data = 0;
+            SetAttrsA(win, ot);
+        }
+    }
+
+    MUI_DisposeObject(app);
+    return accepted;
+}
+
+static void pick_wallpaper_file(McPrefsMui *pm) {
+    char full[160];
+    const char *cur = (const char *)get_mui_attr(pm->str_wallpaper, MUIA_String_Contents);
+    if (pick_asl_file(prefs_mui_get_window(pm), NULL, mc_str(MC_MSG_REQ_WALLPAPER),
+                      cur, TRUE, NULL, full, sizeof(full))) {
+        struct TagItem st[2];
+        st[0].ti_Tag = MUIA_String_Contents; st[0].ti_Data = (ULONG)full;
+        st[1].ti_Tag = TAG_DONE;             st[1].ti_Data = 0;
+        SetAttrsA(pm->str_wallpaper, st);
+
+        st[0].ti_Tag = MUIA_Cycle_Active; st[0].ti_Data = MC_BG_WALLPAPER;
+        if (get_mui_attr(pm->cyc_bg, MUIA_Cycle_Active) != MC_BG_SKIN) SetAttrsA(pm->cyc_bg, st);
+    }
+}
+
+static void pick_separator_file(McPrefsMui *pm) {
+    char full[160];
+    const char *cur = (const char *)get_mui_attr(pm->str_sep_image, MUIA_String_Contents);
+    if (pick_asl_file(prefs_mui_get_window(pm), NULL, mc_str(MC_MSG_REQ_SEPIMG),
+                      cur, TRUE, NULL, full, sizeof(full))) {
+        struct TagItem st[2];
+        st[0].ti_Tag = MUIA_String_Contents; st[0].ti_Data = (ULONG)full;
+        st[1].ti_Tag = TAG_DONE;             st[1].ti_Data = 0;
+        SetAttrsA(pm->str_sep_image, st);
+        st[0].ti_Tag = MUIA_Cycle_Active; st[0].ti_Data = MC_SEP_IMAGE;
+        SetAttrsA(pm->cyc_sep_style, st);
+    }
+}
+
+static void prefs_to_front(McPrefsMui *pm) {
+    struct Window *w = (struct Window *)get_mui_attr(pm->win, MUIA_Window_Window);
+    if (!w) return;
+    win_mgr_set_listed_window(w);
+    ScreenToFront(w->WScreen);
+    WindowToFront(w);
+    ActivateWindow(w);
+}
+
+/* Preset files in PROGDIR:Presets, "Default" first, the rest by name. */
+#define MC_MAX_PRESETS 24
+static char g_preset_names[MC_MAX_PRESETS][32];
+static const char *g_preset_entries[MC_MAX_PRESETS + 2];
+/* The cycle: 0 is the user's own look, then the files. */
+static ULONG g_preset_sel;
+static McConfig g_own_look;  /* what was there before a style was tried */
+static BOOL g_own_valid;
+#define STYLE_NAME_MAX 26    /* room left for ".info" in a file name */
+static APTR g_reg_pages;     /* the tab stays put when the window is rebuilt */
+static ULONG g_reg_page;
+
+static int scan_presets(void) {
+    struct FileInfoBlock *fib;
+    BPTR lock;
+    int n = 0, i, j;
+    struct Process *me = (struct Process *)FindTask(NULL);
+    APTR old_wp = me->pr_WindowPtr;
+
+    me->pr_WindowPtr = (APTR)-1L;
+    lock = Lock((CONST_STRPTR)"PROGDIR:Presets", ACCESS_READ);
+    fib = (struct FileInfoBlock *)AllocDosObject(DOS_FIB, NULL);
+    if (lock && fib && Examine(lock, fib)) {
+        while (n < MC_MAX_PRESETS && ExNext(lock, fib)) {
+            const char *name = (const char *)fib->fib_FileName;
+            ULONG len = rt_strlen(name);
+            if (fib->fib_DirEntryType >= 0 || len >= sizeof(g_preset_names[0])) continue;
+            if (len > 5 && rt_stricmp(name + len - 5, ".info") == 0) continue;
+            if (name[0] == '.' || name[0] == '_') continue;
+            for (i = 0; i < n; i++) {
+                if (rt_stricmp(name, "Default") == 0 ||
+                    (rt_stricmp(g_preset_names[i], "Default") != 0 && rt_stricmp(name, g_preset_names[i]) < 0)) break;
+            }
+            for (j = n; j > i; j--) rt_strncpy(g_preset_names[j], g_preset_names[j - 1], sizeof(g_preset_names[0]));
+            rt_strncpy(g_preset_names[i], name, sizeof(g_preset_names[0]));
+            n++;
+        }
+    }
+    if (fib) FreeDosObject(DOS_FIB, fib);
+    if (lock) UnLock(lock);
+    me->pr_WindowPtr = old_wp;
+
+    g_preset_entries[0] = mc_str(MC_MSG_PRESET_OWN);
+    for (i = 0; i < n; i++) g_preset_entries[i + 1] = g_preset_names[i];
+    g_preset_entries[n + 1] = NULL;
+    if (g_preset_sel > (ULONG)n) g_preset_sel = 0;
+    return n;
+}
+
+static void forget_style_choice(void) {
+    g_preset_sel = 0;
+    g_own_valid = FALSE;
+}
+
+/* Lays the chosen style over the settings being edited. */
+static void apply_style(McPrefsMui *pm, ULONG sel) {
+    if (g_preset_sel == 0) {
+        g_own_look = *pm->live_cfg;
+        g_own_valid = TRUE;
+    }
+    g_preset_sel = sel;
+    if (sel == 0) {
+        if (g_own_valid) config_copy_style(pm->live_cfg, &g_own_look);
+    } else if (rt_stricmp(g_preset_names[sel - 1], "Default") == 0) {
+        /* only the look: trying styles must not move the Dock or change the keys */
+        if (pm->target) {
+            docks_look_defaults(pm->target, FALSE);
+        } else {
+            static McConfig def;
+            config_init_defaults(&def);
+            config_copy_style(pm->live_cfg, &def);
+        }
+    } else {
+        char path[64];
+        rt_strncpy(path, "PROGDIR:Presets/", sizeof(path));
+        rt_strcat_safe(path, g_preset_names[sel - 1], sizeof(path));
+        config_apply_preset(pm->live_cfg, path);
+    }
+}
+
+/* The screen bar plugins in PROGDIR:Plugins, without ".mcbar", by name. */
+#define MC_PREFS_PLUGINS 6
+static char g_plug_names[MC_PREFS_PLUGINS][32];
+static int g_plug_count;
+
+static void scan_plugins(void) {
+    struct FileInfoBlock *fib;
+    BPTR lock;
+    int i, j;
+
+    g_plug_count = 0;
+    lock = Lock((CONST_STRPTR)"PROGDIR:Plugins", ACCESS_READ);
+    if (!lock) return;
+    fib = (struct FileInfoBlock *)AllocDosObject(DOS_FIB, NULL);
+    if (fib && Examine(lock, fib)) {
+        while (g_plug_count < MC_PREFS_PLUGINS && ExNext(lock, fib)) {
+            const char *name = (const char *)fib->fib_FileName;
+            ULONG len = rt_strlen(name);
+            if (fib->fib_DirEntryType > 0 || len <= 6 || len >= 32 ||
+                rt_stricmp(name + len - 6, ".mcbar") != 0) continue;
+            for (i = 0; i < g_plug_count && rt_stricmp(g_plug_names[i], name) < 0; i++) { }
+            for (j = g_plug_count; j > i; j--) rt_strncpy(g_plug_names[j], g_plug_names[j - 1], 32);
+            rt_strncpy(g_plug_names[i], name, len - 5);
+            g_plug_count++;
+        }
+    }
+    if (fib) FreeDosObject(DOS_FIB, fib);
+    UnLock(lock);
+}
+
+static BOOL plugin_listed(const char *list, const char *name) {
+    ULONG n = rt_strlen(name);
+    while (*list) {
+        const char *end = list;
+        while (*end && *end != ',') end++;
+        if ((ULONG)(end - list) == n && rt_strnicmp(list, name, n) == 0) return TRUE;
+        list = *end ? end + 1 : end;
+    }
+    return FALSE;
+}
+
+static const char *plugin_label(int i) {
+    if (rt_stricmp(g_plug_names[i], "clock") == 0) return mc_str(MC_MSG_LBL_BAR_CLOCK);
+    if (rt_stricmp(g_plug_names[i], "memory") == 0) return mc_str(MC_MSG_LBL_BAR_MEMORY);
+    return g_plug_names[i];
+}
+
+static APTR make_menu_item(const char *title, const char *key) {
+    struct TagItem t[3];
+    t[0].ti_Tag = MUIA_Menuitem_Title;    t[0].ti_Data = (ULONG)title;
+    t[1].ti_Tag = MUIA_Menuitem_Shortcut; t[1].ti_Data = (ULONG)key;
+    t[2].ti_Tag = TAG_DONE;               t[2].ti_Data = 0;
+    return MUI_NewObjectA(MUIC_Menuitem, t);
+}
+
+static APTR make_menu(const char *title, APTR a, APTR b, APTR c) {
+    struct TagItem t[5];
+    t[0].ti_Tag = MUIA_Menu_Title;   t[0].ti_Data = (ULONG)title;
+    t[1].ti_Tag = MUIA_Family_Child; t[1].ti_Data = (ULONG)a;
+    t[2].ti_Tag = MUIA_Family_Child; t[2].ti_Data = (ULONG)b;
+    t[3].ti_Tag = c ? MUIA_Family_Child : TAG_IGNORE; t[3].ti_Data = (ULONG)c;
+    t[4].ti_Tag = TAG_DONE;          t[4].ti_Data = 0;
+    return MUI_NewObjectA(MUIC_Menu, t);
+}
+
+BOOL prefs_mui_open(McPrefsMui *pm) {
+    APTR mi_hide, mi_quit, mi_defaults, mi_lastsaved, mi_restore, menustrip;
+    static const char *reg_titles[5];
+    static const char *style_entries[3];
+    static const char *pos_entries[4];
+    static const char *align_entries[4];
+    static const char *isz_entries[4];
+    static const char *mode_entries[3];
+    static const char *vis_entries[5];
+    static const char *wins_entries[4];
+    static const char *slide_entries[5];
+    static const char *run_icon_entries[4];
+    static const char *scrbar_entries[4];
+    static const char *hover_entries[4];
+    static const char *bg_entries[8];
+    static const char *frame_entries[6];
+    static const char *lbl_entries[3];
+    static const char *pv_entries[3];
+    static const char *pvs_entries[3];
+    static const char *dot_entries[5];
+    static const char *sep_entries[MC_SEP_COUNT + 1];
+    static const char *hilite_entries[4];
+    static const char *dk_size_entries[6] = { "20 px", "24 px", "32 px", "48 px", "64 px", NULL };
+    static const char *dk_dir_entries[3];
+    static const char *target_entries[MC_MAX_EXTRA_DOCKS + 2];
+    BOOL extra;
+    int n_targets = 1, target_idx = 0;
+
+    APTR grp_layout, grp_behav, grp_icons, grp_preset, page_dock;
+    APTR grp_bg, grp_wall, grp_lbl, grp_pv, grp_dots, page_look, page_marks;
+    APTR grp_mc, grp_bar, txt_hint, page_mc;
+    APTR reg_pages, grp_btns, root;
+
+    reg_titles[0] = mc_str(MC_MSG_TAB_GENERAL);
+    reg_titles[1] = mc_str(MC_MSG_TAB_LOOK);
+    reg_titles[2] = mc_str(MC_MSG_TAB_MARKS);
+    reg_titles[3] = mc_str(MC_MSG_TAB_MC);
+    reg_titles[4] = NULL;
+
+    style_entries[0] = mc_str(MC_MSG_STYLE_MACOS);
+    style_entries[1] = mc_str(MC_MSG_STYLE_TASKBAR);
+    style_entries[2] = NULL;
+
+    pos_entries[0] = mc_str(MC_MSG_POS_BOTTOM);
+    pos_entries[1] = mc_str(MC_MSG_POS_RIGHT);
+    pos_entries[2] = mc_str(MC_MSG_POS_LEFT);
+    pos_entries[3] = NULL;
+
+    align_entries[0] = mc_str(MC_MSG_ALIGN_CENTER);
+    align_entries[1] = mc_str(MC_MSG_ALIGN_START);
+    align_entries[2] = mc_str(MC_MSG_ALIGN_END);
+    align_entries[3] = NULL;
+
+    isz_entries[0] = mc_str(MC_MSG_ICON_SMALL);
+    isz_entries[1] = mc_str(MC_MSG_ICON_MED);
+    isz_entries[2] = mc_str(MC_MSG_ICON_LARGE);
+    isz_entries[3] = NULL;
+
+    mode_entries[0] = mc_str(MC_MSG_MODE_THUMB);
+    mode_entries[1] = mc_str(MC_MSG_MODE_OVER);
+    mode_entries[2] = NULL;
+
+    vis_entries[0] = mc_str(MC_MSG_VIS_NORMAL);
+    vis_entries[1] = mc_str(MC_MSG_VIS_EDGE);
+    vis_entries[2] = mc_str(MC_MSG_VIS_TOP);
+    vis_entries[3] = mc_str(MC_MSG_VIS_AUTOHIDE);
+    vis_entries[4] = NULL;
+    wins_entries[0] = mc_str(MC_MSG_WINS_ALL);
+    wins_entries[1] = mc_str(MC_MSG_WINS_PINNED);
+    wins_entries[2] = mc_str(MC_MSG_WINS_NONE);
+    wins_entries[3] = NULL;
+    slide_entries[0] = mc_str(MC_MSG_SLIDE_SLOW);
+    slide_entries[1] = mc_str(MC_MSG_SLIDE_NORMAL);
+    slide_entries[2] = mc_str(MC_MSG_SLIDE_FAST);
+    slide_entries[3] = mc_str(MC_MSG_SLIDE_NONE);
+    slide_entries[4] = NULL;
+    run_icon_entries[0] = mc_str(MC_MSG_RUN_ICON_NONE);
+    run_icon_entries[1] = mc_str(MC_MSG_RUN_ICON_RUNNING);
+    run_icon_entries[2] = mc_str(MC_MSG_RUN_ICON_ACTIVE);
+    run_icon_entries[3] = NULL;
+
+    scrbar_entries[0] = mc_str(MC_MSG_SCRBAR_OFF);
+    scrbar_entries[1] = mc_str(MC_MSG_SCRBAR_ONE);
+    scrbar_entries[2] = mc_str(MC_MSG_SCRBAR_TWO);
+    scrbar_entries[3] = NULL;
+
+    hover_entries[0] = mc_str(MC_MSG_HOVER_OFF);
+    hover_entries[1] = mc_str(MC_MSG_HOVER_TASKBAR);
+    hover_entries[2] = mc_str(MC_MSG_HOVER_BOTH);
+    hover_entries[3] = NULL;
+
+    bg_entries[0] = mc_str(MC_MSG_BG_AUTO);
+    bg_entries[1] = mc_str(MC_MSG_BG_TRANS);
+    bg_entries[2] = mc_str(MC_MSG_BG_GRAY);
+    bg_entries[3] = mc_str(MC_MSG_BG_DARK);
+    bg_entries[4] = mc_str(MC_MSG_BG_CUSTOM);
+    bg_entries[5] = mc_str(MC_MSG_BG_WALLPAPER);
+    bg_entries[6] = mc_str(MC_MSG_BG_SKIN);
+    bg_entries[7] = NULL;
+
+    frame_entries[0] = mc_str(MC_MSG_FRAME_MACOS);
+    frame_entries[1] = mc_str(MC_MSG_FRAME_AMIGA3D);
+    frame_entries[2] = mc_str(MC_MSG_FRAME_ROUND3D);
+    frame_entries[3] = mc_str(MC_MSG_FRAME_MUI);
+    frame_entries[4] = mc_str(MC_MSG_FRAME_NONE);
+    frame_entries[5] = NULL;
+
+    lbl_entries[0] = mc_str(MC_MSG_LBL_AUTO);
+    lbl_entries[1] = mc_str(MC_MSG_LBL_CUSTOM);
+    lbl_entries[2] = NULL;
+
+    pv_entries[0] = mc_str(MC_MSG_PV_SYSTEM);
+    pv_entries[1] = mc_str(MC_MSG_LBL_CUSTOM);
+    pv_entries[2] = NULL;
+    pvs_entries[0] = mc_str(MC_MSG_PV_STYLE_THUMBS);
+    pvs_entries[1] = mc_str(MC_MSG_PV_STYLE_LIST);
+    pvs_entries[2] = NULL;
+    dot_entries[0] = mc_str(MC_MSG_DOT_ROUND);
+    dot_entries[1] = mc_str(MC_MSG_DOT_SQUARE);
+    dot_entries[2] = mc_str(MC_MSG_DOT_BAR);
+    dot_entries[3] = mc_str(MC_MSG_DOT_NONE);
+    dot_entries[4] = NULL;
+    sep_entries[0] = mc_str(MC_MSG_SEP_BEVEL);
+    sep_entries[1] = mc_str(MC_MSG_SEP_LINE);
+    sep_entries[2] = mc_str(MC_MSG_SEP_DOTS);
+    sep_entries[3] = mc_str(MC_MSG_SEP_NONE);
+    sep_entries[4] = mc_str(MC_MSG_SEP_AMIDOCK);
+    sep_entries[5] = mc_str(MC_MSG_SEP_TOOLMAN);
+    sep_entries[6] = mc_str(MC_MSG_SEP_IMAGE);
+    sep_entries[7] = NULL;
+    hilite_entries[0] = mc_str(MC_MSG_HILITE_ROUND);
+    hilite_entries[1] = mc_str(MC_MSG_HILITE_SQUARE);
+    hilite_entries[2] = mc_str(MC_MSG_HILITE_NONE);
+    hilite_entries[3] = NULL;
+
+    if (pm->is_open && pm->win) {
+        struct TagItem wt[2];
+        wt[0].ti_Tag = MUIA_Window_Activate; wt[0].ti_Data = TRUE;
+        wt[1].ti_Tag = TAG_DONE;             wt[1].ti_Data = 0;
+        SetAttrsA(pm->win, wt);
+        prefs_to_front(pm);
+        return TRUE;
+    }
+
+    if (!UtilityBase) UtilityBase = OpenLibrary((CONST_STRPTR)"utility.library", 37);
+    if (!MUIMasterBase) MUIMasterBase = OpenLibrary((CONST_STRPTR)MUIMASTER_NAME, MUIMASTER_VMIN);
+    if (!MUIMasterBase || !UtilityBase) {
+        struct EasyStruct es;
+        es.es_StructSize = sizeof(es);
+        es.es_Flags = 0;
+        es.es_Title = (UBYTE *)"Amigravity";
+        es.es_TextFormat = (UBYTE *)mc_str(MC_MSG_REQ_MUI_MISSING);
+        es.es_GadgetFormat = (UBYTE *)mc_str(MC_MSG_BTN_OK);
+        EasyRequestArgs(NULL, &es, NULL, NULL);
+        return FALSE;
+    }
+
+    if (pm->target && !docks_look(pm->target)) pm->target = 0;
+    pm->live_cfg = pm->target ? docks_look(pm->target) : pm->main_cfg;
+    extra = (pm->target != 0);
+    if (!pm->rebuilding) {
+        forget_style_choice();
+        pm->backup_cfg = *pm->main_cfg;
+        docks_prefs_begin();
+    }
+    pm->cyc_target = NULL;
+    pm->str_dkname = NULL;
+    pm->cyc_dkdir = NULL;
+    {
+        int id;
+        target_entries[0] = mc_str(MC_MSG_DK_MAIN);
+        for (id = docks_next_id(0); id; id = docks_next_id(id)) {
+            if (id == pm->target) target_idx = n_targets;
+            target_entries[n_targets++] = docks_name(id);
+        }
+        target_entries[n_targets] = NULL;
+        if (n_targets > 1) pm->cyc_target = make_cycle(target_entries, (ULONG)target_idx);
+    }
+    if (extra) {
+        int i;
+        ULONG sz = 1;
+        dk_dir_entries[0] = mc_str(MC_MSG_DK_HORIZ);
+        dk_dir_entries[1] = mc_str(MC_MSG_DK_VERT);
+        dk_dir_entries[2] = NULL;
+        pm->str_dkname = make_string(docks_name(pm->target), 31);
+        pm->cyc_dkdir = make_cycle(dk_dir_entries, *docks_vertical(pm->target) ? 1UL : 0UL);
+        for (i = 0; i < 5; i++) if (g_dk_sizes[i] == pm->live_cfg->dock_icon_size) sz = (ULONG)i;
+        pm->cyc_iconsz = make_cycle(dk_size_entries, sz);
+    }
+
+    pm->chk_dock    = make_check(pm->live_cfg->dock_enabled);
+    pm->cyc_style   = make_cycle(style_entries, pm->live_cfg->dock_style == MC_DOCK_TASKBAR ? 1UL : 0UL);
+    pm->cyc_pos         = make_cycle(pos_entries, (pm->live_cfg->dock_pos <= MC_DOCK_LEFT) ? (ULONG)pm->live_cfg->dock_pos : 0UL);
+    pm->cyc_align   = make_cycle(align_entries, (ULONG)pm->live_cfg->dock_align);
+    if (!extra) pm->cyc_iconsz = make_cycle(isz_entries, icon_size_to_idx(pm->live_cfg->dock_icon_size));
+    pm->sld_padding     = make_slider(0, 24, (LONG)pm->live_cfg->dock_padding);
+    pm->sld_tile_pad    = make_slider(0, 12, (LONG)pm->live_cfg->dock_tile_pad);
+    pm->sld_spacing     = make_slider(0, 24, (LONG)pm->live_cfg->dock_spacing);
+    pm->chk_labels      = make_check(pm->live_cfg->dock_show_labels);
+    pm->chk_tooltip     = make_check(pm->live_cfg->dock_tooltip);
+    pm->chk_fold        = make_check(pm->live_cfg->dock_fold);
+    pm->chk_clock       = make_check(pm->live_cfg->dock_launch_clock);
+    pm->sld_lift        = make_slider(-16, 16, pm->live_cfg->dock_skin_lift);
+    pm->chk_ops_refresh = make_check(pm->live_cfg->ops_refresh);
+    pm->cyc_hover_prev  = make_cycle(hover_entries, (pm->live_cfg->dock_hover_preview <= MC_HOVER_BOTH) ? (ULONG)pm->live_cfg->dock_hover_preview : MC_HOVER_BOTH);
+    pm->chk_trans_icons = make_check(pm->live_cfg->dock_transparent_icons);
+    pm->chk_group       = make_check(pm->live_cfg->dock_group);
+    pm->cyc_wins        = make_cycle(wins_entries, (ULONG)(pm->live_cfg->dock_windows % 3));
+    pm->cyc_slide       = make_cycle(slide_entries, (ULONG)(pm->live_cfg->dock_slide & 3));
+    pm->cyc_run_icon    = make_cycle(run_icon_entries, (ULONG)(pm->live_cfg->dock_run_icon % 3));
+    pm->cyc_vis         = make_cycle(vis_entries, (pm->live_cfg->dock_visibility <= MC_DOCK_VIS_AUTOHIDE) ? (ULONG)pm->live_cfg->dock_visibility : MC_DOCK_VIS_EDGE_RAISE);
+
+    pm->chk_mcicon   = make_check(pm->live_cfg->dock_mc_icon);
+    pm->str_popkey   = make_string(pm->live_cfg->popkey, 63);
+    pm->cyc_mode     = make_cycle(mode_entries, pm->live_cfg->mode == MC_MODE_OVERVIEW ? 1UL : 0UL);
+    pm->cyc_scrbar   = make_cycle(scrbar_entries, (pm->live_cfg->screenbar_mode <= MC_SCRBAR_TWO) ? (ULONG)pm->live_cfg->screenbar_mode : 1UL);
+    pm->sld_sboffset = make_slider(0, 300, (LONG)pm->live_cfg->screenbar_offset);
+    {
+        int i;
+        scan_plugins();
+        for (i = 0; i < g_plug_count; i++) {
+            pm->chk_plug[i] = make_check(!plugin_listed(pm->live_cfg->screenbar_hide, g_plug_names[i]));
+        }
+    }
+
+    pm->cyc_bg        = make_cycle(bg_entries, (ULONG)pm->live_cfg->dock_bg_mode);
+    pm->cyc_frame     = make_cycle(frame_entries, (ULONG)pm->live_cfg->dock_frame_style);
+    pm->sld_opacity   = make_slider(0, 100, (LONG)pm->live_cfg->dock_bg_opacity);
+    pm->sld_menu_opacity = make_slider(30, 100, (LONG)pm->live_cfg->menu_opacity);
+    pm->pop_color      = make_poppen(mc_str(MC_MSG_POP_COLOR_BG));
+    pm->str_wallpaper  = make_string(pm->live_cfg->dock_bg_image, 159);
+    pm->btn_pick_wall  = make_compact_button(mc_str(MC_MSG_BTN_PICK));
+    pm->btn_clear_wall = make_compact_button(mc_str(MC_MSG_BTN_CLEAR));
+
+    pm->cyc_lbl_mode     = make_cycle(lbl_entries, pm->live_cfg->dock_label_custom_color ? 1UL : 0UL);
+    pm->pop_lbl_color    = make_poppen(mc_str(MC_MSG_POP_COLOR_LBL));
+    pm->chk_lbl_shadow   = make_check(pm->live_cfg->dock_label_shadow);
+    pm->pop_shadow_color = make_poppen(mc_str(MC_MSG_POP_COLOR_SHD));
+    pm->cyc_pv_style = make_cycle(pvs_entries, pm->live_cfg->preview_style == MC_PREVIEW_LIST ? 1UL : 0UL);
+    pm->cyc_dot_style = make_cycle(dot_entries, (ULONG)(pm->live_cfg->dock_dot_style & 3));
+    pm->cyc_sep_style = make_cycle(sep_entries, pm->live_cfg->dock_sep_style < MC_SEP_COUNT ? (ULONG)pm->live_cfg->dock_sep_style : 0UL);
+    pm->str_sep_image = make_string(pm->live_cfg->dock_sep_image, 159);
+    pm->btn_pick_sep = make_compact_button(mc_str(MC_MSG_BTN_PICK));
+    pm->cyc_highlight = make_cycle(hilite_entries, pm->live_cfg->dock_highlight < 3 ? (ULONG)pm->live_cfg->dock_highlight : 0UL);
+    pm->pop_dot_act = make_poppen(mc_str(MC_MSG_POP_DOT_ACT));
+    pm->pop_dot_run = make_poppen(mc_str(MC_MSG_POP_DOT_RUN));
+    pm->cyc_pv_mode = make_cycle(pv_entries, pm->live_cfg->preview_custom_color ? 1UL : 0UL);
+    pm->pop_pv_bg   = make_poppen(mc_str(MC_MSG_POP_PV_BG));
+    pm->pop_pv_text = make_poppen(mc_str(MC_MSG_POP_PV_TEXT));
+    pm->pop_pv_hi   = make_poppen(mc_str(MC_MSG_POP_PV_HI));
+
+    pm->btn_save   = make_button(mc_str(MC_MSG_BTN_SAVE));
+    pm->btn_use    = make_button(mc_str(MC_MSG_BTN_USE));
+    pm->btn_cancel = make_button(mc_str(MC_MSG_BTN_CANCEL));
+
+    {
+        struct TagItem t[30];
+        int k = 0;
+        t[k].ti_Tag = MUIA_Frame;              t[k++].ti_Data = MUIV_Frame_Group;
+        t[k].ti_Tag = MUIA_FrameTitle;         t[k++].ti_Data = (ULONG)mc_str(MC_MSG_GRP_LAYOUT);
+        t[k].ti_Tag = MUIA_Background;         t[k++].ti_Data = MUII_GroupBack;
+        t[k].ti_Tag = MUIA_Group_Columns;      t[k++].ti_Data = 2;
+        t[k].ti_Tag = MUIA_Group_HorizSpacing; t[k++].ti_Data = 8;
+        t[k].ti_Tag = MUIA_Group_VertSpacing;  t[k++].ti_Data = 4;
+        if (extra) {
+            t[k].ti_Tag = MUIA_Group_Child;    t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_IT_LABEL));
+            t[k].ti_Tag = MUIA_Group_Child;    t[k++].ti_Data = (ULONG)pm->str_dkname;
+            t[k].ti_Tag = MUIA_Group_Child;    t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_DK_DIR));
+            t[k].ti_Tag = MUIA_Group_Child;    t[k++].ti_Data = (ULONG)pm->cyc_dkdir;
+        }
+        add_child(t, &k, make_label(mc_str(MC_MSG_LBL_DOCK_ON)), !extra);
+        add_child(t, &k, make_left_row(pm->chk_dock), !extra);
+        add_child(t, &k, make_label2(mc_str(MC_MSG_LBL_POS)), !extra);
+        add_child(t, &k, pm->cyc_pos, !extra);
+        add_child(t, &k, make_label2(mc_str(MC_MSG_LBL_ALIGN)), !extra);
+        add_child(t, &k, pm->cyc_align, !extra);
+        add_child(t, &k, make_label2(mc_str(MC_MSG_LBL_EDGE_RAISE)), !extra);
+        add_child(t, &k, pm->cyc_vis, !extra);
+        add_child(t, &k, make_label2(mc_str(MC_MSG_LBL_SLIDE)), !extra);
+        add_child(t, &k, pm->cyc_slide, !extra);
+        t[k].ti_Tag = TAG_DONE;                t[k++].ti_Data = 0;
+        grp_layout = MUI_NewObjectA(MUIC_Group, t);
+    }
+
+    {
+        struct TagItem t[34];
+        int k = 0;
+        t[k].ti_Tag = MUIA_Frame;              t[k++].ti_Data = MUIV_Frame_Group;
+        t[k].ti_Tag = MUIA_FrameTitle;         t[k++].ti_Data = (ULONG)mc_str(MC_MSG_GRP_BEHAVIOR);
+        t[k].ti_Tag = MUIA_Background;         t[k++].ti_Data = MUII_GroupBack;
+        t[k].ti_Tag = MUIA_Group_Columns;      t[k++].ti_Data = 2;
+        t[k].ti_Tag = MUIA_Group_HorizSpacing; t[k++].ti_Data = 8;
+        t[k].ti_Tag = MUIA_Group_VertSpacing;  t[k++].ti_Data = 4;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_TOOLTIP));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pm->chk_tooltip);
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_FOLD));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pm->chk_fold);
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_CLOCK));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pm->chk_clock);
+        add_child(t, &k, make_label2(mc_str(MC_MSG_LBL_HOVER_PREV)), !extra);
+        add_child(t, &k, pm->cyc_hover_prev, !extra);
+        add_child(t, &k, make_label2(mc_str(MC_MSG_LBL_PV_STYLE)), !extra);
+        add_child(t, &k, pm->cyc_pv_style, !extra);
+        add_child(t, &k, make_label(mc_str(MC_MSG_LBL_GROUP_WINS)), !extra);
+        add_child(t, &k, make_left_row(pm->chk_group), !extra);
+        add_child(t, &k, make_label2(mc_str(MC_MSG_LBL_DOCK_WINS)), !extra);
+        add_child(t, &k, pm->cyc_wins, !extra);
+        add_child(t, &k, make_label2(mc_str(MC_MSG_LBL_RUN_ICON)), !extra);
+        add_child(t, &k, pm->cyc_run_icon, !extra);
+        add_child(t, &k, make_label(mc_str(MC_MSG_LBL_MC_ICON)), !extra);
+        add_child(t, &k, make_left_row(pm->chk_mcicon), !extra);
+        t[k].ti_Tag = TAG_DONE;                t[k++].ti_Data = 0;
+        grp_behav = MUI_NewObjectA(MUIC_Group, t);
+    }
+
+    {
+        struct TagItem t[5];
+        t[0].ti_Tag = MUIA_Group_VertSpacing; t[0].ti_Data = 6;
+        t[1].ti_Tag = MUIA_Group_Child;       t[1].ti_Data = (ULONG)grp_layout;
+        t[2].ti_Tag = MUIA_Group_Child;       t[2].ti_Data = (ULONG)grp_behav;
+        /* starts at the top also when another page makes the window taller */
+        t[3].ti_Tag = MUIA_Group_Child;       t[3].ti_Data = (ULONG)make_spacer();
+        t[4].ti_Tag = TAG_DONE;               t[4].ti_Data = 0;
+        page_dock = MUI_NewObjectA(MUIC_Group, t);
+    }
+
+    {
+        struct TagItem t[22];
+        int k = 0;
+        t[k].ti_Tag = MUIA_Frame;              t[k++].ti_Data = MUIV_Frame_Group;
+        t[k].ti_Tag = MUIA_FrameTitle;         t[k++].ti_Data = (ULONG)mc_str(MC_MSG_GRP_ICONS);
+        t[k].ti_Tag = MUIA_Background;         t[k++].ti_Data = MUII_GroupBack;
+        t[k].ti_Tag = MUIA_Group_Columns;      t[k++].ti_Data = 2;
+        t[k].ti_Tag = MUIA_Group_HorizSpacing; t[k++].ti_Data = 8;
+        t[k].ti_Tag = MUIA_Group_VertSpacing;  t[k++].ti_Data = 4;
+        add_child(t, &k, make_label2(mc_str(MC_MSG_LBL_STYLE)), !extra);
+        add_child(t, &k, pm->cyc_style, !extra);
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_ICON_SZ));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->cyc_iconsz;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_PADDING));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->sld_padding;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_TILE_PAD));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->sld_tile_pad;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_SPACING));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->sld_spacing;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_TRANS_ICONS));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pm->chk_trans_icons);
+        t[k].ti_Tag = TAG_DONE;                t[k++].ti_Data = 0;
+        grp_icons = MUI_NewObjectA(MUIC_Group, t);
+    }
+
+    pm->cyc_preset = NULL;
+    pm->btn_preset = NULL;
+    scan_presets();
+    pm->cyc_preset = make_cycle(g_preset_entries, g_preset_sel);
+    pm->btn_preset = make_compact_button(mc_str(MC_MSG_PRESET_SAVE));
+    pm->str_style = make_string(
+        g_preset_sel > 0 && rt_stricmp(g_preset_names[g_preset_sel - 1], "Default") != 0
+            ? g_preset_names[g_preset_sel - 1] : "", STYLE_NAME_MAX);
+    {
+        struct TagItem sr[4], t[10];
+        APTR row;
+        sr[0].ti_Tag = MUIA_Group_Horiz; sr[0].ti_Data = TRUE;
+        sr[1].ti_Tag = MUIA_Group_Child; sr[1].ti_Data = (ULONG)pm->str_style;
+        sr[2].ti_Tag = MUIA_Group_Child; sr[2].ti_Data = (ULONG)pm->btn_preset;
+        sr[3].ti_Tag = TAG_DONE;         sr[3].ti_Data = 0;
+        row = MUI_NewObjectA(MUIC_Group, sr);
+
+        t[0].ti_Tag = MUIA_Group_Columns;      t[0].ti_Data = 2;
+        t[1].ti_Tag = MUIA_Group_HorizSpacing; t[1].ti_Data = 8;
+        t[2].ti_Tag = MUIA_Group_VertSpacing;  t[2].ti_Data = 4;
+        t[3].ti_Tag = MUIA_Group_Child; t[3].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_PRESET));
+        t[4].ti_Tag = MUIA_Group_Child; t[4].ti_Data = (ULONG)pm->cyc_preset;
+        t[5].ti_Tag = MUIA_Group_Child; t[5].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_PRESET_NAME));
+        t[6].ti_Tag = MUIA_Group_Child; t[6].ti_Data = (ULONG)row;
+        t[7].ti_Tag = TAG_DONE;         t[7].ti_Data = 0;
+        grp_preset = MUI_NewObjectA(MUIC_Group, t);
+    }
+
+    {
+        struct TagItem wt[7];
+        wt[0].ti_Tag = MUIA_Group_Horiz;   wt[0].ti_Data = TRUE;
+        wt[1].ti_Tag = MUIA_Group_Spacing; wt[1].ti_Data = 4;
+        wt[2].ti_Tag = MUIA_Group_Child;   wt[2].ti_Data = (ULONG)pm->str_wallpaper;
+        wt[3].ti_Tag = MUIA_Group_Child;   wt[3].ti_Data = (ULONG)pm->btn_pick_wall;
+        wt[4].ti_Tag = MUIA_Group_Child;   wt[4].ti_Data = (ULONG)pm->btn_clear_wall;
+        wt[5].ti_Tag = TAG_DONE;           wt[5].ti_Data = 0;
+        grp_wall = MUI_NewObjectA(MUIC_Group, wt);
+    }
+
+    {
+        struct TagItem t[26];
+        int k = 0;
+        t[k].ti_Tag = MUIA_Frame;              t[k++].ti_Data = MUIV_Frame_Group;
+        t[k].ti_Tag = MUIA_FrameTitle;         t[k++].ti_Data = (ULONG)mc_str(MC_MSG_GRP_BG);
+        t[k].ti_Tag = MUIA_Background;         t[k++].ti_Data = MUII_GroupBack;
+        t[k].ti_Tag = MUIA_Group_Columns;      t[k++].ti_Data = 2;
+        t[k].ti_Tag = MUIA_Group_HorizSpacing; t[k++].ti_Data = 8;
+        t[k].ti_Tag = MUIA_Group_VertSpacing;  t[k++].ti_Data = 4;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_BG_TYPE));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->cyc_bg;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_FRAME));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->cyc_frame;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_OPACITY));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->sld_opacity;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_MENU_OPACITY));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->sld_menu_opacity;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_GLASS_COLOR));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pm->pop_color);
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_WALLPAPER));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)grp_wall;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_SKIN_LIFT));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->sld_lift;
+        t[k].ti_Tag = TAG_DONE;                t[k++].ti_Data = 0;
+        grp_bg = MUI_NewObjectA(MUIC_Group, t);
+    }
+
+    {
+        struct TagItem t[20];
+        int k = 0;
+        t[k].ti_Tag = MUIA_Frame;              t[k++].ti_Data = MUIV_Frame_Group;
+        t[k].ti_Tag = MUIA_FrameTitle;         t[k++].ti_Data = (ULONG)mc_str(MC_MSG_GRP_LABELS);
+        t[k].ti_Tag = MUIA_Background;         t[k++].ti_Data = MUII_GroupBack;
+        t[k].ti_Tag = MUIA_Group_Columns;      t[k++].ti_Data = 2;
+        t[k].ti_Tag = MUIA_Group_HorizSpacing; t[k++].ti_Data = 8;
+        t[k].ti_Tag = MUIA_Group_VertSpacing;  t[k++].ti_Data = 4;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_SHOW_LABELS));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pm->chk_labels);
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_COLOR_MODE));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->cyc_lbl_mode;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_CUSTOM_COLOR));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pm->pop_lbl_color);
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_SHADOW));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pm->chk_lbl_shadow);
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_SHADOW_COLOR));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pm->pop_shadow_color);
+        t[k].ti_Tag = TAG_DONE;                t[k++].ti_Data = 0;
+        grp_lbl = MUI_NewObjectA(MUIC_Group, t);
+    }
+
+    {
+        struct TagItem rt[5];
+        struct TagItem t[16];
+        APTR row;
+        int k = 0;
+        rt[0].ti_Tag = MUIA_Group_Horiz;   rt[0].ti_Data = TRUE;
+        rt[1].ti_Tag = MUIA_Group_Child;   rt[1].ti_Data = (ULONG)pm->pop_pv_bg;
+        rt[2].ti_Tag = MUIA_Group_Child;   rt[2].ti_Data = (ULONG)pm->pop_pv_text;
+        rt[3].ti_Tag = MUIA_Group_Child;   rt[3].ti_Data = (ULONG)pm->pop_pv_hi;
+        rt[4].ti_Tag = TAG_DONE;           rt[4].ti_Data = 0;
+        row = MUI_NewObjectA(MUIC_Group, rt);
+
+        t[k].ti_Tag = MUIA_Frame;              t[k++].ti_Data = MUIV_Frame_Group;
+        t[k].ti_Tag = MUIA_FrameTitle;         t[k++].ti_Data = (ULONG)mc_str(MC_MSG_GRP_PREVIEW);
+        t[k].ti_Tag = MUIA_Background;         t[k++].ti_Data = MUII_GroupBack;
+        t[k].ti_Tag = MUIA_Group_Columns;      t[k++].ti_Data = 2;
+        t[k].ti_Tag = MUIA_Group_HorizSpacing; t[k++].ti_Data = 8;
+        t[k].ti_Tag = MUIA_Group_VertSpacing;  t[k++].ti_Data = 4;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_COLOR_MODE));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->cyc_pv_mode;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_PV_COLORS));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(row);
+        t[k].ti_Tag = TAG_DONE;                t[k++].ti_Data = 0;
+        grp_pv = MUI_NewObjectA(MUIC_Group, t);
+    }
+
+    {
+        struct TagItem rt[4];
+        struct TagItem t[24];
+        APTR row;
+        int k = 0;
+        rt[0].ti_Tag = MUIA_Group_Horiz;   rt[0].ti_Data = TRUE;
+        rt[1].ti_Tag = MUIA_Group_Child;   rt[1].ti_Data = (ULONG)pm->pop_dot_act;
+        rt[2].ti_Tag = MUIA_Group_Child;   rt[2].ti_Data = (ULONG)pm->pop_dot_run;
+        rt[3].ti_Tag = TAG_DONE;           rt[3].ti_Data = 0;
+        row = MUI_NewObjectA(MUIC_Group, rt);
+
+        t[k].ti_Tag = MUIA_Frame;              t[k++].ti_Data = MUIV_Frame_Group;
+        t[k].ti_Tag = MUIA_FrameTitle;         t[k++].ti_Data = (ULONG)mc_str(MC_MSG_GRP_DOTS);
+        t[k].ti_Tag = MUIA_Background;         t[k++].ti_Data = MUII_GroupBack;
+        t[k].ti_Tag = MUIA_Group_Columns;      t[k++].ti_Data = 2;
+        t[k].ti_Tag = MUIA_Group_HorizSpacing; t[k++].ti_Data = 8;
+        t[k].ti_Tag = MUIA_Group_VertSpacing;  t[k++].ti_Data = 4;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_DOT_STYLE));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->cyc_dot_style;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_DOT_COLORS));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(row);
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_SEP_STYLE));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->cyc_sep_style;
+        {
+            struct TagItem sr[4];
+            sr[0].ti_Tag = MUIA_Group_Horiz; sr[0].ti_Data = TRUE;
+            sr[1].ti_Tag = MUIA_Group_Child; sr[1].ti_Data = (ULONG)pm->str_sep_image;
+            sr[2].ti_Tag = MUIA_Group_Child; sr[2].ti_Data = (ULONG)pm->btn_pick_sep;
+            sr[3].ti_Tag = TAG_DONE;         sr[3].ti_Data = 0;
+            t[k].ti_Tag = MUIA_Group_Child;    t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_SEP_IMAGE));
+            t[k].ti_Tag = MUIA_Group_Child;    t[k++].ti_Data = (ULONG)MUI_NewObjectA(MUIC_Group, sr);
+        }
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_HILITE));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->cyc_highlight;
+        t[k].ti_Tag = TAG_DONE;                t[k++].ti_Data = 0;
+        grp_dots = MUI_NewObjectA(MUIC_Group, t);
+    }
+
+    {
+        struct TagItem t[8];
+        int k = 0;
+        t[k].ti_Tag = MUIA_Group_VertSpacing; t[k++].ti_Data = 6;
+        add_child(t, &k, grp_preset, TRUE);
+        add_child(t, &k, grp_icons, TRUE);
+        add_child(t, &k, grp_bg, TRUE);
+        add_child(t, &k, make_spacer(), TRUE);
+        t[k].ti_Tag = TAG_DONE;               t[k++].ti_Data = 0;
+        page_look = MUI_NewObjectA(MUIC_Group, t);
+    }
+
+    {
+        struct TagItem t[8];
+        int k = 0;
+        t[k].ti_Tag = MUIA_Group_VertSpacing; t[k++].ti_Data = 6;
+        add_child(t, &k, grp_lbl, TRUE);
+        add_child(t, &k, grp_dots, !extra);   /* running marks and previews are */
+        add_child(t, &k, grp_pv, !extra);     /* for open windows */
+        add_child(t, &k, make_spacer(), TRUE);
+        t[k].ti_Tag = TAG_DONE;               t[k++].ti_Data = 0;
+        page_marks = MUI_NewObjectA(MUIC_Group, t);
+    }
+
+    {
+        struct TagItem t[14];
+        int k = 0;
+        t[k].ti_Tag = MUIA_Frame;              t[k++].ti_Data = MUIV_Frame_Group;
+        t[k].ti_Tag = MUIA_FrameTitle;         t[k++].ti_Data = (ULONG)mc_str(MC_MSG_GRP_MC);
+        t[k].ti_Tag = MUIA_Background;         t[k++].ti_Data = MUII_GroupBack;
+        t[k].ti_Tag = MUIA_Group_Columns;      t[k++].ti_Data = 2;
+        t[k].ti_Tag = MUIA_Group_HorizSpacing; t[k++].ti_Data = 8;
+        t[k].ti_Tag = MUIA_Group_VertSpacing;  t[k++].ti_Data = 4;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_HOTKEY));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->str_popkey;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_DEF_VIEW));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->cyc_mode;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_OPS_REFRESH));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pm->chk_ops_refresh);
+        t[k].ti_Tag = TAG_DONE;                t[k++].ti_Data = 0;
+        grp_mc = MUI_NewObjectA(MUIC_Group, t);
+    }
+
+    {
+        struct TagItem t[40];
+        int k = 0;
+        t[k].ti_Tag = MUIA_Frame;              t[k++].ti_Data = MUIV_Frame_Group;
+        t[k].ti_Tag = MUIA_FrameTitle;         t[k++].ti_Data = (ULONG)mc_str(MC_MSG_GRP_BAR);
+        t[k].ti_Tag = MUIA_Background;         t[k++].ti_Data = MUII_GroupBack;
+        t[k].ti_Tag = MUIA_Group_Columns;      t[k++].ti_Data = 2;
+        t[k].ti_Tag = MUIA_Group_HorizSpacing; t[k++].ti_Data = 8;
+        t[k].ti_Tag = MUIA_Group_VertSpacing;  t[k++].ti_Data = 4;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_SCRBAR));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->cyc_scrbar;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_SCRBAR_OFF));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->sld_sboffset;
+        {
+            int i;
+            for (i = 0; i < g_plug_count; i++) {
+                t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)make_label(plugin_label(i));
+                t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)make_left_row(pm->chk_plug[i]);
+            }
+        }
+        t[k].ti_Tag = TAG_DONE;                t[k++].ti_Data = 0;
+        grp_bar = MUI_NewObjectA(MUIC_Group, t);
+    }
+
+    {
+        struct TagItem tt[5];
+        tt[0].ti_Tag = MUIA_Frame;         tt[0].ti_Data = MUIV_Frame_Text;
+        tt[1].ti_Tag = MUIA_Background;    tt[1].ti_Data = MUII_TextBack;
+        tt[2].ti_Tag = MUIA_Text_PreParse; tt[2].ti_Data = (ULONG)"\33c";
+        tt[3].ti_Tag = MUIA_Text_Contents; tt[3].ti_Data = (ULONG)mc_str(MC_MSG_PREFS_HINT);
+        tt[4].ti_Tag = TAG_DONE;           tt[4].ti_Data = 0;
+        txt_hint = MUI_NewObjectA(MUIC_Text, tt);
+    }
+
+    {
+        struct TagItem t[7];
+        t[0].ti_Tag = MUIA_Group_VertSpacing; t[0].ti_Data = 6;
+        t[1].ti_Tag = MUIA_Group_Child;       t[1].ti_Data = (ULONG)grp_mc;
+        t[2].ti_Tag = MUIA_Group_Child;       t[2].ti_Data = (ULONG)grp_bar;
+        t[3].ti_Tag = MUIA_Group_Child;       t[3].ti_Data = (ULONG)txt_hint;
+        t[4].ti_Tag = MUIA_Group_Child;       t[4].ti_Data = (ULONG)make_spacer();
+        t[5].ti_Tag = TAG_DONE;               t[5].ti_Data = 0;
+        page_mc = MUI_NewObjectA(MUIC_Group, t);
+    }
+
+    {
+        struct TagItem rt[7];
+        rt[0].ti_Tag = MUIA_Register_Titles; rt[0].ti_Data = (ULONG)reg_titles;
+        rt[1].ti_Tag = MUIA_Group_Child;     rt[1].ti_Data = (ULONG)page_dock;
+        rt[2].ti_Tag = MUIA_Group_Child;     rt[2].ti_Data = (ULONG)page_look;
+        rt[3].ti_Tag = MUIA_Group_Child;     rt[3].ti_Data = (ULONG)page_marks;
+        rt[4].ti_Tag = MUIA_Group_Child;     rt[4].ti_Data = (ULONG)page_mc;
+        rt[5].ti_Tag = TAG_DONE;             rt[5].ti_Data = 0;
+        reg_titles[2] = mc_str(extra ? MC_MSG_GRP_LABELS_SHORT : MC_MSG_TAB_MARKS);
+        reg_titles[3] = extra ? NULL : mc_str(MC_MSG_TAB_MC);
+        if (extra) {
+            /* Ops and the screen bar belong to the program, not to this Dock */
+            rt[4].ti_Tag = TAG_DONE;
+            leave_out(page_mc);
+        }
+        reg_pages = MUI_NewObjectA(MUIC_Register, rt);
+        g_reg_pages = reg_pages;
+        if (reg_pages && pm->rebuilding) {
+            struct TagItem st[2];
+            st[0].ti_Tag = MUIA_Group_ActivePage; st[0].ti_Data = g_reg_page;
+            st[1].ti_Tag = TAG_DONE;              st[1].ti_Data = 0;
+            SetAttrsA(reg_pages, st);
+        }
+    }
+
+    {
+        struct TagItem t[7];
+        t[0].ti_Tag = MUIA_Group_Horiz;     t[0].ti_Data = TRUE;
+        t[1].ti_Tag = MUIA_Group_SameWidth; t[1].ti_Data = TRUE;
+        t[2].ti_Tag = MUIA_Group_Spacing;   t[2].ti_Data = 8;
+        t[3].ti_Tag = MUIA_Group_Child;     t[3].ti_Data = (ULONG)pm->btn_save;
+        t[4].ti_Tag = MUIA_Group_Child;     t[4].ti_Data = (ULONG)pm->btn_use;
+        t[5].ti_Tag = MUIA_Group_Child;     t[5].ti_Data = (ULONG)pm->btn_cancel;
+        t[6].ti_Tag = TAG_DONE;             t[6].ti_Data = 0;
+        grp_btns = MUI_NewObjectA(MUIC_Group, t);
+    }
+
+    {
+        struct TagItem t[8];
+        int k = 0;
+        t[k].ti_Tag = MUIA_Group_VertSpacing; t[k++].ti_Data = 6;
+        if (pm->cyc_target) {
+            struct TagItem rt[4];
+            rt[0].ti_Tag = MUIA_Group_Horiz; rt[0].ti_Data = TRUE;
+            rt[1].ti_Tag = MUIA_Group_Child; rt[1].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_PREFS_DOCK));
+            rt[2].ti_Tag = MUIA_Group_Child; rt[2].ti_Data = (ULONG)pm->cyc_target;
+            rt[3].ti_Tag = TAG_DONE;         rt[3].ti_Data = 0;
+            t[k].ti_Tag = MUIA_Group_Child;   t[k++].ti_Data = (ULONG)MUI_NewObjectA(MUIC_Group, rt);
+        }
+        t[k].ti_Tag = MUIA_Group_Child;       t[k++].ti_Data = (ULONG)reg_pages;
+        t[k].ti_Tag = MUIA_Group_Child;       t[k++].ti_Data = (ULONG)grp_btns;
+        t[k].ti_Tag = TAG_DONE;               t[k++].ti_Data = 0;
+        root = MUI_NewObjectA(MUIC_Group, t);
+    }
+
+    {
+        struct TagItem wt[5];
+        wt[0].ti_Tag = MUIA_Window_Title;      wt[0].ti_Data = (ULONG)mc_str(MC_MSG_PREFS_TITLE);
+        wt[1].ti_Tag = MUIA_Window_ID;         wt[1].ti_Data = 0x4D435052UL;
+        wt[2].ti_Tag = MUIA_Window_RootObject; wt[2].ti_Data = (ULONG)root;
+        wt[3].ti_Tag = TAG_DONE;               wt[3].ti_Data = 0;
+        pm->win = MUI_NewObjectA(MUIC_Window, wt);
+    }
+
+    /* The menus and keys the Amiga style guide gives a commodity's settings window. */
+    mi_hide      = make_menu_item(mc_str(MC_MSG_MENU_HIDE), "H");
+    mi_quit      = make_menu_item(mc_str(MC_MSG_MENU_QUIT), "Q");
+    mi_defaults  = make_menu_item(mc_str(MC_MSG_MENU_DEFAULTS), "D");
+    mi_lastsaved = make_menu_item(mc_str(MC_MSG_MENU_LASTSAVED), "L");
+    mi_restore   = make_menu_item(mc_str(MC_MSG_MENU_RESTORE), "R");
+    {
+        struct TagItem t[3];
+        t[0].ti_Tag = MUIA_Family_Child;
+        t[0].ti_Data = (ULONG)make_menu(mc_str(MC_MSG_MENU_PROJECT), mi_hide, mi_quit, NULL);
+        t[1].ti_Tag = MUIA_Family_Child;
+        t[1].ti_Data = (ULONG)make_menu(mc_str(MC_MSG_MENU_EDIT), mi_defaults, mi_lastsaved, mi_restore);
+        t[2].ti_Tag = TAG_DONE; t[2].ti_Data = 0;
+        menustrip = MUI_NewObjectA(MUIC_Menustrip, t);
+    }
+
+    {
+        struct TagItem at[8];
+        at[0].ti_Tag = MUIA_Application_Title;   at[0].ti_Data = (ULONG)"Amigravity Prefs";
+        at[1].ti_Tag = MUIA_Application_Version; at[1].ti_Data = (ULONG)"$VER: Amigravity 1.2 (18.12.2026)";
+        at[2].ti_Tag = MUIA_Application_Author;  at[2].ti_Data = (ULONG)"Amigravity";
+        at[3].ti_Tag = MUIA_Application_Base;    at[3].ti_Data = (ULONG)"AMIGRAVITY";
+        at[4].ti_Tag = MUIA_Application_Window;  at[4].ti_Data = (ULONG)pm->win;
+        at[5].ti_Tag = menustrip ? MUIA_Application_Menustrip : TAG_IGNORE;
+        at[5].ti_Data = (ULONG)menustrip;
+        at[6].ti_Tag = TAG_DONE;                 at[6].ti_Data = 0;
+        pm->app = MUI_NewObjectA(MUIC_Application, at);
+    }
+
+    if (!pm->app || !pm->win) {
+        if (pm->app) { MUI_DisposeObject(pm->app); pm->app = NULL; pm->win = NULL; }
+        pm->win = NULL;
+        return FALSE;
+    }
+
+    mui_notify_retid(pm->win, MUIA_Window_CloseRequest, TRUE, pm->app, RET_PREFS_CANCEL);
+    if (menustrip) {
+        mui_notify_retid(mi_hide, MUIA_Menuitem_Trigger, MUIV_EveryTime, pm->app, RET_PREFS_CANCEL);
+        mui_notify_retid(mi_quit, MUIA_Menuitem_Trigger, MUIV_EveryTime, pm->app, RET_PREFS_QUIT);
+        mui_notify_retid(mi_defaults, MUIA_Menuitem_Trigger, MUIV_EveryTime, pm->app, RET_PREFS_DEFAULTS);
+        mui_notify_retid(mi_lastsaved, MUIA_Menuitem_Trigger, MUIV_EveryTime, pm->app, RET_PREFS_LASTSAVED);
+        mui_notify_retid(mi_restore, MUIA_Menuitem_Trigger, MUIV_EveryTime, pm->app, RET_PREFS_RESTORE);
+    }
+    if (pm->cyc_target) mui_notify_retid(pm->cyc_target, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_TARGET);
+    if (extra) {
+        mui_notify_retid(pm->str_dkname, MUIA_String_Acknowledge, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+        mui_notify_retid(pm->cyc_dkdir, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    }
+    if (pm->btn_preset) mui_notify_retid(pm->btn_preset, MUIA_Pressed, FALSE, pm->app, RET_PREFS_STYLE_SAVE);
+    if (pm->cyc_preset) mui_notify_retid(pm->cyc_preset, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PRESET);
+    mui_notify_retid(pm->btn_pick_wall, MUIA_Pressed, FALSE, pm->app, RET_PREFS_PICK_WALL);
+    mui_notify_retid(pm->btn_clear_wall, MUIA_Pressed, FALSE, pm->app, RET_PREFS_CLEAR_WALL);
+    mui_notify_retid(pm->btn_save, MUIA_Pressed, FALSE, pm->app, RET_PREFS_SAVE);
+    mui_notify_retid(pm->btn_use, MUIA_Pressed, FALSE, pm->app, RET_PREFS_USE);
+    mui_notify_retid(pm->btn_cancel, MUIA_Pressed, FALSE, pm->app, RET_PREFS_CANCEL);
+
+    /* Live preview notifications for every setting */
+    mui_notify_retid(pm->chk_dock, MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->cyc_style, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->cyc_pos, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->cyc_align, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->cyc_iconsz, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->sld_padding, MUIA_Slider_Level, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->sld_tile_pad, MUIA_Slider_Level, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->sld_spacing, MUIA_Slider_Level, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->chk_labels, MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->chk_tooltip, MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->chk_fold, MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->chk_clock, MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->sld_lift, MUIA_Slider_Level, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->chk_ops_refresh, MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->cyc_hover_prev, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->chk_trans_icons, MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->chk_group, MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->cyc_slide, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->cyc_vis, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->cyc_wins, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->chk_mcicon, MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->cyc_scrbar, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    {
+        int i;
+        for (i = 0; i < g_plug_count; i++) {
+            mui_notify_retid(pm->chk_plug[i], MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+        }
+    }
+    mui_notify_retid(pm->sld_sboffset, MUIA_Slider_Level, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->cyc_mode, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->cyc_bg, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->cyc_frame, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->sld_opacity, MUIA_Slider_Level, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->sld_menu_opacity, MUIA_Slider_Level, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->cyc_run_icon, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->pop_color, MUIA_Pendisplay_Spec, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->str_wallpaper, MUIA_String_Contents, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->str_wallpaper, MUIA_String_Acknowledge, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->cyc_lbl_mode, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->pop_lbl_color, MUIA_Pendisplay_Spec, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->chk_lbl_shadow, MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->pop_shadow_color, MUIA_Pendisplay_Spec, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->cyc_pv_style, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->cyc_dot_style, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->cyc_sep_style, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->str_sep_image, MUIA_String_Acknowledge, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->btn_pick_sep, MUIA_Pressed, FALSE, pm->app, RET_PREFS_PICK_SEP);
+    mui_notify_retid(pm->cyc_highlight, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->pop_dot_act, MUIA_Pendisplay_Spec, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->pop_dot_run, MUIA_Pendisplay_Spec, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->cyc_pv_mode, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->pop_pv_bg, MUIA_Pendisplay_Spec, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->pop_pv_text, MUIA_Pendisplay_Spec, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->pop_pv_hi, MUIA_Pendisplay_Spec, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+
+    set_poppen_rgb(pm->pop_color, pm->live_cfg->dock_bg_r, pm->live_cfg->dock_bg_g, pm->live_cfg->dock_bg_b);
+    set_poppen_rgb(pm->pop_lbl_color, pm->live_cfg->dock_label_r, pm->live_cfg->dock_label_g, pm->live_cfg->dock_label_b);
+    set_poppen_rgb(pm->pop_shadow_color, pm->live_cfg->dock_shadow_r, pm->live_cfg->dock_shadow_g, pm->live_cfg->dock_shadow_b);
+    set_poppen_rgb(pm->pop_dot_act, pm->live_cfg->dot_act_r, pm->live_cfg->dot_act_g, pm->live_cfg->dot_act_b);
+    set_poppen_rgb(pm->pop_dot_run, pm->live_cfg->dot_run_r, pm->live_cfg->dot_run_g, pm->live_cfg->dot_run_b);
+    set_poppen_rgb(pm->pop_pv_bg, pm->live_cfg->preview_bg_r, pm->live_cfg->preview_bg_g, pm->live_cfg->preview_bg_b);
+    set_poppen_rgb(pm->pop_pv_text, pm->live_cfg->preview_text_r, pm->live_cfg->preview_text_g, pm->live_cfg->preview_text_b);
+    set_poppen_rgb(pm->pop_pv_hi, pm->live_cfg->preview_hi_r, pm->live_cfg->preview_hi_g, pm->live_cfg->preview_hi_b);
+
+    {
+        struct TagItem ot[2];
+        ot[0].ti_Tag = MUIA_Window_Open; ot[0].ti_Data = TRUE;
+        ot[1].ti_Tag = TAG_DONE;         ot[1].ti_Data = 0;
+        SetAttrsA(pm->win, ot);
+    }
+
+    if (!get_mui_attr(pm->win, MUIA_Window_Open)) {
+        MUI_DisposeObject(pm->app);
+        pm->app = NULL;
+        pm->win = NULL;
+        return FALSE;
+    }
+
+    pm->is_open = TRUE;
+    pm->sig_mask = 0;
+    {
+        struct MUIP_Application_NewInput ni;
+        ni.MethodID = MUIM_Application_NewInput;
+        ni.signal = (LONGBITS *)&pm->sig_mask;
+        CallHookPkt(&OCLASS(pm->app)->cl_Dispatcher, pm->app, &ni);
+    }
+    prefs_to_front(pm);
+    return TRUE;
+}
+
+void prefs_mui_close(McPrefsMui *pm) {
+    if (!pm->is_open && !pm->app) return;
+    win_mgr_set_listed_window(NULL);
+    if (pm->win) {
+        struct TagItem ot[2];
+        ot[0].ti_Tag = MUIA_Window_Open; ot[0].ti_Data = FALSE;
+        ot[1].ti_Tag = TAG_DONE;         ot[1].ti_Data = 0;
+        SetAttrsA(pm->win, ot);
+    }
+    if (pm->app) {
+        MUI_DisposeObject(pm->app);
+        pm->app = NULL;
+        pm->win = NULL;
+    }
+    while (g_left_count > 0) MUI_DisposeObject(g_left_out[--g_left_count]);
+    pm->is_open = FALSE;
+    pm->sig_mask = 0;
+    if (!pm->rebuilding) {
+        pm->target = 0;
+        pm->live_cfg = pm->main_cfg;
+    }
+}
+
+ULONG prefs_mui_sigmask(const McPrefsMui *pm) {
+    return pm->is_open ? pm->sig_mask : 0UL;
+}
+
+struct Window *prefs_mui_get_window(const McPrefsMui *pm) {
+    if (!pm->is_open || !pm->win) return NULL;
+    return (struct Window *)get_mui_attr(pm->win, MUIA_Window_Window);
+}
+
+static void read_widgets_to_cfg(McPrefsMui *pm, McConfig *cfg, BOOL *popkey_changed, BOOL read_popkey) {
+    const char *pk;
+    const char *wp;
+    struct Window *w;
+
+    cfg->dock_enabled            = (BOOL)get_mui_attr(pm->chk_dock, MUIA_Selected);
+    cfg->dock_style              = (get_mui_attr(pm->cyc_style, MUIA_Cycle_Active) == 1) ? MC_DOCK_TASKBAR : MC_DOCK_MACOS;
+    {
+        ULONG p = get_mui_attr(pm->cyc_pos, MUIA_Cycle_Active);
+        cfg->dock_pos = (p <= MC_DOCK_LEFT) ? (UBYTE)p : MC_DOCK_BOTTOM;
+    }
+    cfg->dock_align              = (UBYTE)get_mui_attr(pm->cyc_align, MUIA_Cycle_Active);
+    if (pm->target) {
+        ULONG sz = get_mui_attr(pm->cyc_iconsz, MUIA_Cycle_Active);
+        const char *nm = (const char *)get_mui_attr(pm->str_dkname, MUIA_String_Contents);
+        cfg->dock_icon_size = g_dk_sizes[sz < 5 ? sz : 1];
+        if (nm && nm[0]) rt_strncpy(docks_name(pm->target), nm, 32);
+        *docks_vertical(pm->target) = (BOOL)(get_mui_attr(pm->cyc_dkdir, MUIA_Cycle_Active) == 1);
+    } else {
+        cfg->dock_icon_size = idx_to_icon_size(get_mui_attr(pm->cyc_iconsz, MUIA_Cycle_Active));
+    }
+    cfg->dock_padding            = (UBYTE)get_mui_attr(pm->sld_padding, MUIA_Slider_Level);
+    cfg->dock_tile_pad           = (UBYTE)get_mui_attr(pm->sld_tile_pad, MUIA_Slider_Level);
+    cfg->dock_spacing            = (UBYTE)get_mui_attr(pm->sld_spacing, MUIA_Slider_Level);
+    cfg->dock_show_labels        = (BOOL)get_mui_attr(pm->chk_labels, MUIA_Selected);
+    cfg->dock_tooltip            = (BOOL)get_mui_attr(pm->chk_tooltip, MUIA_Selected);
+    cfg->dock_fold               = (BOOL)get_mui_attr(pm->chk_fold, MUIA_Selected);
+    cfg->dock_launch_clock       = (BOOL)get_mui_attr(pm->chk_clock, MUIA_Selected);
+    cfg->dock_skin_lift          = (BYTE)(LONG)get_mui_attr(pm->sld_lift, MUIA_Slider_Level);
+    cfg->ops_refresh             = (BOOL)get_mui_attr(pm->chk_ops_refresh, MUIA_Selected);
+    cfg->dock_hover_preview      = (UBYTE)get_mui_attr(pm->cyc_hover_prev, MUIA_Cycle_Active);
+    cfg->dock_transparent_icons  = (BOOL)get_mui_attr(pm->chk_trans_icons, MUIA_Selected);
+    cfg->dock_group              = (BOOL)get_mui_attr(pm->chk_group, MUIA_Selected);
+    cfg->dock_visibility         = (UBYTE)get_mui_attr(pm->cyc_vis, MUIA_Cycle_Active);
+    cfg->dock_windows            = (UBYTE)get_mui_attr(pm->cyc_wins, MUIA_Cycle_Active);
+    cfg->dock_slide              = (UBYTE)get_mui_attr(pm->cyc_slide, MUIA_Cycle_Active);
+    cfg->dock_run_icon           = (UBYTE)get_mui_attr(pm->cyc_run_icon, MUIA_Cycle_Active);
+    cfg->edge_raise              = (cfg->dock_visibility == MC_DOCK_VIS_EDGE_RAISE);
+    cfg->dock_mc_icon            = (BOOL)get_mui_attr(pm->chk_mcicon, MUIA_Selected);
+    cfg->screenbar_mode          = (UBYTE)get_mui_attr(pm->cyc_scrbar, MUIA_Cycle_Active);
+    cfg->screenbar_offset        = (UWORD)get_mui_attr(pm->sld_sboffset, MUIA_Slider_Level);
+    if (g_plug_count > 0) {
+        int i;
+        cfg->screenbar_hide[0] = '\0';
+        for (i = 0; i < g_plug_count; i++) {
+            if (get_mui_attr(pm->chk_plug[i], MUIA_Selected)) continue;
+            if (cfg->screenbar_hide[0]) rt_strcat_safe(cfg->screenbar_hide, ",", sizeof(cfg->screenbar_hide));
+            rt_strcat_safe(cfg->screenbar_hide, g_plug_names[i], sizeof(cfg->screenbar_hide));
+        }
+    }
+    cfg->mode                    = (get_mui_attr(pm->cyc_mode, MUIA_Cycle_Active) == 1) ? MC_MODE_OVERVIEW : MC_MODE_THUMBNAILS;
+    cfg->dock_bg_mode            = (UBYTE)get_mui_attr(pm->cyc_bg, MUIA_Cycle_Active);
+    cfg->dock_frame_style        = (UBYTE)get_mui_attr(pm->cyc_frame, MUIA_Cycle_Active);
+    cfg->dock_bg_opacity         = (UBYTE)get_mui_attr(pm->sld_opacity, MUIA_Slider_Level);
+    cfg->menu_opacity            = (UBYTE)get_mui_attr(pm->sld_menu_opacity, MUIA_Slider_Level);
+    cfg->dock_label_custom_color = (get_mui_attr(pm->cyc_lbl_mode, MUIA_Cycle_Active) == 1);
+    cfg->dock_label_shadow       = (BOOL)get_mui_attr(pm->chk_lbl_shadow, MUIA_Selected);
+    cfg->dock_dot_style          = (UBYTE)(get_mui_attr(pm->cyc_dot_style, MUIA_Cycle_Active) & 3);
+    cfg->dock_sep_style          = (UBYTE)get_mui_attr(pm->cyc_sep_style, MUIA_Cycle_Active);
+    {
+        const char *sp = (const char *)get_mui_attr(pm->str_sep_image, MUIA_String_Contents);
+        rt_strncpy(cfg->dock_sep_image, sp ? sp : "", sizeof(cfg->dock_sep_image));
+    }
+    cfg->dock_highlight          = (UBYTE)get_mui_attr(pm->cyc_highlight, MUIA_Cycle_Active);
+
+    if (read_popkey) {
+        pk = (const char *)get_mui_attr(pm->str_popkey, MUIA_String_Contents);
+        if (pk && pk[0] && rt_strcmp(pk, pm->backup_cfg.popkey) != 0) {
+            rt_strncpy(cfg->popkey, pk, sizeof(cfg->popkey));
+            if (popkey_changed) *popkey_changed = TRUE;
+        } else if (pk && pk[0]) {
+            rt_strncpy(cfg->popkey, pk, sizeof(cfg->popkey));
+        }
+    }
+
+    wp = (const char *)get_mui_attr(pm->str_wallpaper, MUIA_String_Contents);
+    rt_strncpy(cfg->dock_bg_image, wp ? wp : "", sizeof(cfg->dock_bg_image));
+
+    w = prefs_mui_get_window(pm);
+    read_poppen_rgb(pm->pop_color, w, &cfg->dock_bg_r, &cfg->dock_bg_g, &cfg->dock_bg_b);
+    read_poppen_rgb(pm->pop_lbl_color, w, &cfg->dock_label_r, &cfg->dock_label_g, &cfg->dock_label_b);
+    read_poppen_rgb(pm->pop_shadow_color, w, &cfg->dock_shadow_r, &cfg->dock_shadow_g, &cfg->dock_shadow_b);
+    cfg->preview_style = (get_mui_attr(pm->cyc_pv_style, MUIA_Cycle_Active) == 1)
+                         ? MC_PREVIEW_LIST : MC_PREVIEW_THUMBS;
+    cfg->preview_custom_color = (get_mui_attr(pm->cyc_pv_mode, MUIA_Cycle_Active) == 1);
+    if (!pm->target) {
+        read_poppen_rgb(pm->pop_dot_act, w, &cfg->dot_act_r, &cfg->dot_act_g, &cfg->dot_act_b);
+        read_poppen_rgb(pm->pop_dot_run, w, &cfg->dot_run_r, &cfg->dot_run_g, &cfg->dot_run_b);
+        read_poppen_rgb(pm->pop_pv_bg, w, &cfg->preview_bg_r, &cfg->preview_bg_g, &cfg->preview_bg_b);
+        read_poppen_rgb(pm->pop_pv_text, w, &cfg->preview_text_r, &cfg->preview_text_g, &cfg->preview_text_b);
+        read_poppen_rgb(pm->pop_pv_hi, w, &cfg->preview_hi_r, &cfg->preview_hi_g, &cfg->preview_hi_b);
+    }
+}
+
+/* Builds the window again; "Cancel" still goes back to the state at the first opening. */
+static BOOL rebuild(McPrefsMui *pm) {
+    BOOL ok;
+    pm->rebuilding = TRUE;
+    g_reg_page = get_mui_attr(g_reg_pages, MUIA_Group_ActivePage);
+    prefs_mui_close(pm);
+    ok = prefs_mui_open(pm);
+    pm->rebuilding = FALSE;
+    return ok;
+}
+
+void prefs_mui_show_dock(McPrefsMui *pm, int id) {
+    if (pm->is_open) {
+        if (pm->target == id) return;
+        read_widgets_to_cfg(pm, pm->live_cfg, NULL, TRUE);
+        pm->target = id;
+        forget_style_choice();
+        rebuild(pm);
+    } else {
+        pm->target = id;
+    }
+}
+
+void prefs_mui_set_mcicon(McPrefsMui *pm, BOOL on) {
+    struct TagItem st[2];
+    if (!pm->is_open || pm->live_cfg != pm->main_cfg || !pm->chk_mcicon) return;
+    st[0].ti_Tag = MUIA_Selected;   st[0].ti_Data = (ULONG)on;
+    st[1].ti_Tag = TAG_DONE;
+    SetAttrsA(pm->chk_mcicon, st);
+}
+
+void prefs_mui_rebuild(McPrefsMui *pm) {
+    if (!pm->is_open) return;
+    read_widgets_to_cfg(pm, pm->live_cfg, NULL, TRUE);
+    rebuild(pm);
+}
+
+static LONG style_requester(McStrId text, McStrId gads, const char *name) {
+    struct EasyStruct es;
+    ULONG args[1];
+
+    es.es_StructSize = sizeof(es);
+    es.es_Flags = 0;
+    es.es_Title = (UBYTE *)"Amigravity";
+    es.es_TextFormat = (UBYTE *)mc_str(text);
+    es.es_GadgetFormat = (UBYTE *)(gads == MC_MSG_BTN_OK ? "OK" : mc_str(gads));
+    args[0] = (ULONG)name;
+    return EasyRequestArgs(NULL, &es, NULL, args);
+}
+
+static BOOL file_there(const char *path) {
+    BPTR lock = Lock((CONST_STRPTR)path, ACCESS_READ);
+    if (lock) UnLock(lock);
+    return (BOOL)(lock != 0);
+}
+
+/* A Workbench icon, so the style can also be started by double click. */
+static void give_style_icon(const char *path) {
+    char info[80];
+    struct DiskObject *dobj;
+
+    if (!IconBase) return;
+    rt_strncpy(info, path, sizeof(info));
+    rt_strcat_safe(info, ".info", sizeof(info));
+    if (file_there(info)) return;
+    dobj = GetDiskObject((CONST_STRPTR)"PROGDIR:Presets/Default");
+    if (!dobj) return;
+    dobj->do_CurrentX = NO_ICON_POSITION;
+    dobj->do_CurrentY = NO_ICON_POSITION;
+    PutDiskObject((CONST_STRPTR)path, dobj);
+    FreeDiskObject(dobj);
+}
+
+/* "Save as...": the look on screen becomes a style of its own. */
+static BOOL save_style_as(McPrefsMui *pm) {
+    const char *typed = (const char *)get_mui_attr(pm->str_style, MUIA_String_Contents);
+    char name[32], path[64];
+    ULONG len, i;
+    int n, k;
+
+    rt_strncpy(name, typed ? typed : "", sizeof(name));
+
+    /* a plain file name without spaces around it */
+    for (i = 0; name[i] == ' '; i++) { }
+    if (i) rt_strncpy(name, name + i, sizeof(name));
+    for (len = rt_strlen(name); len && name[len - 1] == ' '; ) name[--len] = '\0';
+    for (i = 0; i < len; i++)
+        if (name[i] == '/' || name[i] == ':') name[i] = '-';
+    if (!len || name[0] == '.' || name[0] == '_' || rt_stricmp(name, "Default") == 0 ||
+        (len > 5 && rt_stricmp(name + len - 5, ".info") == 0)) {
+        style_requester(MC_MSG_PRESET_FAIL, MC_MSG_BTN_OK, name);
+        return FALSE;
+    }
+
+    rt_strncpy(path, "PROGDIR:Presets", sizeof(path));
+    if (!file_there(path)) {
+        BPTR dir = CreateDir((CONST_STRPTR)path);
+        if (dir) UnLock(dir);
+    }
+    rt_strcat_safe(path, "/", sizeof(path));
+    rt_strcat_safe(path, name, sizeof(path));
+    if (file_there(path) && style_requester(MC_MSG_PRESET_ASK, MC_MSG_PRESET_ASK_GADS, name) != 1)
+        return FALSE;
+
+    read_widgets_to_cfg(pm, pm->live_cfg, NULL, TRUE);
+    if (!config_save_style(pm->live_cfg, path)) {
+        style_requester(MC_MSG_PRESET_FAIL, MC_MSG_BTN_OK, name);
+        return FALSE;
+    }
+    give_style_icon(path);
+
+    n = scan_presets();
+    for (k = 0; k < n; k++) {
+        if (rt_stricmp(g_preset_names[k], name) == 0) {
+            g_preset_sel = (ULONG)(k + 1);
+            break;
+        }
+    }
+    g_own_look = *pm->live_cfg;
+    g_own_valid = TRUE;
+    return TRUE;
+}
+
+void prefs_mui_handle(McPrefsMui *pm, ULONG recvd_sigs, McPrefsResult *out_res) {
+    ULONG ret;
+    struct MUIP_Application_NewInput ni;
+    ULONG cur_sig = recvd_sigs;
+    BOOL need_preview = FALSE;
+    LONG preset = -1;
+    BOOL saved_style = FALSE;
+    ULONG reload = 0;
+    int new_target = -1;
+
+    if (out_res) memset(out_res, 0, sizeof(*out_res));
+    if (!pm->is_open || !pm->app) return;
+
+    pm->sig_mask = cur_sig;
+    ni.MethodID = MUIM_Application_NewInput;
+    ni.signal = (LONGBITS *)&pm->sig_mask;
+
+    while (pm->is_open) {
+        pm->sig_mask = cur_sig;
+        cur_sig = 0;
+        ret = CallHookPkt(&OCLASS(pm->app)->cl_Dispatcher, pm->app, &ni);
+        if (ret == 0) break;
+
+        if (ret == RET_PREFS_PICK_WALL) {
+            pick_wallpaper_file(pm);
+            need_preview = TRUE;
+        } else if (ret == RET_PREFS_CLEAR_WALL) {
+            struct TagItem st[2];
+            st[0].ti_Tag = MUIA_String_Contents; st[0].ti_Data = (ULONG)"";
+            st[1].ti_Tag = TAG_DONE;             st[1].ti_Data = 0;
+            SetAttrsA(pm->str_wallpaper, st);
+            if (get_mui_attr(pm->cyc_bg, MUIA_Cycle_Active) == MC_BG_WALLPAPER ||
+                get_mui_attr(pm->cyc_bg, MUIA_Cycle_Active) == MC_BG_SKIN) {
+                st[0].ti_Tag = MUIA_Cycle_Active; st[0].ti_Data = MC_BG_AUTO;
+                SetAttrsA(pm->cyc_bg, st);
+            }
+            need_preview = TRUE;
+        } else if (ret == RET_PREFS_TARGET) {
+            ULONG pick = get_mui_attr(pm->cyc_target, MUIA_Cycle_Active);
+            int id = 0;
+            ULONG n;
+            for (n = 0; n < pick; n++) id = docks_next_id(id);
+            new_target = id;
+            break;
+        } else if (ret == RET_PREFS_PRESET) {
+            ULONG sel = get_mui_attr(pm->cyc_preset, MUIA_Cycle_Active);
+            if (sel != g_preset_sel) {
+                preset = (LONG)sel;
+                break;
+            }
+        } else if (ret == RET_PREFS_STYLE_SAVE) {
+            if (save_style_as(pm)) {
+                saved_style = TRUE;
+                break;
+            }
+        } else if (ret == RET_PREFS_DEFAULTS || ret == RET_PREFS_LASTSAVED || ret == RET_PREFS_RESTORE) {
+            reload = ret;
+            break;
+        } else if (ret == RET_PREFS_PICK_SEP) {
+            pick_separator_file(pm);
+            need_preview = TRUE;
+        } else if (ret == RET_PREFS_PREVIEW) {
+            need_preview = TRUE;
+        } else if (ret == RET_PREFS_SAVE || ret == RET_PREFS_USE) {
+            BOOL pk_chg;
+            BOOL permanent = (ret == RET_PREFS_SAVE);
+            read_widgets_to_cfg(pm, pm->live_cfg, NULL, TRUE);
+            pk_chg = (BOOL)(rt_strcmp(pm->main_cfg->popkey, pm->backup_cfg.popkey) != 0);
+            config_save_prefs(pm->main_cfg, permanent);
+            docks_prefs_save(permanent);
+            prefs_mui_close(pm);
+            if (out_res) {
+                out_res->closed = TRUE;
+                out_res->applied = TRUE;
+                out_res->saved_permanent = permanent;
+                out_res->popkey_changed = pk_chg;
+            }
+            return;
+        } else if (ret == RET_PREFS_CANCEL || ret == RET_PREFS_QUIT ||
+                   ret == (ULONG)MUIV_Application_ReturnID_Quit) {
+            *pm->main_cfg = pm->backup_cfg;
+            docks_prefs_cancel();
+            prefs_mui_close(pm);
+            if (out_res) {
+                out_res->closed = TRUE;
+                out_res->applied = FALSE;
+                out_res->quit = (ret == RET_PREFS_QUIT);
+            }
+            return;
+        }
+    }
+
+    if (new_target >= 0 && pm->is_open) {
+        prefs_mui_show_dock(pm, new_target);
+        if (out_res) out_res->preview_changed = TRUE;
+        return;
+    }
+
+    if (saved_style && pm->is_open) {
+        rebuild(pm);   /* the new name joins the cycle */
+        return;
+    }
+
+    if ((preset >= 0 || reload) && pm->is_open) {
+        /* Change the settings and build the window again from the result. */
+        read_widgets_to_cfg(pm, pm->live_cfg, NULL, TRUE);
+        if (preset >= 0) {
+            apply_style(pm, (ULONG)preset);
+        } else if (reload == RET_PREFS_RESTORE) {
+            if (pm->target) docks_prefs_restore(pm->target);
+            else *pm->main_cfg = pm->backup_cfg;
+        } else if (pm->target) {
+            docks_look_defaults(pm->target, reload == RET_PREFS_LASTSAVED);
+        } else {
+            config_init_defaults(pm->live_cfg);
+            if (reload == RET_PREFS_LASTSAVED) config_apply_preset(pm->live_cfg, "ENVARC:Amigravity.prefs");
+        }
+        if (reload) forget_style_choice();
+        rebuild(pm);
+        if (out_res) out_res->preview_changed = TRUE;
+        return;
+    }
+
+    if (need_preview && pm->is_open) {
+        read_widgets_to_cfg(pm, pm->live_cfg, NULL, FALSE);
+        if (out_res) out_res->preview_changed = TRUE;
+    }
+}
+
+#define ITEM_ROWS 8   /* text fields of the item settings window */
+#define RET_ITEM_PICK 2000
+
+BOOL prefs_mui_edit_item(struct Screen *scr, const char *name, char *path, ULONG path_max,
+                         McItemExtra *x) {
+    static const char *drop_entries[4];
+    /* label, program, icon, middle, menu name, menu command, drop command */
+    static const McStrId labels[ITEM_ROWS] = {
+        MC_MSG_IT_LABEL, MC_MSG_IT_PROGRAM, MC_MSG_IT_ICON, MC_MSG_IT_MIDDLE,
+        MC_MSG_IT_MENU_NAME, MC_MSG_IT_MENU_CMD, MC_MSG_IT_DROP_CMD, MC_MSG_IT_OPEN
+    };
+    static const UBYTE has_pick[ITEM_ROWS] = { 0, 1, 1, 1, 0, 1, 1, 1 };
+    int rows;
+    struct { char *buf; ULONG len; } field[ITEM_ROWS];
+    APTR str[ITEM_ROWS], pick[ITEM_ROWS], cyc_drop;
+    APTR btn_ok, btn_cancel, grp_form, grp_btns, root, win, app;
+    char title[96];
+    BOOL accepted = FALSE;
+    int i, k;
+
+    if (!UtilityBase) UtilityBase = OpenLibrary((CONST_STRPTR)"utility.library", 37);
+    if (!MUIMasterBase) MUIMasterBase = OpenLibrary((CONST_STRPTR)MUIMASTER_NAME, MUIMASTER_VMIN);
+    if (!MUIMasterBase || !UtilityBase || !path || !x) return FALSE;
+
+    field[0].buf = x->label;      field[0].len = sizeof(x->label);
+    field[1].buf = path;          field[1].len = path_max;
+    field[2].buf = x->icon;       field[2].len = sizeof(x->icon);
+    field[3].buf = x->middle;     field[3].len = sizeof(x->middle);
+    field[4].buf = x->menu_label; field[4].len = sizeof(x->menu_label);
+    field[5].buf = x->menu_cmd;   field[5].len = sizeof(x->menu_cmd);
+    field[6].buf = x->drop_cmd;   field[6].len = sizeof(x->drop_cmd);
+    field[7].buf = x->open;       field[7].len = sizeof(x->open);
+    /* the last row is for plugin icons only */
+    rows = dplug_is_plugin(path) ? ITEM_ROWS : ITEM_ROWS - 1;
+
+    drop_entries[0] = mc_str(MC_MSG_IT_DROP_ADD);
+    drop_entries[1] = mc_str(MC_MSG_IT_DROP_OPEN);
+    drop_entries[2] = mc_str(MC_MSG_IT_DROP_RUN);
+    drop_entries[3] = NULL;
+    cyc_drop = make_cycle(drop_entries, (ULONG)(x->drop_mode % 3));
+    btn_ok = make_button(mc_str(MC_MSG_BTN_OK));
+    btn_cancel = make_button(mc_str(MC_MSG_BTN_CANCEL));
+
+    {
+        struct TagItem t[3 + 2 * (ITEM_ROWS + 1) + 4];
+        k = 0;
+        t[k].ti_Tag = MUIA_Group_Columns; t[k++].ti_Data = 2;
+        for (i = 0; i < rows; i++) {
+            APTR row;
+            str[i] = make_string(field[i].buf, (LONG)(field[i].len - 1));
+            pick[i] = has_pick[i] ? make_compact_button("...") : NULL;
+            if (pick[i]) {
+                struct TagItem rt[5];
+                rt[0].ti_Tag = MUIA_Group_Horiz;   rt[0].ti_Data = TRUE;
+                rt[1].ti_Tag = MUIA_Group_Spacing; rt[1].ti_Data = 2;
+                rt[2].ti_Tag = MUIA_Group_Child;   rt[2].ti_Data = (ULONG)str[i];
+                rt[3].ti_Tag = MUIA_Group_Child;   rt[3].ti_Data = (ULONG)pick[i];
+                rt[4].ti_Tag = TAG_DONE;           rt[4].ti_Data = 0;
+                row = MUI_NewObjectA(MUIC_Group, rt);
+            } else {
+                row = str[i];
+            }
+            /* the drop choice sits above the command it may use */
+            if (i == 6) {
+                t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_IT_DROP));
+                t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)cyc_drop;
+            }
+            t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)make_label2(mc_str(labels[i]));
+            t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)row;
+        }
+        t[k].ti_Tag = TAG_DONE; t[k].ti_Data = 0;
+        grp_form = MUI_NewObjectA(MUIC_Group, t);
+    }
+    {
+        struct TagItem t[4];
+        t[0].ti_Tag = MUIA_Group_Horiz; t[0].ti_Data = TRUE;
+        t[1].ti_Tag = MUIA_Group_Child; t[1].ti_Data = (ULONG)btn_ok;
+        t[2].ti_Tag = MUIA_Group_Child; t[2].ti_Data = (ULONG)btn_cancel;
+        t[3].ti_Tag = TAG_DONE;         t[3].ti_Data = 0;
+        grp_btns = MUI_NewObjectA(MUIC_Group, t);
+    }
+    {
+        struct TagItem t[3];
+        t[0].ti_Tag = MUIA_Group_Child; t[0].ti_Data = (ULONG)grp_form;
+        t[1].ti_Tag = MUIA_Group_Child; t[1].ti_Data = (ULONG)grp_btns;
+        t[2].ti_Tag = TAG_DONE;         t[2].ti_Data = 0;
+        root = MUI_NewObjectA(MUIC_Group, t);
+    }
+    rt_strncpy(title, mc_str(MC_MSG_IT_TITLE), sizeof(title));
+    rt_strcat_safe(title, name, sizeof(title));
+    {
+        struct TagItem wt[6];
+        k = 0;
+        wt[k].ti_Tag = MUIA_Window_Title;      wt[k++].ti_Data = (ULONG)title;
+        wt[k].ti_Tag = MUIA_Window_ID;         wt[k++].ti_Data = 0x4D434954UL;
+        wt[k].ti_Tag = MUIA_Window_Width;      wt[k++].ti_Data = 440;
+        if (scr) { wt[k].ti_Tag = MUIA_Window_Screen; wt[k++].ti_Data = (ULONG)scr; }
+        wt[k].ti_Tag = MUIA_Window_RootObject; wt[k++].ti_Data = (ULONG)root;
+        wt[k].ti_Tag = TAG_DONE;               wt[k].ti_Data = 0;
+        win = MUI_NewObjectA(MUIC_Window, wt);
+    }
+    {
+        struct TagItem at[4];
+        at[0].ti_Tag = MUIA_Application_Title;  at[0].ti_Data = (ULONG)"Amigravity Prefs";
+        at[1].ti_Tag = MUIA_Application_Base;   at[1].ti_Data = (ULONG)"MCITEM";
+        at[2].ti_Tag = MUIA_Application_Window; at[2].ti_Data = (ULONG)win;
+        at[3].ti_Tag = TAG_DONE;                at[3].ti_Data = 0;
+        app = MUI_NewObjectA(MUIC_Application, at);
+    }
+    if (!app || !win) {
+        if (app) MUI_DisposeObject(app);
+        return FALSE;
+    }
+
+    mui_notify_retid(win, MUIA_Window_CloseRequest, TRUE, app, RET_PREFS_CANCEL);
+    mui_notify_retid(btn_ok, MUIA_Pressed, FALSE, app, RET_PREFS_USE);
+    mui_notify_retid(btn_cancel, MUIA_Pressed, FALSE, app, RET_PREFS_CANCEL);
+    for (i = 0; i < rows; i++) {
+        if (pick[i]) mui_notify_retid(pick[i], MUIA_Pressed, FALSE, app, (ULONG)(RET_ITEM_PICK + i));
+    }
+
+    {
+        struct TagItem ot[2];
+        ot[0].ti_Tag = MUIA_Window_Open; ot[0].ti_Data = TRUE;
+        ot[1].ti_Tag = TAG_DONE;         ot[1].ti_Data = 0;
+        SetAttrsA(win, ot);
+    }
+
+    if (get_mui_attr(win, MUIA_Window_Open)) {
+        ULONG sigs = 0;
+        struct MUIP_Application_NewInput ni;
+        ni.MethodID = MUIM_Application_NewInput;
+        ni.signal = (LONGBITS *)&sigs;
+
+        for (;;) {
+            ULONG ret = CallHookPkt(&OCLASS(app)->cl_Dispatcher, app, &ni);
+            if (ret == RET_PREFS_USE) {
+                for (i = 0; i < rows; i++) {
+                    const char *val = (const char *)get_mui_attr(str[i], MUIA_String_Contents);
+                    if (val) rt_strncpy(field[i].buf, val, field[i].len);
+                }
+                x->drop_mode = (UBYTE)get_mui_attr(cyc_drop, MUIA_Cycle_Active);
+                accepted = TRUE;
+                break;
+            }
+            if (ret == RET_PREFS_CANCEL || ret == (ULONG)MUIV_Application_ReturnID_Quit) break;
+            if (ret >= RET_ITEM_PICK && ret < RET_ITEM_PICK + (ULONG)rows) {
+                char picked[160];
+                i = (int)(ret - RET_ITEM_PICK);
+                if (pick_asl_file((struct Window *)get_mui_attr(win, MUIA_Window_Window), scr,
+                                  mc_str(labels[i]),
+                                  (const char *)get_mui_attr(str[i], MUIA_String_Contents),
+                                  (BOOL)(i == 1 || i == 7), NULL,
+                                  picked, sizeof(picked))) {
+                    ULONG n = rt_strlen(picked);
+                    struct TagItem st[2];
+                    if (n > 5 && rt_stricmp(picked + n - 5, ".info") == 0) picked[n - 5] = '\0';
+                    st[0].ti_Tag = MUIA_String_Contents; st[0].ti_Data = (ULONG)picked;
+                    st[1].ti_Tag = TAG_DONE;             st[1].ti_Data = 0;
+                    SetAttrsA(str[i], st);
+                }
+                continue;
+            }
+            if (ret != 0) {
+                sigs = 0;
+                continue;
+            }
+            if (sigs) {
+                ULONG recvd = Wait(sigs | SIGBREAKF_CTRL_C);
+                if (recvd & SIGBREAKF_CTRL_C) break;
+                sigs = recvd;
+            } else {
+                Delay(1);
+            }
+        }
+        {
+            struct TagItem ot[2];
+            ot[0].ti_Tag = MUIA_Window_Open; ot[0].ti_Data = FALSE;
+            ot[1].ti_Tag = TAG_DONE;         ot[1].ti_Data = 0;
+            SetAttrsA(win, ot);
+        }
+    }
+
+    MUI_DisposeObject(app);
+    return accepted;
+}

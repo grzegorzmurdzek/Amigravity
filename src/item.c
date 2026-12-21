@@ -1,0 +1,197 @@
+/* Running what a Dock item is set to do. */
+#include "item.h"
+#include "amiga_rt.h"
+
+#include <dos/dos.h>
+#include <dos/dosextens.h>
+#include <dos/dostags.h>
+#include <workbench/workbench.h>
+#include <proto/exec.h>
+#include <proto/dos.h>
+#include <proto/wb.h>
+
+extern struct Library *WorkbenchBase;
+
+#define LINE_MAX 1024
+#define DROP_MAX 8    /* files taken from one drop */
+
+/* No "Insert volume" requesters while we probe and launch. */
+static APTR quiet_on(void) {
+    struct Process *me = (struct Process *)FindTask(NULL);
+    APTR old = me->pr_WindowPtr;
+    me->pr_WindowPtr = (APTR)-1L;
+    return old;
+}
+
+static void quiet_off(APTR old) {
+    ((struct Process *)FindTask(NULL))->pr_WindowPtr = old;
+}
+
+static void run_shell(const char *line) {
+    struct TagItem tags[6];
+    BPTR in = Open((CONST_STRPTR)"NIL:", MODE_OLDFILE);
+    /* a window appears only if the command has something to say */
+    BPTR out = Open((CONST_STRPTR)"CON:0/40//200/Amigravity/AUTO/CLOSE/WAIT", MODE_NEWFILE);
+
+    tags[0].ti_Tag = SYS_Asynch;    tags[0].ti_Data = TRUE;
+    tags[1].ti_Tag = SYS_Input;     tags[1].ti_Data = (ULONG)in;
+    tags[2].ti_Tag = SYS_Output;    tags[2].ti_Data = (ULONG)out;
+    tags[3].ti_Tag = SYS_UserShell; tags[3].ti_Data = TRUE;
+    tags[4].ti_Tag = NP_StackSize;  tags[4].ti_Data = 32768;
+    tags[5].ti_Tag = TAG_DONE;      tags[5].ti_Data = 0;
+    if (SystemTagList((CONST_STRPTR)line, tags) == -1) {
+        if (in) Close(in);
+        if (out) Close(out);
+    }
+}
+
+void item_launch(const char *path) {
+    APTR old;
+    BOOL ok = FALSE;
+
+    if (!path || !path[0]) return;
+    old = quiet_on();
+    if (WorkbenchBase && WorkbenchBase->lib_Version >= 44) {
+        ok = OpenWorkbenchObjectA((CONST_STRPTR)path, NULL);
+    }
+    if (!ok) run_shell(path);
+    quiet_off(old);
+}
+
+/* Appends s, quoted the AmigaDOS way, with a space in front. */
+static void add_quoted(char *line, const char *s) {
+    ULONG n = rt_strlen(line);
+
+    if (n && line[n - 1] != ' ' && n + 1 < LINE_MAX) line[n++] = ' ';
+    if (n + 2 >= LINE_MAX) return;
+    line[n++] = '"';
+    while (*s && n + 3 < LINE_MAX) {
+        if (*s == '"' || *s == '*') line[n++] = '*';
+        line[n++] = *s++;
+    }
+    line[n++] = '"';
+    line[n] = '\0';
+}
+
+void item_run(const char *cmd) {
+    APTR old;
+    BPTR lock;
+    BOOL workbench = FALSE, exists = FALSE;
+
+    if (!cmd || !cmd[0]) return;
+    old = quiet_on();
+    lock = Lock((CONST_STRPTR)cmd, ACCESS_READ);
+    if (lock) {
+        static struct FileInfoBlock fib __attribute__((aligned(4)));
+        char info[180];
+        BPTR il;
+
+        exists = TRUE;
+        if (Examine(lock, &fib) && fib.fib_DirEntryType > 0) workbench = TRUE;
+        UnLock(lock);
+        rt_strncpy(info, cmd, sizeof(info));
+        rt_strcat_safe(info, ".info", sizeof(info));
+        il = Lock((CONST_STRPTR)info, ACCESS_READ);
+        if (il) {
+            UnLock(il);
+            workbench = TRUE;
+        }
+    }
+    quiet_off(old);
+
+    if (workbench) {
+        item_launch(cmd);
+    } else if (exists) {
+        /* a script or a program without an icon; the name may hold spaces */
+        char line[LINE_MAX];
+        line[0] = '\0';
+        add_quoted(line, cmd);
+        old = quiet_on();
+        run_shell(line);
+        quiet_off(old);
+    } else {
+        old = quiet_on();
+        run_shell(cmd);
+        quiet_off(old);
+    }
+}
+
+/* The full name of a dropped object. */
+static BOOL arg_path(const struct WBArg *a, char *out, ULONG len) {
+    if (!a->wa_Lock || !NameFromLock(a->wa_Lock, (STRPTR)out, (LONG)len)) return FALSE;
+    if (a->wa_Name && a->wa_Name[0]) {
+        return (BOOL)(AddPart((STRPTR)out, (CONST_STRPTR)a->wa_Name, len) != 0);
+    }
+    return TRUE;
+}
+
+/* Workbench's "open this with that program". */
+static BOOL open_with(const char *program, const struct WBArg *args, LONG count) {
+    struct TagItem tags[2 * DROP_MAX + 1];
+    LONG i, n = 0;
+
+    if (!WorkbenchBase || WorkbenchBase->lib_Version < 44) return FALSE;
+    for (i = 0; i < count && i < DROP_MAX; i++) {
+        if (!args[i].wa_Lock) continue;
+        tags[n].ti_Tag = WBOPENA_ArgLock; tags[n++].ti_Data = (ULONG)args[i].wa_Lock;
+        tags[n].ti_Tag = WBOPENA_ArgName;
+        tags[n++].ti_Data = (ULONG)(args[i].wa_Name ? args[i].wa_Name : (STRPTR)"");
+    }
+    tags[n].ti_Tag = TAG_DONE;
+    tags[n].ti_Data = 0;
+    return (BOOL)(n && OpenWorkbenchObjectA((CONST_STRPTR)program, tags));
+}
+
+void item_drop(const char *program, const McItemExtra *x, const struct WBArg *args, LONG count) {
+    static char line[LINE_MAX];
+    static char files[LINE_MAX];
+    char path[200];
+    const char *cmd;
+    const char *mark = NULL;
+    APTR old;
+    LONG i;
+
+    old = quiet_on();
+    if (x->drop_mode == MC_DROP_OPEN && open_with(program, args, count)) {
+        quiet_off(old);
+        return;
+    }
+
+    files[0] = '\0';
+    for (i = 0; i < count && i < DROP_MAX; i++) {
+        if (arg_path(&args[i], path, sizeof(path))) add_quoted(files, path);
+    }
+    if (!files[0]) {
+        quiet_off(old);
+        return;
+    }
+
+    line[0] = '\0';
+    if (x->drop_mode == MC_DROP_CMD && x->drop_cmd[0]) {
+        cmd = x->drop_cmd;
+        for (i = 0; cmd[i]; i++) {
+            if (cmd[i] == '{' && cmd[i + 1] == '}') {
+                mark = cmd + i;
+                break;
+            }
+        }
+        if (mark) {
+            ULONG head = (ULONG)(mark - cmd);
+            if (head >= LINE_MAX) head = LINE_MAX - 1;
+            memcpy(line, cmd, head);
+            line[head] = '\0';
+            rt_strcat_safe(line, files, LINE_MAX);
+            rt_strcat_safe(line, mark + 2, LINE_MAX);
+        } else {
+            rt_strncpy(line, cmd, LINE_MAX);
+            rt_strcat_safe(line, " ", LINE_MAX);
+            rt_strcat_safe(line, files, LINE_MAX);
+        }
+    } else {
+        add_quoted(line, program);
+        rt_strcat_safe(line, " ", LINE_MAX);
+        rt_strcat_safe(line, files, LINE_MAX);
+    }
+    run_shell(line);
+    quiet_off(old);
+}

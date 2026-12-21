@@ -1,0 +1,65 @@
+Short:        Modern Dock, Ops overview, presets & plugins for AmigaOS
+Uploader:     grzegorzmurdzek (https://github.com/grzegorzmurdzek/Amigravity)
+Author:       Grzegorz Murdzek
+Type:         util/wb
+Version:      1.2
+Architecture: m68k-amigaos >= 3.0
+Requires:     AmigaOS 3.x (68020+), MUI 3.8+ (for Preferences); RTG recommended
+
+Amigravity 1.2 - Modern Dock & Window Overview for AmigaOS 3.x
+==============================================================
+
+Amigravity brings a clean, responsive, customizable Dock, an interactive
+window overview (Ops) with live thumbnails and screen minimap, native MUI
+preferences, visual presets, nested SubDocks, folder listing popups, and
+an extensible plugin API (*.mcbar and *.mcdock) to AmigaOS 3.x.
+
+It runs as a standard AmigaOS Commodity (controlled via Exchange).
+
+Key Features
+------------
+* Clean Dock bar (icon dock or taskbar style) on Bottom, Left or Right edge
+* Smooth animated RTG resizing, auto-hide edge reveal and optional fold arrow
+* Built-in launch indicator (Busy clock + pulsing border)
+* Direct drag-and-drop reordering of icons and separators
+* Nested SubDocks for grouping Workbench icons
+* Folder listing popups (FOLDERLIST:) with mini AmigaOS icons
+* Up to 4 additional independent floating Docks with their own look
+* Custom separators (3D bevel, thin line, dots, AmiDock, ToolManager, PNG)
+* Visual presets & 3D glass shelf skins (Default, Glass, Glass Table,
+  Graphite, Midnight, Silver, Slate Blue, Compact Bar)
+* Ops window overview (Left Amiga + Tab):
+    - Mode 1: live thumbnails with instant search filter
+    - Mode 2: interactive screen map / minimap
+    - One-key tiling: F5 (Left 1/2), F6 (Right 1/2), F7 (Max), F8 (Center)
+* Native MUI 3.8+ Preferences window (4 tabs: Dock, Look, Extras, Ops & Bar)
+* Extensible plugin system (Plugins/):
+    - Screenbar plugins (*.mcbar): clock.mcbar, memory.mcbar
+    - Live Dock icon plugins (*.mcdock): Ops, analog clock, digital clock,
+      calendar
+* Multi-language support via locale.library (10 languages):
+    - Built-in default: English
+    - Included catalogs: polski (ISO-8859-2 + AmigaPL), deutsch, italiano,
+      espanol, portugues, francais, svenska, nederlands, czech
+
+Installation
+------------
+Run the included AmigaOS Installer script (Install-Amigravity).
+It lets you choose:
+  - Target drawer (default: SYS:Tools/Amigravity)
+  - Localization catalogs (Catalogs/)
+  - Ready-made presets and example screenshots (Presets/)
+  - Clean default Workbench configuration (AmigaOS 2.x/3.x system apps)
+  - Which optional plugins (*.mcbar / *.mcdock) to install right away
+  - Optional SYS:WBStartup project launcher (with DONOTWAIT)
+
+Documentation
+-------------
+Open Amigravity.guide with MultiView for the full manual.
+
+Support & Source
+----------------
+Project page & updates: https://github.com/grzegorzmurdzek/Amigravity
+
+Note: Formerly known as MissionControl. Existing ENV:/ENVARC: MissionControl.*
+files are read automatically until Amigravity.* configs are saved.

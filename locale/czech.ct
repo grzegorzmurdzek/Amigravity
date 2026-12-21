@@ -1,0 +1,829 @@
+## version $VER: Amigravity.catalog 1.2 (20.12.2026)
+## codeset 5
+## language czech
+;
+MC_MSG_PREFS_TITLE
+Amigravity - Nastavení
+;
+MC_MSG_TAB_GENERAL
+Dock
+;
+MC_MSG_TAB_LOOK
+Vzhled
+;
+MC_MSG_TAB_MC
+Ops a li¹ta
+;
+MC_MSG_GRP_LAYOUT
+Poloha a chování
+;
+MC_MSG_GRP_BEHAVIOR
+Okna a programy
+;
+MC_MSG_GRP_BG
+Pozadí a rámeèek
+;
+MC_MSG_GRP_LABELS
+Popisky ikon
+;
+MC_MSG_GRP_MC
+Pøehled oken (Ops)
+;
+MC_MSG_STYLE_MACOS
+Ikony (macOS)
+;
+MC_MSG_STYLE_TASKBAR
+Hlavní panel (Windows)
+;
+MC_MSG_POS_BOTTOM
+Dolní okraj
+;
+MC_MSG_POS_RIGHT
+Pravý okraj
+;
+MC_MSG_POS_LEFT
+Levý okraj
+;
+MC_MSG_ALIGN_CENTER
+Na støed
+;
+MC_MSG_ALIGN_START
+Zaèátek (Vlevo/Nahoøe)
+;
+MC_MSG_ALIGN_END
+Konec (Vpravo/Dole)
+;
+MC_MSG_ICON_SMALL
+Malé (24 px)
+;
+MC_MSG_ICON_MED
+Støední (36 px)
+;
+MC_MSG_ICON_LARGE
+Velké (48 px)
+;
+MC_MSG_MODE_THUMB
+Náhledy
+;
+MC_MSG_MODE_OVER
+Mapa obrazovky
+;
+MC_MSG_BG_AUTO
+Auto (RTG sklo / WB ¹edá)
+;
+MC_MSG_BG_TRANS
+Prùhledné (RTG)
+;
+MC_MSG_BG_GRAY
+©edé (Workbench)
+;
+MC_MSG_BG_DARK
+Tmavé
+;
+MC_MSG_BG_CUSTOM
+Vlastní barva
+;
+MC_MSG_BG_WALLPAPER
+Tapeta (obrázek)
+;
+MC_MSG_FRAME_MACOS
+macOS zaoblený (rám)
+;
+MC_MSG_FRAME_AMIGA3D
+AmigaOS 3D (klasický)
+;
+MC_MSG_FRAME_ROUND3D
+Amiga 3D zaoblený
+;
+MC_MSG_FRAME_MUI
+MagicWB / MUI dvojitý
+;
+MC_MSG_FRAME_NONE
+Bez rámu (zaoblený)
+;
+MC_MSG_LBL_AUTO
+Automatický (kontrast)
+;
+MC_MSG_LBL_CUSTOM
+Vlastní barva
+;
+MC_MSG_LBL_DOCK_ON
+Dock zapnutý:
+;
+MC_MSG_LBL_STYLE
+Styl li¹ty:
+;
+MC_MSG_LBL_POS
+Poloha:
+;
+MC_MSG_LBL_ALIGN
+Zarovnání:
+;
+MC_MSG_LBL_ICON_SZ
+Velikost ikon:
+;
+MC_MSG_LBL_PADDING
+Odsazení rámu (px):
+;
+MC_MSG_LBL_TRANS_ICONS
+Prùhledné pozadí ikon:
+;
+MC_MSG_LBL_SHOW_LABELS
+Zobrazit popisky:
+;
+MC_MSG_LBL_TOOLTIP
+Bublinová nápovìda:
+;
+MC_MSG_LBL_HOVER_PREV
+Náhled oken v bublinì:
+;
+MC_MSG_HOVER_OFF
+Vypnuto
+;
+MC_MSG_HOVER_TASKBAR
+Jen na panelu úloh
+;
+MC_MSG_HOVER_BOTH
+V Docku i panelu
+;
+MC_MSG_LBL_GROUP_WINS
+Seskupovat okna:
+;
+MC_MSG_LBL_EDGE_RAISE
+Viditelnost Docku:
+;
+MC_MSG_VIS_NORMAL
+Normální (pod okny)
+;
+MC_MSG_VIS_EDGE
+Navrch u okraje
+;
+MC_MSG_VIS_TOP
+V¾dy navrchu
+;
+MC_MSG_VIS_AUTOHIDE
+Automaticky skrývat
+;
+MC_MSG_LBL_BG_TYPE
+Typ pozadí:
+;
+MC_MSG_LBL_FRAME
+Rohy a rám:
+;
+MC_MSG_LBL_OPACITY
+Krytí / odstín (%):
+;
+MC_MSG_LBL_GLASS_COLOR
+Barva skla / pozadí:
+;
+MC_MSG_LBL_WALLPAPER
+Tapeta (obrázek):
+;
+MC_MSG_LBL_COLOR_MODE
+Re¾im barvy:
+;
+MC_MSG_LBL_CUSTOM_COLOR
+Vlastní barva:
+;
+MC_MSG_LBL_SHADOW
+Stín popiskù:
+;
+MC_MSG_LBL_SHADOW_COLOR
+Barva stínu:
+;
+MC_MSG_LBL_MC_ICON
+Ikona Ops v Docku:
+;
+MC_MSG_LBL_HOTKEY
+Klávesová zkratka:
+;
+MC_MSG_LBL_DEF_VIEW
+Výchozí pohled:
+;
+MC_MSG_LBL_SCRBAR
+Horní li¹ta (WB):
+;
+MC_MSG_LBL_SCRBAR_OFF
+Odsazení zprava (px):
+;
+MC_MSG_SCRBAR_OFF
+Vypnuta
+;
+MC_MSG_SCRBAR_ONE
+1 ikona (Ops)
+;
+MC_MSG_SCRBAR_TWO
+2 ikony (náhledy a mapa)
+;
+MC_MSG_PREFS_HINT
+Zmìny jsou viditelné ihned.\n"Zru¹it" obnoví pøedchozí nastavení.
+;
+MC_MSG_BTN_PICK
+Vybrat...
+;
+MC_MSG_BTN_CLEAR
+Vymazat
+;
+MC_MSG_BTN_SAVE
+_Ulo¾it
+;
+MC_MSG_BTN_USE
+_Pou¾ít
+;
+MC_MSG_BTN_CANCEL
+_Zru¹it
+;
+MC_MSG_BTN_OK
+OK
+;
+MC_MSG_BTN_RESET_DEFAULT
+Výchozí
+;
+MC_MSG_REQ_WALLPAPER
+Vyberte tapetu pro Dock
+;
+MC_MSG_REQ_MUI_MISSING
+Chybí muimaster.library v11+.\nNastavení vy¾aduje MUI 3.8+.
+;
+MC_MSG_POP_COLOR_BG
+Barva skla / pozadí Docku
+;
+MC_MSG_POP_COLOR_LBL
+Barva popiskù ikon
+;
+MC_MSG_POP_COLOR_SHD
+Barva stínu popiskù
+;
+MC_MSG_PM_OPEN_MC
+Otevøít Ops
+;
+MC_MSG_PM_MOVE_ICON
+Pøesunout ikonu...
+;
+MC_MSG_PM_MOVE_ICON_K
+Pøesunout ikonu...
+;
+MC_MSG_PM_OPEN_CLOSE
+Otevøít / Zavøít
+;
+MC_MSG_PM_RENAME_GROUP
+Pøejmenovat...
+;
+MC_MSG_PM_PICK_GROUP_ICON
+Vybrat ikonu...
+;
+MC_MSG_PM_SUBDOCK_BG
+Pozadí skupiny...
+;
+MC_MSG_PM_DEL_SUBDOCK
+Odstranit SubDock
+;
+MC_MSG_PM_TO_FRONT
+Dopøedu
+;
+MC_MSG_PM_LAUNCH
+Spustit
+;
+MC_MSG_PM_MINIMIZE
+Dozadu
+;
+MC_MSG_PM_INFO
+Informace o ikonì...
+;
+MC_MSG_PM_REMOVE_DOCK
+Odebrat z Docku
+;
+MC_MSG_PM_KEEP_DOCK
+Ponechat v Docku
+;
+MC_MSG_PM_CX_SHOW
+Zobrazit rozhraní
+;
+MC_MSG_PM_CX_HIDE
+Skrýt rozhraní
+;
+MC_MSG_PM_CX_ACTIVE
+Commodity: Aktivní
+;
+MC_MSG_PM_CX_KILL
+Odebrat Commodity
+;
+MC_MSG_PM_PREFS
+Nastavení... (MUI)
+;
+MC_MSG_PM_ADD_SUBDOCK
+Pøidat SubDock
+;
+MC_MSG_PM_STYLE_TASKBAR
+Styl: Hlavní panel
+;
+MC_MSG_PM_STYLE_MACOS
+Styl: Ikony (macOS)
+;
+MC_MSG_PM_POS_RIGHT
+Poloha: Pravý okraj
+;
+MC_MSG_PM_POS_LEFT
+Poloha: Levý okraj
+;
+MC_MSG_PM_POS_BOTTOM
+Poloha: Dolní okraj
+;
+MC_MSG_PM_GROUP_WINS
+Seskupovat okna
+;
+MC_MSG_PM_EDGE_RAISE
+Re¾im: Navrch u okraje
+;
+MC_MSG_PM_VIS_NORMAL
+Re¾im: Normální
+;
+MC_MSG_PM_VIS_TOP
+Re¾im: V¾dy navrchu
+;
+MC_MSG_PM_VIS_AUTOHIDE
+Re¾im: Auto skrývání
+;
+MC_MSG_PM_SHOW_LABELS
+Zobrazit popisky
+;
+MC_MSG_PM_TOOLTIP
+Bublinová nápovìda
+;
+MC_MSG_PM_HIDE_DOCK
+Skrýt Dock
+;
+MC_MSG_PM_REFRESH_BG
+Obnovit pozadí Docku
+;
+MC_MSG_PM_QUIT
+Ukonèit Amigravity
+;
+MC_MSG_PM_SB_EXPOSE
+Pohled: Náhledy
+;
+MC_MSG_PM_SB_OVERVIEW
+Pohled: Mapa obrazovky
+;
+MC_MSG_PM_SHOW_DOCK
+Zobrazit Dock
+;
+MC_MSG_DOCK_DROP_HINT
+Pøetáhnìte ikony (PTM = menu)
+;
+MC_MSG_DOCK_DROP_SHORT
+Pøetáhnout
+;
+MC_MSG_SUBDOCK_DROP_HINT
+Pøetáhnìte ikony z WB
+;
+MC_MSG_DLG_RENAME_TITLE
+Pøejmenovat skupinu
+;
+MC_MSG_DLG_RENAME_LBL
+Název skupiny:
+;
+MC_MSG_REQ_GROUP_ICON
+Ikona skupiny (.info)
+;
+MC_MSG_REQ_PIN_PROGRAM
+Vybrat program pro Dock
+;
+MC_MSG_DLG_SUBBG_TITLE
+Pozadí SubDocku
+;
+MC_MSG_SUBBG_INHERIT
+Dìdit z Docku (výchozí)
+;
+MC_MSG_OV_COVERED_HINT
+(Zakryto - kliknìte pro odkrytí)
+;
+MC_MSG_OV_NO_FILTER_WINS
+®ádná odpovídající okna.
+;
+MC_MSG_OV_NO_WINS
+®ádná otevøená okna.
+;
+MC_MSG_OV_MINIMAP_PREFIX
+Minimapa: 
+;
+MC_MSG_OV_MINIMAP_TITLE
+Minimapa obrazovky
+;
+MC_MSG_OV_BTN_REFRESH
+Obnovit
+;
+MC_MSG_OV_SCR_CURRENT
+Obrazovka: Aktuální
+;
+MC_MSG_OV_SCR_ALL
+Obrazovka: V¹echny
+;
+MC_MSG_OV_DOCK_OFF
+Dock: Vyp
+;
+MC_MSG_OV_DOCK_BOTTOM
+Dock: Dole
+;
+MC_MSG_OV_DOCK_LEFT
+Dock: Vlevo
+;
+MC_MSG_OV_DOCK_RIGHT
+Dock: Vpravo
+;
+MC_MSG_OV_MODE_THUMB
+Re¾im 1: Náhledy (Tab)
+;
+MC_MSG_OV_MODE_OVER
+Re¾im 2: Mapa (Tab)
+;
+MC_MSG_OV_WINS_PREFIX
+Okna (
+;
+MC_MSG_OV_SEARCH_HINT
+Hledat (název okna)...
+;
+MC_MSG_OV_ACT_SWITCH
+Pøepnout
+;
+MC_MSG_OV_ACT_LEFT
+Vlevo 1/2
+;
+MC_MSG_OV_ACT_RIGHT
+Vpravo 1/2
+;
+MC_MSG_OV_ACT_MAX
+Max
+;
+MC_MSG_OV_ACT_CENTER
+Støed
+;
+MC_MSG_OV_ACT_CLOSE
+Zavøít
+;
+MC_MSG_CX_DESCR
+Dock a pøehled oken
+;
+MC_MSG_GRP_PREVIEW
+Barvy náhledù a bublin
+;
+MC_MSG_PV_SYSTEM
+Systémové (¹edá)
+;
+MC_MSG_LBL_PV_COLORS
+Pozadí / text / výbìr:
+;
+MC_MSG_POP_PV_BG
+Pozadí náhledu
+;
+MC_MSG_POP_PV_TEXT
+Text náhledu
+;
+MC_MSG_POP_PV_HI
+Barva výbìru
+;
+MC_MSG_PM_ICONIFY
+Ikonifikovat
+;
+MC_MSG_PM_END
+Ukonèit program
+;
+MC_MSG_PM_CLOSE_WINS
+Zavøít okna
+;
+MC_MSG_PM_RESTORE
+Obnovit
+;
+MC_MSG_LBL_PV_STYLE
+Náhled ukazuje:
+;
+MC_MSG_PV_STYLE_THUMBS
+Náhledy oken
+;
+MC_MSG_PV_STYLE_LIST
+Pouze názvy
+;
+MC_MSG_LBL_SLIDE
+Rychlost výsuvu:
+;
+MC_MSG_SLIDE_SLOW
+Pomalu
+;
+MC_MSG_SLIDE_NORMAL
+Normálnì
+;
+MC_MSG_SLIDE_FAST
+Rychle
+;
+MC_MSG_SLIDE_NONE
+Bez animace
+;
+MC_MSG_GRP_DOTS
+Teèky, oddìlovaè a výbìr
+;
+MC_MSG_LBL_DOT_STYLE
+Styl teèek:
+;
+MC_MSG_DOT_ROUND
+Kulaté
+;
+MC_MSG_DOT_SQUARE
+Ètvercové
+;
+MC_MSG_DOT_BAR
+Èárky
+;
+MC_MSG_DOT_NONE
+Bez teèek
+;
+MC_MSG_LBL_DOT_COLORS
+Barvy teèek:
+;
+MC_MSG_POP_DOT_ACT
+Teèka - aktivní program
+;
+MC_MSG_POP_DOT_RUN
+Teèka - bì¾ící program
+;
+MC_MSG_LBL_SEP_STYLE
+Oddìlovaè:
+;
+MC_MSG_SEP_BEVEL
+3D drá¾ka
+;
+MC_MSG_SEP_LINE
+Tenká èára
+;
+MC_MSG_SEP_DOTS
+Teèkovaný
+;
+MC_MSG_SEP_NONE
+Pouze mezera
+;
+MC_MSG_PM_FOLDER_LIST
+Zobrazit jako seznam
+;
+MC_MSG_FL_OPEN_WB
+Otevøít ve Workbench
+;
+MC_MSG_FL_MORE
+Více... (otevøít slo¾ku)
+;
+MC_MSG_FL_EMPTY
+(prázdné)
+;
+MC_MSG_LBL_MENU_OPACITY
+Krytí menu (%):
+;
+MC_MSG_LBL_RUN_ICON
+Druhý obraz ikony:
+;
+MC_MSG_RUN_ICON_NONE
+Nezobrazovat
+;
+MC_MSG_RUN_ICON_RUNNING
+Bì¾ící programy
+;
+MC_MSG_RUN_ICON_ACTIVE
+Jen aktivní program
+;
+MC_MSG_LBL_PRESET
+Pøedvolba:
+;
+MC_MSG_PRESET_SAVE
+Ulo¾it _jako
+;
+MC_MSG_LBL_HILITE
+Aktivní program:
+;
+MC_MSG_HILITE_ROUND
+Zaoblený obdélník
+;
+MC_MSG_HILITE_SQUARE
+Obdélník
+;
+MC_MSG_HILITE_NONE
+Bez zvýraznìní
+;
+MC_MSG_SEP_AMIDOCK
+Dvojitá drá¾ka (AmiDock)
+;
+MC_MSG_SEP_TOOLMAN
+3D li¹ta (ToolManager)
+;
+MC_MSG_SEP_IMAGE
+Vlastní obrázek
+;
+MC_MSG_LBL_SEP_IMAGE
+Obrázek oddìlovaèe:
+;
+MC_MSG_REQ_SEPIMG
+Vybrat obrázek oddìlovaèe
+;
+MC_MSG_LBL_TILE_PAD
+Okraj ikony (px):
+;
+MC_MSG_MENU_PROJECT
+Projekt
+;
+MC_MSG_MENU_HIDE
+Skrýt okno
+;
+MC_MSG_MENU_QUIT
+Ukonèit Amigravity
+;
+MC_MSG_MENU_EDIT
+Úpravy
+;
+MC_MSG_MENU_DEFAULTS
+Výchozí nastavení
+;
+MC_MSG_MENU_LASTSAVED
+Naposledy ulo¾ené
+;
+MC_MSG_MENU_RESTORE
+Obnovit
+;
+MC_MSG_LBL_BAR_CLOCK
+Hodiny na li¹tì:
+;
+MC_MSG_LBL_BAR_MEMORY
+Volná RAM na li¹tì:
+;
+MC_MSG_PM_BAR_CLOCK
+Hodiny na li¹tì
+;
+MC_MSG_PM_BAR_MEMORY
+Volná RAM na li¹tì
+;
+MC_MSG_PM_HIDE_BAR
+Skrýt ikony z li¹ty
+;
+MC_MSG_PM_BAR_ICONS
+Zobrazit ikony na li¹tì
+;
+MC_MSG_PM_APP_GROUP
+V¾dy seskupovat okna
+;
+MC_MSG_PM_APP_SPLIT
+Nikdy neseskupovat okna
+;
+MC_MSG_LBL_OPS_REFRESH
+®ivì obnovovat Ops:
+;
+MC_MSG_LBL_DOCK_WINS
+Otevøená okna v Docku:
+;
+MC_MSG_WINS_ALL
+V¹echny programy
+;
+MC_MSG_WINS_PINNED
+Jen pøipnuté
+;
+MC_MSG_WINS_NONE
+Nezobrazovat
+;
+MC_MSG_PM_ACTION
+Akce
+;
+MC_MSG_PM_EDIT_ITEM
+Nastavení polo¾ky...
+;
+MC_MSG_PM_ADD_PROGRAM
+Pøidat program...
+;
+MC_MSG_PM_NEW_DOCK
+Nový Dock
+;
+MC_MSG_PM_EDIT_DOCK
+Nastavení tohoto Docku...
+;
+MC_MSG_PM_MOVE_DOCK
+Pøesunout Dock
+;
+MC_MSG_PM_REMOVE_THIS_DOCK
+Odstranit tento Dock
+;
+MC_MSG_REQ_REMOVE_DOCK
+Odstranit "%s" se v¹emi polo¾kami?\nLze obnovit z menu Docku.
+;
+MC_MSG_REQ_REMOVE_GADS
+Odstranit|Zru¹it
+;
+MC_MSG_IT_TITLE
+Polo¾ka Docku: 
+;
+MC_MSG_IT_LABEL
+Název:
+;
+MC_MSG_IT_PROGRAM
+Program (levé tlaè.):
+;
+MC_MSG_IT_ICON
+Vlastní ikona:
+;
+MC_MSG_IT_MIDDLE
+Prostøední tlaè.:
+;
+MC_MSG_IT_MENU_NAME
+Menu - název:
+;
+MC_MSG_IT_MENU_CMD
+Menu - pøíkaz:
+;
+MC_MSG_IT_DROP_CMD
+Pøíkaz ({} = soubory):
+;
+MC_MSG_IT_DROP
+Pøeta¾ený soubor:
+;
+MC_MSG_IT_DROP_ADD
+Pøidat do Docku
+;
+MC_MSG_IT_DROP_OPEN
+Otevøít tímto prog.
+;
+MC_MSG_IT_DROP_RUN
+Spustit pøíkaz
+;
+MC_MSG_DK_DIR
+Orientace:
+;
+MC_MSG_DK_HORIZ
+Vodorovnì
+;
+MC_MSG_DK_VERT
+Svisle
+;
+MC_MSG_LBL_PREFS_DOCK
+Nastavení Docku:
+;
+MC_MSG_DK_MAIN
+Hlavní
+;
+MC_MSG_PRESET_OWN
+Vlastní
+;
+MC_MSG_PRESET_NAME
+Název pøedvolby:
+;
+MC_MSG_PRESET_ASK
+Pøedvolba "%s" ji¾ existuje. Nahradit?
+;
+MC_MSG_PRESET_ASK_GADS
+Nahradit|Zru¹it
+;
+MC_MSG_PRESET_FAIL
+Pøedvolbu nelze ulo¾it.
+;
+MC_MSG_TAB_MARKS
+Doplòky
+;
+MC_MSG_GRP_ICONS
+Ikony a vel.
+;
+MC_MSG_GRP_BAR
+Horní li¹ta
+;
+MC_MSG_GRP_LABELS_SHORT
+Popisky
+;
+MC_MSG_LBL_SPACING
+Mezera mezi ikonami (px):
+;
+MC_MSG_LBL_FOLD
+©ipka sbalení:
+;
+MC_MSG_PM_RESTORE_DOCK
+Obnovit smazaný Dock
+;
+MC_MSG_LBL_CLOCK
+Hodinky pøi startu:
+;
+MC_MSG_BG_SKIN
+Vzhled (police)
+;
+MC_MSG_LBL_SKIN_LIFT
+Ikony nad policí (px):
+;
+MC_MSG_PM_ADD_PLUGIN
+Pøidat plugin...
+;
+MC_MSG_IT_OPEN
+Po kliknutí:
+;
+MC_MSG_PM_SEP_ADD
+Pøidat oddìlovaè
+;
+MC_MSG_PM_SEP_AFTER
+Oddìlovaè za ikonou
+;
+MC_MSG_PM_SEP_MOVE
+Pøesunout oddìlovaè...
+;
+MC_MSG_PM_SEP_REMOVE
+Odstranit oddìlovaè
+;
+MC_MSG_PM_OPS_ICON
+Ikona Ops v Docku
+;
