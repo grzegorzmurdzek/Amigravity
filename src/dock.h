@@ -216,6 +216,10 @@ typedef struct McDock {
     BOOL move_dirty;
     UWORD *move_ptr_chip;
 
+    /* Visual drop-position indicator when dragging an icon from Workbench */
+    int drop_mark_idx;          /* -1 = hidden, 0..pinned_count = insert slot */
+    WORD drop_mark_pos;         /* pixel coordinate of marker line */
+
     /* Launch animation (AmigaOS busy clock + pulsing frame) */
     BOOL ops_open;              /* the Ops overview is showing */
 

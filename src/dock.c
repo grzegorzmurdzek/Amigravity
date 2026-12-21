@@ -3585,6 +3585,28 @@ static void render_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H)
         }
     }
     if (has_knob(dk)) draw_knob(dk, rp, W, H, txt_pen);
+    if (dk->drop_mark_idx >= 0) {
+        BOOL row = (BOOL)(dk->cfg->dock_pos == MC_DOCK_BOTTOM);
+        WORD pos = dk->drop_mark_pos;
+        if (row) {
+            if (pos < 3) pos = 3;
+            if (pos > W - 4) pos = (WORD)(W - 4);
+            d_fill_rect(rp, (WORD)(pos - 2), 5, (WORD)(pos + 2), (WORD)(H - 6), dk->pen_shadow);
+            d_fill_rect(rp, (WORD)(pos - 1), 6, (WORD)(pos + 1), (WORD)(H - 7), dk->pen_active);
+            d_fill_rect(rp, pos, 6, pos, (WORD)(H - 7), dk->pen_shine);
+            /* small end caps */
+            d_fill_rect(rp, (WORD)(pos - 4), 4, (WORD)(pos + 4), 5, dk->pen_shine);
+            d_fill_rect(rp, (WORD)(pos - 4), (WORD)(H - 6), (WORD)(pos + 4), (WORD)(H - 5), dk->pen_shine);
+        } else {
+            if (pos < 3) pos = 3;
+            if (pos > H - 4) pos = (WORD)(H - 4);
+            d_fill_rect(rp, 5, (WORD)(pos - 2), (WORD)(W - 6), (WORD)(pos + 2), dk->pen_shadow);
+            d_fill_rect(rp, 6, (WORD)(pos - 1), (WORD)(W - 7), (WORD)(pos + 1), dk->pen_active);
+            d_fill_rect(rp, 6, pos, (WORD)(W - 7), pos, dk->pen_shine);
+            d_fill_rect(rp, 4, (WORD)(pos - 4), 5, (WORD)(pos + 4), dk->pen_shine);
+            d_fill_rect(rp, (WORD)(W - 6), (WORD)(pos - 4), (WORD)(W - 5), (WORD)(pos + 4), dk->pen_shine);
+        }
+    }
 #undef cached
 }
 
@@ -3881,6 +3903,7 @@ void dock_init(McDock *dk, McConfig *cfg, struct MsgPort *app_port, UBYTE id, WO
     dk->fl_suppress_pin = -1;
     dk->tt_dock_idx = -1;
     dk->fh_idx = -1;
+    dk->drop_mark_idx = -1;
     popup_menu_init(&dk->popup);
     if (!id) app_ctl_init();
     pinned_load(dk);
@@ -5242,6 +5265,8 @@ static BOOL cursor_on_dock_edge(const McDock *dk, const struct Screen *scr, WORD
 
 static void begin_knob_move(McDock *dk);
 
+static int calc_drop_slot(const McDock *dk, WORD mx, WORD my, WORD *out_pos);
+
 void dock_tick(McDock *dk, struct Window *ov_win, struct Window *prefs_win) {
     ULONG lock;
     struct Screen *scr;
@@ -5405,6 +5430,39 @@ void dock_tick(McDock *dk, struct Window *ov_win, struct Window *prefs_win) {
         WindowToFront(dk->win);
     }
 
+    /* Live drop-slot indicator when dragging an icon over the Dock from Workbench */
+    {
+        int want_slot = -1;
+        WORD want_pos = 0;
+        if (!blocked_by_ui && inside_dock && rmb_trap_lmb_down() &&
+            !dk->lmb_down && !dk->drag_active && !dk->move_pick_active &&
+            !dk->win_drag && !dk->win_follow) {
+            WORD lmx = (WORD)(mx - dk->win->LeftEdge);
+            WORD lmy = (WORD)(my - dk->win->TopEdge);
+            const DockHit *hb = find_dhit(dk, lmx, lmy);
+            BOOL into_target = FALSE;
+            if (hb && hb->kind == DHIT_WIN_ITEM &&
+                hb->index >= 0 && hb->index < dk->group_count) {
+                const McDockGroup *hg = &dk->groups[hb->index];
+                if (hg->is_subdock) {
+                    into_target = TRUE;
+                } else if (hg->is_pinned && hg->pinned_idx >= 0 &&
+                           hg->pinned_idx < dk->pinned_count &&
+                           dk->pinned[hg->pinned_idx].x.drop_mode != MC_DROP_ADD) {
+                    into_target = TRUE;
+                }
+            }
+            if (!into_target) {
+                want_slot = calc_drop_slot(dk, lmx, lmy, &want_pos);
+            }
+        }
+        if (want_slot != dk->drop_mark_idx || (want_slot >= 0 && want_pos != dk->drop_mark_pos)) {
+            dk->drop_mark_idx = want_slot;
+            dk->drop_mark_pos = want_pos;
+            render_dock(dk);
+        }
+    }
+
     if (blocked_by_ui) {
         close_tooltip(dk);
     } else if (inside_tt && dk->tt_win && dk->tt_is_preview) {
@@ -5506,6 +5564,66 @@ static void collect_group_windows(McDock *dk, const McDockGroup *g, struct Windo
     for (i = 0; i < g->count; i++) {
         out_wins[i] = dk->wins.items[g->win_indices[i]].win;
     }
+}
+
+static int calc_drop_slot(const McDock *dk, WORD mx, WORD my, WORD *out_pos) {
+    BOOL row = (BOOL)(dk->cfg->dock_pos == MC_DOCK_BOTTOM);
+    int i;
+    int best = -1;
+    WORD best_pos = 0;
+    BOOL have_any = FALSE;
+
+    if (!dk || !dk->win) return 0;
+
+    for (i = 0; i < dk->num_dhits; i++) {
+        const DockHit *h = &dk->dhits[i];
+        const McDockGroup *g;
+        WORD center, cur;
+        if (h->kind != DHIT_WIN_ITEM || h->index < 0 || h->index >= dk->group_count) continue;
+        g = &dk->groups[h->index];
+        if (!g->is_pinned || g->pinned_idx < 0) continue;
+        have_any = TRUE;
+        center = row ? (WORD)((h->x0 + h->x1) / 2) : (WORD)((h->y0 + h->y1) / 2);
+        cur = row ? mx : my;
+        if (cur < center) {
+            if (best < 0 || g->pinned_idx < best) {
+                best = g->pinned_idx;
+                best_pos = row ? (WORD)(h->x0 - 2) : (WORD)(h->y0 - 2);
+            }
+        } else {
+            if (best < 0 || g->pinned_idx + 1 > best) {
+                best = g->pinned_idx + 1;
+                best_pos = row ? (WORD)(h->x1 + 2) : (WORD)(h->y1 + 2);
+            }
+        }
+    }
+
+    if (!have_any) {
+        best = dk->pinned_count;
+        best_pos = row ? (WORD)(dk->win->Width / 2) : (WORD)(dk->win->Height / 2);
+    }
+    if (best < 0) best = dk->pinned_count;
+    if (best > dk->pinned_count) best = dk->pinned_count;
+    if (out_pos) *out_pos = best_pos;
+    return best;
+}
+
+static BOOL pinned_insert_at(McDock *dk, const char *raw_path, int at) {
+    int before = dk->pinned_count;
+    pinned_add_internal(dk, raw_path);
+    if (dk->pinned_count == before + 1) {
+        int new_idx = dk->pinned_count - 1;
+        if (at >= 0 && at < new_idx) {
+            McPinnedApp tmp = dk->pinned[new_idx];
+            int k;
+            for (k = new_idx; k > at; k--) {
+                dk->pinned[k] = dk->pinned[k - 1];
+            }
+            dk->pinned[at] = tmp;
+        }
+        return TRUE;
+    }
+    return FALSE;
 }
 
 static void handle_drag_motion(McDock *dk, int tracked_pidx, WORD mx, WORD my) {
@@ -6751,6 +6869,15 @@ void dock_handle_app_messages(McDock *dk) {
         if (am->am_Type == AMTYPE_APPWINDOW && am->am_NumArgs > 0) {
             McSubDock *sd = NULL;
             LONG i;
+            int insert_at = dk->pinned_count;
+
+            if (am->am_ID == 1 && dk->is_open && dk->win) {
+                WORD dummy_pos = 0;
+                insert_at = calc_drop_slot(dk, am->am_MouseX, am->am_MouseY, &dummy_pos);
+            }
+            if (dk->drop_mark_idx >= 0) {
+                dk->drop_mark_idx = -1;
+            }
 
             if (am->am_ID == 1) {
                 const McPinnedApp *p = item_at(dk, am->am_MouseX, am->am_MouseY);
@@ -6784,7 +6911,9 @@ void dock_handle_app_messages(McDock *dk) {
                         if (sd) {
                             if (subdock_add_item(sd, path)) sub_changed = TRUE;
                         } else {
-                            pinned_add_internal(dk, path);
+                            if (pinned_insert_at(dk, path, insert_at)) {
+                                insert_at++;
+                            }
                             changed = TRUE;
                         }
                     }
