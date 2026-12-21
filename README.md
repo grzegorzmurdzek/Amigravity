@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://grzegorzmurdzek.github.io/Amigravity/"><strong>Website &amp; Live Demo Video (EN / PL)</strong></a> &middot;
+  <a href="https://amigravity.github.io/"><strong>Website &amp; Live Demo Video (EN / PL)</strong></a> &middot;
   <a href="https://github.com/grzegorzmurdzek/Amigravity/releases/download/v1.2/Amigravity-1.2.lha"><strong>Download v1.2 (.lha)</strong></a> &middot;
   <a href="Amigravity.guide">AmigaGuide Manual</a> &middot;
   <a href="Amigravity.readme">Aminet .readme</a> &middot;
