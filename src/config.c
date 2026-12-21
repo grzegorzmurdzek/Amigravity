@@ -415,7 +415,7 @@ void config_init_defaults(McConfig *cfg) {
     cfg->dock_shadow_r = 0;
     cfg->dock_shadow_g = 0;
     cfg->dock_shadow_b = 0;
-    cfg->screenbar_mode = MC_SCRBAR_ONE;
+    cfg->screenbar_mode = MC_SCRBAR_OFF;
     cfg->screenbar_offset = 50;
     cfg->dock_hover_preview = MC_HOVER_BOTH;
     cfg->dock_dot_style = MC_DOT_ROUND;
