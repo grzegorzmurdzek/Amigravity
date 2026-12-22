@@ -148,6 +148,8 @@ typedef struct McConfig {
     BOOL dock_fold;            /* a knob at the end that folds the icons away */
     BOOL dock_launch_clock;    /* a clock on the icon while its program starts */
     BYTE dock_skin_lift;       /* skin: icons this many pixels higher, -16..16 */
+    BOOL screenbar_plain;      /* own symbols even where gadgets are buttons */
+    char bar_image[3][128];    /* own pictures, in MC_BAR_#? order, "" = none */
     char dock_sep_image[160];  /* picture for MC_SEP_IMAGE */
     UBYTE dot_act_r, dot_act_g, dot_act_b;
     UBYTE dot_run_r, dot_run_g, dot_run_b;

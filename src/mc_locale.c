@@ -300,6 +300,14 @@ static const char *const g_en_strings[MC_MSG_COUNT] = {
     "Ops on bar:", /* MC_MSG_LBL_BAR_OPS */
     "Thumbnails on bar:", /* MC_MSG_LBL_BAR_THUMBS */
     "Map on bar:", /* MC_MSG_LBL_BAR_MAP */
+    "Bar icons:", /* MC_MSG_LBL_BAR_LOOK */
+    "Like system gadgets", /* MC_MSG_BAR_LOOK_SYSTEM */
+    "Plain symbols", /* MC_MSG_BAR_LOOK_PLAIN */
+    "Choose a picture for the bar", /* MC_MSG_REQ_BARIMG */
+    "Your own picture: PNG with transparency, IFF or an icon.\nEmpty = drawn by the program.", /* MC_MSG_HELP_BARIMG */
+    "Style", /* MC_MSG_SEC_STYLE */
+    "Icons", /* MC_MSG_SEC_ICONS */
+    "Windows", /* MC_MSG_SEC_WINDOWS */
 };
 
 /* Small transcode pool if Polish AmigaPL locale is detected with ISO-8859-2 catalog */

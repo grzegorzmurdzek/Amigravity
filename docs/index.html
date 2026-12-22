@@ -256,7 +256,7 @@ footer a { margin: 0 8px; }
       <div class="card">
         <div class="ico" style="--c:#d64f78"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M9 14h6"/></svg></div>
         <h3 data-i18n="f7_t">Native MUI Preferences</h3>
-        <p data-i18n="f7_p">Four tidy tabs (Dock, Look, Extras, Ops &amp; Bar) with live preview on screen, Save/Use/Test/Cancel buttons and Exchange Commodity integration.</p>
+        <p data-i18n="f7_p">A list of clear sections (Dock, Style, Icons, Labels, Windows, Ops, Top bar) with live preview on screen, Save/Use/Test/Cancel buttons and Exchange Commodity integration.</p>
       </div>
       <div class="card">
         <div class="ico" style="--c:#5c7498"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div>
@@ -287,8 +287,8 @@ footer a { margin: 0 8px; }
         <figcaption><strong data-i18n="s4_t">Folder listing popup</strong><span data-i18n="s4_p">Browse SYS:Prefs with real mini AmigaOS icons.</span></figcaption>
       </figure>
       <figure class="wide">
-        <div class="thumb"><img id="prefs-shot" src="screenshots/mui-prefs.jpg" alt="MUI Preferences 4 tabs"></div>
-        <figcaption><strong data-i18n="s5_t">Native MUI Preferences</strong><span data-i18n="s5_p">Dock, Look, Extras and Ops &amp; Bar — all changes preview live.</span></figcaption>
+        <div class="thumb"><img id="prefs-shot" src="screenshots/mui-prefs.jpg" alt="MUI Preferences sections"></div>
+        <figcaption><strong data-i18n="s5_t">Native MUI Preferences</strong><span data-i18n="s5_p">Style, icons, windows, top bar and more — all changes preview live.</span></figcaption>
       </figure>
       <figure class="wide">
         <div class="thumb"><img src="screenshots/presets-strip.jpg" alt="Live presets strip"></div>
@@ -354,6 +354,7 @@ footer a { margin: 0 8px; }
       <li data-i18n="n4"><strong>Screen changes</strong> are handled: the Dock reopens by itself after a Workbench reset, and long menus use several columns on small screens.</li>
       <li data-i18n="n5"><strong>Choose what the top bar shows:</strong> tick Ops, thumbnails, map, clock and free memory separately.</li>
       <li data-i18n="n6"><strong>Test button</strong> in Preferences tries the settings, hotkey included, without saving them. Menus and the top bar now also open reliably while Preferences are open.</li>
+      <li data-i18n="n7"><strong>New top bar icons</strong> suit any palette and the system gadgets, and each can be replaced with your own picture with transparency. Preferences now have a list of sections instead of tabs.</li>
     </ol>
   </section>
 
@@ -425,6 +426,7 @@ const I18N = {
     w4: '<strong>Right-click</strong> to send windows to the back or quit the program. Open programs that are not pinned show up in the Dock too.',
     n5: '<strong>Choose what the top bar shows:</strong> tick Ops, thumbnails, map, clock and free memory separately.',
     n6: '<strong>Test button</strong> in Preferences tries the settings, hotkey included, without saving them. Menus and the top bar now also open reliably while Preferences are open.',
+    n7: '<strong>New top bar icons</strong> suit any palette and the system gadgets, and each can be replaced with your own picture with transparency. Preferences now have a list of sections instead of tabs.',
     nav_features: "Features", nav_shots: "Screenshots", nav_install: "Install", nav_locales: "Languages",
     hero_lead: "A modern Dock, live window overview (Ops), nested SubDocks, folder listing popups, MUI preferences, visual presets and plugins — built natively for AmigaOS 3.x.",
     cta_download: "Download v1.2", cta_github: "View on GitHub",
@@ -438,7 +440,7 @@ const I18N = {
     f4_t: "Separators & Extra Docks", f4_p: "Insert draggable separators (7 styles incl. AmiDock, ToolManager & custom PNG) and create up to 4 additional floating Docks.",
     f5_t: "Plugins (*.mcbar & *.mcdock)", f5_p: "Add a screenbar clock and free RAM indicator, plus live Dock icon plugins: analog clock, digital clock, calendar and Ops. Open C SDK included.",
     f6_t: "Presets & 3D Glass Skins", f6_p: "Switch between Default, Clear Glass, Glass, Glass Table (3D shelf), Graphite, Midnight, Silver, Slate Blue and Compact Bar — or save your own themes.",
-    f7_t: "Native MUI Preferences", f7_p: "Four tidy tabs (Dock, Look, Extras, Ops & Bar) with live preview on screen, Save/Use/Test/Cancel buttons and Exchange Commodity integration.",
+    f7_t: "Native MUI Preferences", f7_p: "A list of clear sections (Dock, Style, Icons, Labels, Windows, Ops, Top bar) with live preview on screen, Save/Use/Test/Cancel buttons and Exchange Commodity integration.",
     f8_t: "10 Amiga locales", f8_p: "English built-in default plus compiled AmigaOS catalogs for Polish (with AmigaPL), German, Italian, Spanish, Portuguese, French, Swedish, Dutch and Czech.",
     shots_title: "Captured live on AmigaOS 3.2",
     shots_sub: "Click any screenshot to zoom in. No mockups — straight from Amiberry RTG 1920×1080.",
@@ -446,7 +448,7 @@ const I18N = {
     s2_t: "Ops: Thumbnails", s2_p: "Live previews, instant search and F5–F8 tiling bar.",
     s3_t: "Ops: Screen Map", s3_p: "Proportional layout across all open screens.",
     s4_t: "Folder listing popup", s4_p: "Browse SYS:Prefs with real mini AmigaOS icons.",
-    s5_t: "Native MUI Preferences", s5_p: "Dock, Look, Extras and Ops & Bar — all changes preview live.",
+    s5_t: "Native MUI Preferences", s5_p: "Style, icons, windows, top bar and more — all changes preview live.",
     s6_t: "Visual presets & 3D shelf", s6_p: "Glass Table, Glass, Graphite and Compact Bar running live on RTG.",
     nav_styles: "Styles",
     sty_title: "Pick a style",
@@ -486,6 +488,7 @@ const I18N = {
     w4: '<strong>Prawy przycisk</strong> chowa okna na spód albo kończy program. Otwarte programy, których nie masz przypiętych, też pojawiają się w Docku.',
     n5: '<strong>Wybierasz zawartość górnej belki:</strong> osobne ptaszki dla Ops, miniatur, mapy, zegara i wolnej pamięci.',
     n6: '<strong>Przycisk „Testuj”</strong> w Preferencjach pozwala wypróbować ustawienia razem ze skrótem klawiatury, bez zapisywania. Menu i górna belka otwierają się teraz niezawodnie także przy otwartych Preferencjach.',
+    n7: '<strong>Nowe ikonki górnej belki</strong> pasują do każdej palety i gadżetów systemu, a każdą można zastąpić własnym obrazkiem z przezroczystością. Preferencje mają teraz listę działów zamiast kart.',
     nav_features: "Funkcje", nav_shots: "Zrzuty ekranu", nav_install: "Instalacja", nav_locales: "Języki",
     hero_lead: "Nowoczesny Dock, podgląd okien (Ops), podrzędne SubDocki, listowanie katalogów, preferencje MUI, gotowe zestawy wyglądu i wtyczki — natywnie dla AmigaOS 3.x.",
     cta_download: "Pobierz v1.2", cta_github: "Zobacz na GitHubie",
@@ -499,7 +502,7 @@ const I18N = {
     f4_t: "Separatory i dodatkowe Docki", f4_p: "Przeciągane separatory (7 stylów, m.in. AmiDock, ToolManager i własny PNG) oraz do 4 dodatkowych niezależnych Docków.",
     f5_t: "Wtyczki (*.mcbar i *.mcdock)", f5_p: "Zegar i wskaźnik wolnego RAM na belce ekranu oraz żywe ikonki: zegar analogowy, cyfrowy, kalendarz i Ops. Otwarte SDK w C.",
     f6_t: "Presety i skórki 3D", f6_p: "Przełączaj Default, Clear Glass, Glass, Glass Table (szklany blat 3D), Graphite, Midnight, Silver, Slate Blue i Mały pasek — lub zapisuj własne.",
-    f7_t: "Natywne Preferencje MUI", f7_p: "Cztery czytelne karty (Dock, Wygląd, Dodatki, Ops i belka) z podglądem na żywo, przyciskiem Testuj, obsługą ENV:/ENVARC: i Commodity (Exchange).",
+    f7_t: "Natywne Preferencje MUI", f7_p: "Lista czytelnych działów (Dock, Styl, Ikony, Podpisy, Okna, Ops, Górna belka) z podglądem na żywo, przyciskiem Testuj, obsługą ENV:/ENVARC: i Commodity (Exchange).",
     f8_t: "10 języków w paczce", f8_p: "Domyślny angielski oraz skompilowane katalogi: polski (z obsługą AmigaPL), niemiecki, włoski, hiszpański, portugalski, francuski, szwedzki, holenderski i czeski.",
     shots_title: "Ujęcia na żywo z AmigaOS 3.2",
     shots_sub: "Kliknij dowolny zrzut, aby powiększyć. Bez makiet — prosto z Amiberry RTG 1920×1080.",
@@ -507,7 +510,7 @@ const I18N = {
     s2_t: "Ops: Miniatury", s2_p: "Podgląd na żywo, szybkie filtrowanie i kafelkowanie F5–F8.",
     s3_t: "Ops: Mapa ekranu", s3_p: "Proporcjonalny układ okien na wszystkich ekranach.",
     s4_t: "Listowanie katalogu", s4_p: "Przeglądanie SYS:Prefs z mini-ikonkami AmigaOS.",
-    s5_t: "Natywne Preferencje MUI", s5_p: "Dock, Wygląd, Dodatki oraz Ops i belka z podglądem na żywo.",
+    s5_t: "Natywne Preferencje MUI", s5_p: "Styl, ikony, okna, górna belka i reszta z podglądem na żywo.",
     s6_t: "Presety i szklany blat 3D", s6_p: "Glass Table, Glass, Graphite i Mały pasek na żywo.",
     nav_styles: "Style",
     sty_title: "Wybierz styl",

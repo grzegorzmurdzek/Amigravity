@@ -4,6 +4,10 @@
 #include "win_mgr.h"
 #include "../sdk/mcbar.h"
 #include "rmb_trap.h"
+#include "gfx_scale.h"
+#include "icon_cache.h"
+
+#define MC_BTN_MAX_W (MC_SYSBTN_W + 8)
 
 #include <dos/dos.h>
 #include <exec/execbase.h>
@@ -14,6 +18,8 @@
 #include <proto/graphics.h>
 #include <intuition/intuitionbase.h>
 #include <intuition/screens.h>
+#include <intuition/imageclass.h>
+#include <exec/memory.h>
 #include <utility/tagitem.h>
 
 extern struct IntuitionBase *IntuitionBase;
@@ -27,18 +33,6 @@ static void sb_rect(struct RastPort *rp, WORD x0, WORD y0, WORD x1, WORD y1, ULO
     RectFill(rp, x0, y0, x1, y1);
 }
 
-static void sb_bevel(struct RastPort *rp, WORD x0, WORD y0, WORD x1, WORD y1, ULONG tl, ULONG br) {
-    if (x1 <= x0 || y1 <= y0) return;
-    SetAPen(rp, tl);
-    Move(rp, x0, y1);
-    Draw(rp, x0, y0);
-    Draw(rp, x1, y0);
-    SetAPen(rp, br);
-    Move(rp, x1, (WORD)(y0 + 1));
-    Draw(rp, x1, y1);
-    Draw(rp, (WORD)(x0 + 1), y1);
-}
-
 static void sb_alloc_pens(McScreenBar *sb) {
     struct ColorMap *cm = sb->scr->ViewPort.ColorMap;
     struct TagItem tags[3];
@@ -49,12 +43,14 @@ static void sb_alloc_pens(McScreenBar *sb) {
     sb->pen_shine  = 2;
     sb->pen_shadow = 1;
     sb->pen_fill   = 3;
+    sb->pen_trim   = 1;
 
     sb->dri = GetScreenDrawInfo(sb->scr);
     if (sb->dri && sb->dri->dri_NumPens > 0) {
         if (sb->dri->dri_NumPens > SHINEPEN)     sb->pen_shine  = sb->dri->dri_Pens[SHINEPEN];
         if (sb->dri->dri_NumPens > SHADOWPEN)    sb->pen_shadow = sb->dri->dri_Pens[SHADOWPEN];
         if (sb->dri->dri_NumPens > FILLPEN)      sb->pen_fill   = sb->dri->dri_Pens[FILLPEN];
+        if (sb->dri->dri_NumPens > BARTRIMPEN)   sb->pen_trim   = sb->dri->dri_Pens[BARTRIMPEN];
         if (sb->dri->dri_NumPens > BARBLOCKPEN)  sb->pen_bar_bg = sb->dri->dri_Pens[BARBLOCKPEN];
         else if (sb->dri->dri_NumPens > SHINEPEN) sb->pen_bar_bg = sb->dri->dri_Pens[SHINEPEN];
         if (sb->dri->dri_NumPens > BARDETAILPEN) sb->pen_bar_fg = sb->dri->dri_Pens[BARDETAILPEN];
@@ -99,6 +95,10 @@ static int sb_icon_count(const McScreenBar *sb) {
 
 static WORD sb_btn_width(const McScreenBar *sb, WORD bar_h) {
     WORD w = (WORD)(bar_h + 5);
+    if (sb->sys_w) {                               /* spaced like window gadgets */
+        w = (WORD)(sb->sys_w + 6);
+        return (WORD)(sb->pictures && w < bar_h + 1 ? bar_h + 1 : w);
+    }
     if (w < 17) w = 17;
     if (sb_icon_count(sb) < 2 && w < 19) w = 19;
     return w;
@@ -314,79 +314,288 @@ static void compute_sb_geometry(const McScreenBar *sb, struct Screen *scr,
     if (*out_x < 40) *out_x = 40;
 }
 
-static void draw_mini_mc_mosaic(const McScreenBar *sb, struct RastPort *rp,
-                                WORD x, WORD y, WORD w, WORD h) {
-    WORD ix = (WORD)(x + 2);
-    WORD iy = (WORD)(y + 1);
-    WORD iw = (WORD)(w - 4);
-    WORD ih = (WORD)(h - 2);
-    WORD mw, mh;
-    if (iw < 10 || ih < 8) return;
-    mw = (WORD)((iw - 2) / 2);
-    mh = (WORD)((ih - 2) / 2);
-    if (mw < 4) mw = 4;
-    if (mh < 3) mh = 3;
+/* ---- plain symbols, for any palette and bar height ---------------------- */
 
-    /* Top-left mini window */
-    sb_rect(rp, ix, iy, (WORD)(ix + mw), (WORD)(iy + mh), sb->pen_shine);
-    sb_rect(rp, ix, iy, (WORD)(ix + mw), (WORD)(iy + 1), (ULONG)sb->pen_accent);
-    sb_bevel(rp, ix, iy, (WORD)(ix + mw), (WORD)(iy + mh), sb->pen_bar_fg, sb->pen_bar_fg);
+static void sb_frame(struct RastPort *rp, WORD x0, WORD y0, WORD x1, WORD y1, ULONG pen) {
+    sb_rect(rp, x0, y0, x1, y0, pen);
+    sb_rect(rp, x0, y1, x1, y1, pen);
+    sb_rect(rp, x0, y0, x0, y1, pen);
+    sb_rect(rp, x1, y0, x1, y1, pen);
+}
 
-    /* Top-right mini window */
-    sb_rect(rp, (WORD)(ix + iw - mw), iy, (WORD)(ix + iw - 1), (WORD)(iy + mh), sb->pen_shine);
-    sb_rect(rp, (WORD)(ix + iw - mw), iy, (WORD)(ix + iw - 1), (WORD)(iy + 1), (ULONG)sb->pen_accent);
-    sb_bevel(rp, (WORD)(ix + iw - mw), iy, (WORD)(ix + iw - 1), (WORD)(iy + mh), sb->pen_bar_fg, sb->pen_bar_fg);
+/* Drawn in the title bar's own text and background pens, so it is as readable as
+ * the screen title. The button under the mouse gets a frame. */
+static void draw_symbol(const McScreenBar *sb, struct RastPort *rp, int bit,
+                        WORD x, WORD bw, WORD bar_h) {
+    ULONG fg = sb->pen_bar_fg;
+    ULONG bg = sb->pen_bar_bg;
+    WORD h = (WORD)((bar_h * 9 / 16) | 1);
+    WORD w = (WORD)((h * 5 / 4) | 1);
+    WORD x0, y0, x1, y1, t;
 
-    /* Bottom centered mini window */
-    {
-        WORD bx0 = (WORD)(ix + (iw - mw - 2) / 2);
-        WORD by0 = (WORD)(iy + ih - mh - 1);
-        sb_rect(rp, bx0, by0, (WORD)(bx0 + mw + 1), (WORD)(by0 + mh), sb->pen_shine);
-        sb_rect(rp, bx0, by0, (WORD)(bx0 + mw + 1), (WORD)(by0 + 1), (ULONG)sb->pen_accent);
-        sb_bevel(rp, bx0, by0, (WORD)(bx0 + mw + 1), (WORD)(by0 + mh), sb->pen_bar_fg, sb->pen_bar_fg);
+    if (sb->scr->Width > 2 * sb->scr->Height) w = (WORD)((w * 3 / 2) | 1);   /* tall pixels */
+    if (w > bw - 4) w = (WORD)((bw - 5) | 1);
+    x0 = (WORD)(x + (bw - w) / 2);
+    y0 = (WORD)((bar_h - 1 - h) / 2);
+    x1 = (WORD)(x0 + w - 1);
+    y1 = (WORD)(y0 + h - 1);
+    t = (WORD)(h / 6);                       /* title bar below the frame line */
+
+    if (sb->hover_btn == bit) sb_frame(rp, x, 0, (WORD)(x + bw - 1), (WORD)(bar_h - 2), fg);
+
+    if (bit == MC_BAR_OPS) {                 /* two windows, one over the other */
+        WORD sx = (WORD)(w / 3), sy = (WORD)(h / 3);
+        sb_frame(rp, x0, y0, (WORD)(x1 - sx), (WORD)(y1 - sy), fg);
+        sb_rect(rp, x0, y0, (WORD)(x1 - sx), (WORD)(y0 + t), fg);
+        sb_rect(rp, (WORD)(x0 + sx - 1), (WORD)(y0 + sy - 1), x1, y1, bg);
+        sb_frame(rp, (WORD)(x0 + sx), (WORD)(y0 + sy), x1, y1, fg);
+        sb_rect(rp, (WORD)(x0 + sx), (WORD)(y0 + sy), x1, (WORD)(y0 + sy + t), fg);
+    } else if (bit == MC_BAR_THUMBS) {       /* four thumbnails */
+        WORD gap = (WORD)(h >= 13 ? 3 : 1);
+        WORD cw = (WORD)((w - gap) / 2), ch = (WORD)((h - gap) / 2);
+        sb_rect(rp, x0, y0, (WORD)(x0 + cw - 1), (WORD)(y0 + ch - 1), fg);
+        sb_rect(rp, (WORD)(x1 - cw + 1), y0, x1, (WORD)(y0 + ch - 1), fg);
+        sb_rect(rp, x0, (WORD)(y1 - ch + 1), (WORD)(x0 + cw - 1), y1, fg);
+        sb_rect(rp, (WORD)(x1 - cw + 1), (WORD)(y1 - ch + 1), x1, y1, fg);
+    } else {                                 /* the screen with windows on it */
+        WORD ix0 = (WORD)(x0 + 2), iy0 = (WORD)(y0 + 2), ix1 = (WORD)(x1 - 2), iy1 = (WORD)(y1 - 2);
+        WORD iw = (WORD)(ix1 - ix0 + 1), ih = (WORD)(iy1 - iy0 + 1);
+        sb_frame(rp, x0, y0, x1, y1, fg);
+        sb_rect(rp, ix0, iy0, (WORD)(ix0 + iw / 2 - 1), (WORD)(iy0 + ih / 2 - 1), fg);
+        sb_rect(rp, (WORD)(ix1 - iw / 2 + 1), (WORD)(iy1 - ih / 2 + 1), ix1, iy1, fg);
     }
 }
 
-static void draw_mini_expose_grid(const McScreenBar *sb, struct RastPort *rp,
-                                  WORD x, WORD y, WORD w, WORD h) {
-    WORD ix = (WORD)(x + 2);
-    WORD iy = (WORD)(y + 1);
-    WORD iw = (WORD)(w - 4);
-    WORD ih = (WORD)(h - 2);
-    WORD cw = (WORD)((iw - 2) / 2);
-    WORD ch = (WORD)((ih - 2) / 2);
-    if (cw < 4) cw = 4;
-    if (ch < 3) ch = 3;
+/* ---- buttons that look like the system gadgets ------------------------- */
 
-    sb_rect(rp, ix, iy, (WORD)(ix + cw - 1), (WORD)(iy + ch - 1), (ULONG)sb->pen_accent);
-    sb_bevel(rp, ix, iy, (WORD)(ix + cw - 1), (WORD)(iy + ch - 1), sb->pen_shine, sb->pen_shadow);
-
-    sb_rect(rp, (WORD)(ix + iw - cw), iy, (WORD)(ix + iw - 1), (WORD)(iy + ch - 1), (ULONG)sb->pen_accent);
-    sb_bevel(rp, (WORD)(ix + iw - cw), iy, (WORD)(ix + iw - 1), (WORD)(iy + ch - 1), sb->pen_shine, sb->pen_shadow);
-
-    sb_rect(rp, ix, (WORD)(iy + ih - ch), (WORD)(ix + cw - 1), (WORD)(iy + ih - 1), (ULONG)sb->pen_accent);
-    sb_bevel(rp, ix, (WORD)(iy + ih - ch), (WORD)(ix + cw - 1), (WORD)(iy + ih - 1), sb->pen_shine, sb->pen_shadow);
-
-    sb_rect(rp, (WORD)(ix + iw - cw), (WORD)(iy + ih - ch), (WORD)(ix + iw - 1), (WORD)(iy + ih - 1), (ULONG)sb->pen_accent);
-    sb_bevel(rp, (WORD)(ix + iw - cw), (WORD)(iy + ih - ch), (WORD)(ix + iw - 1), (WORD)(iy + ih - 1), sb->pen_shine, sb->pen_shadow);
+static WORD rgb_diff(const UBYTE *a, const UBYTE *b) {
+    WORD d = 0;
+    int i;
+    for (i = 0; i < 3; i++) d = (WORD)(d + (a[i] > b[i] ? a[i] - b[i] : b[i] - a[i]));
+    return d;
 }
 
-static void draw_mini_overview(const McScreenBar *sb, struct RastPort *rp,
-                               WORD x, WORD y, WORD w, WORD h) {
-    WORD ix = (WORD)(x + 2);
-    WORD iy = (WORD)(y + 1);
-    WORD iw = (WORD)(w - 4);
-    WORD ih = (WORD)(h - 2);
-    if (iw < 10 || ih < 8) return;
+static WORD sys_symbol_size(const McScreenBar *sb) {
+    WORD d = sb->sys_w < sb->sys_h ? sb->sys_w : sb->sys_h;
+    return (WORD)((d * 7 / 15) | 1);
+}
 
-    /* Outer monitor/desktop frame */
-    sb_bevel(rp, ix, iy, (WORD)(ix + iw - 1), (WORD)(iy + ih - 1), sb->pen_shadow, sb->pen_shine);
-    /* Back overlapping window */
-    sb_rect(rp, (WORD)(ix + 2), (WORD)(iy + 2), (WORD)(ix + iw - 5), (WORD)(iy + ih - 4), sb->pen_fill);
-    /* Front window */
-    sb_rect(rp, (WORD)(ix + 4), (WORD)(iy + 4), (WORD)(ix + iw - 3), (WORD)(iy + ih - 3), sb->pen_shine);
-    sb_rect(rp, (WORD)(ix + 4), (WORD)(iy + 4), (WORD)(ix + iw - 3), (WORD)(iy + 5), (ULONG)sb->pen_accent);
-    sb_bevel(rp, (WORD)(ix + 4), (WORD)(iy + 4), (WORD)(ix + iw - 3), (WORD)(iy + ih - 3), sb->pen_bar_fg, sb->pen_bar_fg);
+/* Takes the look of the screen's depth gadget, whatever draws it. Only a gadget that
+ * is a closed, symmetrical button can hold another symbol; the classic one cannot. */
+static void sys_button_load(McScreenBar *sb) {
+    struct Gadget *gg;
+    struct Image *im;
+    struct BitMap *bm;
+    struct RastPort rp;
+    UBYTE *px = NULL, *bg;
+    WORD w, h, x, y, x0, y0, x1, y1, bw, bh, k, sx, sy;
+    ULONG diff = 0, size, depth;
+    int i;
+
+    sb->sys_w = 0;
+    sb->last_plain = sb->cfg->screenbar_plain;
+    if (sb->cfg->screenbar_plain) return;
+    if (!sb->dri || !gfx_is_rtg_truecolor(sb->scr->RastPort.BitMap)) return;
+    for (gg = sb->scr->FirstGadget; gg; gg = gg->NextGadget) {
+        if ((gg->GadgetType & GTYP_SYSTYPEMASK) == GTYP_SDEPTH) break;
+    }
+    if (!gg || !(gg->Flags & GFLG_GADGIMAGE) || !gg->GadgetRender) return;
+    im = (struct Image *)gg->GadgetRender;
+    w = im->Width;
+    h = (WORD)(sb->scr->BarHeight + 1);
+    if (im->Depth != CUSTOMIMAGEDEPTH || w < 9 || w > 64 || h < 9 || h > MC_SYSBTN_H + 4) return;
+
+    depth = GetBitMapAttr(sb->scr->RastPort.BitMap, BMA_DEPTH);
+    bm = AllocBitMap((ULONG)w, (ULONG)h, depth, BMF_MINPLANES | BMF_CLEAR, sb->scr->RastPort.BitMap);
+    if (!bm) return;
+    size = (ULONG)w * h * 3 + 3;
+    px = (UBYTE *)AllocMem(size, MEMF_ANY | MEMF_CLEAR);
+    if (!px) { FreeBitMap(bm); return; }
+    bg = px + size - 3;
+    InitRastPort(&rp);
+    rp.BitMap = bm;
+    SetFont(&rp, sb->scr->RastPort.Font);
+    SetAPen(&rp, sb->pen_bar_bg);
+    RectFill(&rp, 0, 0, w - 1, h - 1);
+    WaitBlit();
+    gfx_read_rgb(bg, 3, &rp, 0, 0, 1, 1);
+    DrawImageState(&rp, im, -im->LeftEdge, gg->TopEdge, IDS_NORMAL, sb->dri);
+    WaitBlit();
+    gfx_read_rgb(px, (UWORD)(w * 3), &rp, 0, 0, (UWORD)w, (UWORD)h);
+    FreeBitMap(bm);
+
+    x0 = w; y0 = h; x1 = y1 = -1;
+    for (y = 0; y < h - 1; y++) {
+        for (x = 0; x < w; x++) {
+            if (rgb_diff(px + ((ULONG)y * w + x) * 3, bg) < 24) continue;
+            if (x < x0) x0 = x;
+            if (x > x1) x1 = x;
+            if (y < y0) y0 = y;
+            if (y > y1) y1 = y;
+        }
+    }
+    bw = (WORD)(x1 - x0 + 1);
+    bh = (WORD)(y1 - y0 + 1);
+    if (bw >= 11 && bh >= 11 && bw <= MC_SYSBTN_W && bh <= MC_SYSBTN_H && bw <= 2 * bh) {
+        for (y = 0; y < bh; y++) {
+            const UBYTE *row = px + ((ULONG)(y0 + y) * w + x0) * 3;
+            for (i = 0; i < 3; i++) diff += (ULONG)rgb_diff(row + i * 3, row + (bw - 1 - i) * 3);
+        }
+        if (diff / (ULONG)(bh * 3) < 40) {
+            sb->sys_w = bw;
+            sb->sys_h = bh;
+            sb->sys_y = y0;
+            for (y = 0; y < bh; y++) {
+                memcpy(sb->sys_rgb + (ULONG)y * bw * 3, px + ((ULONG)(y0 + y) * w + x0) * 3, (ULONG)bw * 3);
+            }
+            /* wipe the symbol with the color beside it, row by row */
+            k = sys_symbol_size(sb);
+            sx = (WORD)((bw - k) / 2);
+            sy = (WORD)((bh - k) / 2);
+            for (y = sy; y < sy + k; y++) {
+                UBYTE *row = sb->sys_rgb + (ULONG)y * bw * 3;
+                for (x = sx; x < sx + k; x++) memcpy(row + x * 3, row + (sx - 1) * 3, 3);
+            }
+        }
+    }
+    FreeMem(px, size);
+}
+
+static void sys_box(UBYTE *px, WORD w, WORD x0, WORD y0, WORD x1, WORD y1, UBYTE v) {
+    WORD x, y;
+    for (y = y0; y <= y1; y++) {
+        for (x = x0; x <= x1; x++) {
+            UBYTE *p = px + ((ULONG)y * w + x) * 3;
+            p[0] = p[1] = p[2] = v;
+        }
+    }
+}
+
+static void sys_button_draw(McScreenBar *sb, struct RastPort *rp, int bit, WORD x) {
+    static UBYTE px[MC_SYSBTN_W * MC_SYSBTN_H * 3];
+    WORD w = sb->sys_w, h = sb->sys_h;
+    WORD k = sys_symbol_size(sb);
+    WORD l = (WORD)((w - k) / 2), t = (WORD)((h - k) / 2);
+    WORD r = (WORD)(l + k - 1), b = (WORD)(t + k - 1);
+    WORD c = (WORD)((k - 1) / 2);
+    ULONG i, n = (ULONG)w * h * 3;
+
+    const UBYTE *mid = sb->sys_rgb + ((ULONG)(h / 2) * w + w / 2) * 3;
+    BOOL light = (mid[0] * 2 + mid[1] * 5 + mid[2] > 128 * 8);
+    UBYTE ink = light ? 0 : 255;
+
+    memcpy(px, sb->sys_rgb, n);
+    if (bit == MC_BAR_THUMBS) {              /* four thumbnails */
+        sys_box(px, w, l, t, (WORD)(l + c - 1), (WORD)(t + c - 1), ink);
+        sys_box(px, w, (WORD)(r - c + 1), t, r, (WORD)(t + c - 1), ink);
+        sys_box(px, w, l, (WORD)(b - c + 1), (WORD)(l + c - 1), b, ink);
+        sys_box(px, w, (WORD)(r - c + 1), (WORD)(b - c + 1), r, b, ink);
+    } else {
+        WORD o = (WORD)(bit == MC_BAR_OPS ? k - 2 : k);   /* a window, or the whole screen */
+        WORD y;
+        sys_box(px, w, l, t, (WORD)(l + o - 1), t, ink);
+        sys_box(px, w, l, (WORD)(t + o - 1), (WORD)(l + o - 1), (WORD)(t + o - 1), ink);
+        for (y = t; y < t + o; y++) {
+            sys_box(px, w, l, y, l, y, ink);
+            sys_box(px, w, (WORD)(l + o - 1), y, (WORD)(l + o - 1), y, ink);
+        }
+        if (bit == MC_BAR_OPS) sys_box(px, w, (WORD)(l + 2), (WORD)(t + 2), r, b, ink);
+        else sys_box(px, w, (WORD)(l + c), (WORD)(t + c), (WORD)(r - 2), (WORD)(b - 2), ink);
+    }
+    if (sb->hover_btn == bit) {
+        /* shade the face; what is near the face color belongs to it */
+        for (i = 0; i < n; i += 3) {
+            int j;
+            if (rgb_diff(px + i, mid) > 180) continue;
+            for (j = 0; j < 3; j++) {
+                px[i + j] = (UBYTE)(light ? px[i + j] - (px[i + j] >> 2)
+                                          : px[i + j] + ((255 - px[i + j]) >> 2));
+            }
+        }
+    }
+    gfx_write_rgb(px, (UWORD)(w * 3), rp, (UWORD)x, (UWORD)sb->sys_y, (UWORD)w, (UWORD)h);
+}
+
+/* ---- the user's own pictures ------------------------------------------- */
+
+static int sb_index(int bit) {
+    return bit == MC_BAR_OPS ? 0 : (bit == MC_BAR_THUMBS ? 1 : 2);
+}
+
+static UWORD sb_picture_size(WORD bar_h) {
+    return (UWORD)(bar_h - 3);
+}
+
+static BOOL file_exists(const char *path) {
+    struct Process *me = (struct Process *)FindTask(NULL);
+    APTR old = me->pr_WindowPtr;
+    BPTR lock;
+    me->pr_WindowPtr = (APTR)-1L;
+    lock = Lock((CONST_STRPTR)path, ACCESS_READ);
+    me->pr_WindowPtr = old;
+    if (!lock) return FALSE;
+    UnLock(lock);
+    return TRUE;
+}
+
+/* Which buttons have a picture. A file that is not there leaves the drawn symbol. */
+static void pictures_find(McScreenBar *sb) {
+    int i;
+    sb->pictures = 0;
+    for (i = 0; i < 3; i++) {
+        rt_strncpy(sb->last_image[i], sb->cfg->bar_image[i], sizeof(sb->last_image[i]));
+        if (sb->last_image[i][0] && file_exists(sb->last_image[i])) sb->pictures |= (UBYTE)(1 << i);
+    }
+}
+
+/* FALSE if the picture cannot be shown. */
+static BOOL draw_picture(McScreenBar *sb, struct RastPort *rp, int bit, WORD x, WORD bw, WORD bar_h) {
+    static UBYTE px[MC_BTN_MAX_W * MC_SYSBTN_H * 3];
+    McCachedIcon ic;
+    WORD sz = (WORD)sb_picture_size(bar_h);
+    WORD ox = (WORD)((bw - sz) / 2), oy = 1;
+    WORD h = (WORD)(bar_h - 1), xx, yy;
+    BOOL hover = (sb->hover_btn == bit);
+    int c;
+
+    icon_cache_set_picture(TRUE);
+    icon_cache_get_by_path_sized(sb->last_image[sb_index(bit)], sb->scr, sb->dri, sb->pen_bar_bg, (UWORD)sz, &ic);
+    icon_cache_set_picture(FALSE);
+    if (ic.large_sz != (UWORD)sz) return FALSE;
+
+    if (ic.rgba_large && bw <= MC_BTN_MAX_W && h <= MC_SYSBTN_H) {
+        ULONG bg[3], fg[3];
+        GetRGB32(sb->scr->ViewPort.ColorMap, sb->pen_bar_bg, 1, bg);
+        GetRGB32(sb->scr->ViewPort.ColorMap, sb->pen_bar_fg, 1, fg);
+        for (c = 0; c < 3; c++) {
+            bg[c] >>= 24;
+            fg[c] >>= 24;
+            if (hover) bg[c] = (bg[c] * 3 + fg[c]) / 4;
+        }
+        for (yy = 0; yy < h; yy++) {
+            UBYTE *d = px + (ULONG)yy * bw * 3;
+            for (xx = 0; xx < bw; xx++, d += 3) {
+                const UBYTE *s = NULL;
+                if (xx >= ox && xx < ox + sz && yy >= oy && yy < oy + sz) {
+                    s = ic.rgba_large + ((ULONG)(yy - oy) * sz + (xx - ox)) * 4;
+                }
+                for (c = 0; c < 3; c++) {
+                    ULONG v = s ? s[c] + bg[c] * (255UL - s[3]) / 255UL : bg[c];
+                    d[c] = (UBYTE)(v > 255UL ? 255UL : v);
+                }
+            }
+        }
+        gfx_write_rgb(px, (UWORD)(bw * 3), rp, (UWORD)x, 0, (UWORD)bw, (UWORD)h);
+        return TRUE;
+    }
+    if (!ic.bm_large) return FALSE;
+    if (ic.mask_large && ic.mask_large->Planes[0]) {
+        BltMaskBitMapRastPort(ic.bm_large, 0, 0, rp, x + ox, oy, sz, sz, 0xE2, ic.mask_large->Planes[0]);
+    } else {
+        BltBitMapRastPort(ic.bm_large, 0, 0, rp, x + ox, oy, sz, sz, 0xC0);
+    }
+    if (hover) sb_frame(rp, x, 0, (WORD)(x + bw - 1), (WORD)(h - 1), sb->pen_bar_fg);
+    return TRUE;
 }
 
 static void screenbar_render(McScreenBar *sb) {
@@ -401,25 +610,23 @@ static void screenbar_render(McScreenBar *sb) {
 
     /* Match Workbench screen title bar fill + 1px bottom border line */
     sb_rect(rp, 0, 0, (WORD)(W - 1), (WORD)(H - 2), sb->pen_bar_bg);
-    sb_rect(rp, 0, (WORD)(H - 1), (WORD)(W - 1), (WORD)(H - 1), sb->pen_bar_fg);
-
-    /* MorphOS-style subtle engraved divider groove on the left */
-    SetAPen(rp, sb->pen_shadow);
-    Move(rp, 0, 2); Draw(rp, 0, (WORD)(H - 3));
-    SetAPen(rp, sb->pen_shine);
-    Move(rp, 1, 2); Draw(rp, 1, (WORD)(H - 3));
+    sb_rect(rp, 0, (WORD)(H - 1), (WORD)(W - 1), (WORD)(H - 1), sb->pen_trim);
 
     {
         WORD x = (WORD)(3 + sb->plug_total);
         int bit;
         for (bit = MC_BAR_OPS; bit <= MC_BAR_MAP; bit <<= 1) {
             if (!(sb_icons(sb) & bit)) continue;
-            if (sb->hover_btn == bit) {
-                sb_bevel(rp, x, 1, (WORD)(x + bw - 1), (WORD)(H - 2), sb->pen_shine, sb->pen_shadow);
+            if ((sb->pictures & bit) && draw_picture(sb, rp, bit, x, bw, H)) {
+                x = (WORD)(x + bw + 1);
+                continue;
             }
-            if (bit == MC_BAR_OPS) draw_mini_mc_mosaic(sb, rp, x, 1, bw, (WORD)(H - 2));
-            else if (bit == MC_BAR_THUMBS) draw_mini_expose_grid(sb, rp, x, 1, bw, (WORD)(H - 2));
-            else draw_mini_overview(sb, rp, x, 1, bw, (WORD)(H - 2));
+            if (sb->sys_w) {
+                sys_button_draw(sb, rp, bit, (WORD)(x + (bw - sb->sys_w) / 2));
+                x = (WORD)(x + bw + 1);
+                continue;
+            }
+            draw_symbol(sb, rp, bit, x, bw, H);
             x = (WORD)(x + bw + 1);
         }
     }
@@ -502,6 +709,8 @@ BOOL screenbar_open(McScreenBar *sb) {
 
     sb->scr = scr;
     sb_alloc_pens(sb);
+    sys_button_load(sb);
+    pictures_find(sb);
     plugins_load(sb);
     plugins_create(sb);
     compute_sb_geometry(sb, scr, &sx, &sy, &sw, &sh);
@@ -554,6 +763,14 @@ void screenbar_close(McScreenBar *sb) {
     sb->hover_btn = -1;
 }
 
+static BOOL pictures_changed(const McScreenBar *sb) {
+    int i;
+    for (i = 0; i < 3; i++) {
+        if (rt_strcmp(sb->last_image[i], sb->cfg->bar_image[i]) != 0) return TRUE;
+    }
+    return FALSE;
+}
+
 void screenbar_reapply(McScreenBar *sb) {
     if (!sb->cfg || sb->cfg->screenbar_mode == MC_SCRBAR_OFF) {
         screenbar_close(sb);
@@ -565,6 +782,7 @@ void screenbar_reapply(McScreenBar *sb) {
     }
     if (sb->last_icons != sb->cfg->screenbar_icons ||
         sb->last_offset != sb->cfg->screenbar_offset ||
+        sb->last_plain != sb->cfg->screenbar_plain || pictures_changed(sb) ||
         rt_strcmp(sb->last_hide, sb->cfg->screenbar_hide) != 0) {
         screenbar_close(sb);
         screenbar_open(sb);

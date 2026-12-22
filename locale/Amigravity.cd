@@ -842,3 +842,27 @@ Thumbnails on bar:
 MC_MSG_LBL_BAR_MAP (280//)
 Map on bar:
 ;
+MC_MSG_LBL_BAR_LOOK (281//)
+Bar icons:
+;
+MC_MSG_BAR_LOOK_SYSTEM (282//)
+Like system gadgets
+;
+MC_MSG_BAR_LOOK_PLAIN (283//)
+Plain symbols
+;
+MC_MSG_REQ_BARIMG (284//)
+Choose a picture for the bar
+;
+MC_MSG_HELP_BARIMG (285//)
+Your own picture: PNG with transparency, IFF or an icon.\nEmpty = drawn by the program.
+;
+MC_MSG_SEC_STYLE (286//)
+Style
+;
+MC_MSG_SEC_ICONS (287//)
+Icons
+;
+MC_MSG_SEC_WINDOWS (288//)
+Windows
+;

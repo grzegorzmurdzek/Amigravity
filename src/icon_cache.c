@@ -1030,7 +1030,7 @@ void icon_cache_get_by_path_sized(const char *path, struct Screen *scr,
 
     memset(out, 0, sizeof(*out));
     if (!path || !path[0] || !scr || !IconBase) return;
-    if (large_sz < 16 || large_sz > 64) large_sz = MC_ICON_LARGE_SZ;
+    if (large_sz < 8 || large_sz > 64) large_sz = MC_ICON_LARGE_SZ;
 
     rt_strncpy(key, g_picture ? "PIC:" : "PATH:", sizeof(key));
     rt_strcat_safe(key, path, sizeof(key));

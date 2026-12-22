@@ -845,3 +845,27 @@ Miniatures barre :
 MC_MSG_LBL_BAR_MAP
 Carte barre :
 ;
+MC_MSG_LBL_BAR_LOOK
+Icônes barre :
+;
+MC_MSG_BAR_LOOK_SYSTEM
+Comme les gadgets
+;
+MC_MSG_BAR_LOOK_PLAIN
+Symboles simples
+;
+MC_MSG_REQ_BARIMG
+Choisir une image pour la barre
+;
+MC_MSG_HELP_BARIMG
+Votre image : PNG avec transparence, IFF ou icône.\nVide = dessinée par le programme.
+;
+MC_MSG_SEC_STYLE
+Style
+;
+MC_MSG_SEC_ICONS
+Icônes
+;
+MC_MSG_SEC_WINDOWS
+Fenêtres
+;

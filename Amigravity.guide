@@ -21,7 +21,7 @@
     @{" Separators & Extra Docks    " link MultiDock}   Organize your workspace
     @{" Ops Window Overview         " link Ops}   Thumbnails, minimap & tiling
 
-    @{" MUI Preferences             " link Prefs}   All 4 tabs explained
+    @{" MUI Preferences             " link Prefs}   All sections explained
     @{" Presets & 3D Skins          " link Presets}   Instant themes & custom skins
     @{" Plugins (.mcbar / .mcdock)  " link Plugins}   Screenbar & live dock icons
     @{" Languages & Locales         " link Locales}   10 included languages
@@ -146,7 +146,7 @@ it can find @{i}Plugins/@{ui}, @{i}Presets/@{ui} and @{i}Catalogs/@{ui}.
     ({} expands to dropped file paths)
 
 @{b}Open windows in Dock:@{ub}
-  Choose in Preferences -> Dock -> "Open windows in Dock":
+  Choose in Preferences -> Windows -> "Open windows in Dock":
     * All programs (default)
     * Pinned only
     * Don't show
@@ -171,20 +171,20 @@ it can find @{i}Plugins/@{ui}, @{i}Presets/@{ui} and @{i}Catalogs/@{ui}.
 
 The Dock is more than a row of shortcuts. A dot under an icon means that
 the program is running, and the active program has a dot of another color.
-Shape and both colors: Preferences -> Extras. A second icon image can also
-mark running programs (Preferences -> Dock -> "Second icon image").
+Shape and both colors: Preferences -> Icons. A second icon image can also
+mark running programs (Preferences -> Windows -> "Second icon image").
 
 @{b}Switching windows@{ub}
 
   * Click the icon of a running program to bring its windows to the front.
   * Point at the icon to see its windows, then click one of them. Turn this
-    on in Preferences -> Dock -> "Hover window preview", as thumbnails or
+    on in Preferences -> Windows -> "Hover window preview", as thumbnails or
     as titles only.
   * Right-click the icon -> "To front", "To back" or "Quit program".
 
 @{b}Grouping windows@{ub}
 
-"Group app windows" (Preferences -> Dock) keeps all windows of a program
+"Group app windows" (Preferences -> Windows) keeps all windows of a program
 under one icon. Without it every window has its own icon. To decide for a
 single program, right-click its icon and tick "Always group app windows"
 or "Never group app windows".
@@ -219,7 +219,7 @@ Divide icons into logical groups:
   * RMB on an icon -> "Add separator after icon"
   * RMB on Dock background -> "Add separator" (at the end)
 Separators can be dragged just like icons and removed via their menu.
-Styles (Preferences -> Extras): 3D bevel, Thin line, Dotted, Gap only,
+Styles (Preferences -> Icons): 3D bevel, Thin line, Dotted, Gap only,
 Double bevel (AmiDock), 3D bar (ToolManager), or Custom image (PNG/IFF,
 e.g. @{i}Presets/Separators/Grip.png@{ui}).
 
@@ -253,24 +253,40 @@ Ops Dock icon.
 @endnode
 
 @node Prefs "MUI Preferences"
-@{b}MUI Preferences (4 Tabs)@{ub}
+@{b}MUI Preferences@{ub}
 
 Open via RMB on Dock background -> "Preferences... (MUI)" or Exchange.
 @{b}Use@{ub} writes to ENV:, @{b}Save@{ub} writes to ENV: and ENVARC:,
 @{b}Test@{ub} tries everything, hotkey included, and saves nothing,
 @{b}Cancel@{ub} goes back to the previous settings.
 
-  * @{b}Dock:@{ub} position, alignment, visibility (Normal / Raise at edge /
-    Always on top / Auto-hide), slide speed, folding arrow, launch clock,
-    hover preview, grouping, open windows filter, Ops icon toggle.
-  * @{b}Look:@{ub} built-in presets + "Save As", bar style, icon size
-    (24/36/48 px), padding & spacing, background (Auto / Transparent /
-    Gray / Dark / Custom / Wallpaper / Skin), frame, opacity & menu opacity.
-  * @{b}Extras:@{ub} label colors & shadow, indicator dot style & colors,
-    separator style & custom image, active highlight style, preview colors.
-  * @{b}Ops & Bar:@{ub} hotkey, default Ops mode, live auto-refresh, and
-    a checkmark for each thing on the top bar: Ops, thumbnails, map and the
-    installed *.mcbar plugins (clock, free memory). Nothing ticked = no bar.
+Choose a section in the list on the left (mouse or cursor keys):
+
+  * @{b}Dock:@{ub} on/off, position, alignment, visibility (Normal / Raise at
+    edge / Always on top / Auto-hide), slide speed, folding arrow.
+  * @{b}Style:@{ub} built-in presets + "Save As", background (Auto /
+    Transparent / Gray / Dark / Custom / Wallpaper / Skin), frame, opacity
+    & menu opacity.
+  * @{b}Icons:@{ub} bar style, icon size (24/36/48 px), padding & spacing,
+    launch clock, indicator dot style & colors, separator style & custom
+    image, active highlight style.
+  * @{b}Labels:@{ub} label colors & shadow, tooltip.
+  * @{b}Windows:@{ub} grouping, open windows filter, second icon image, hover
+    preview and its colors.
+  * @{b}Ops:@{ub} hotkey, default Ops mode, live auto-refresh, Ops icon toggle.
+  * @{b}Top bar:@{ub} a checkmark for each thing on it: Ops, thumbnails, map
+    and the installed *.mcbar plugins (clock, free memory). Nothing ticked =
+    no bar.
+    @{b}Bar icons@{ub} says how the buttons look: like the gadgets of your system
+    (where these are closed buttons, e.g. with VisualPrefs) or as plain symbols
+    in the colors of the title bar. Other systems always get the symbols.
+    Each button can also have a picture of your own: write its file name next
+    to the checkmark or choose it with "...". PNG with transparency, other
+    picture formats with a datatype and icons (.info) will do; the picture is
+    scaled to the height of the bar. An empty name brings the drawn symbol back.
+    A ready set is in @{i}Presets/BarIcons/Color@{ui}.
+
+The settings of an extra Dock have the first four sections only.
 
 Shortcuts: S/U/C (Save/Use/Cancel), Esc (Cancel), Amiga+H (Hide),
 Amiga+Q (Quit), Amiga+D (Defaults), Amiga+L (Last saved), Amiga+R (Restore).
@@ -293,7 +309,7 @@ preview icon. Example screenshots are in @{i}Presets/Screenshots/@{ui}:
   * Slate Blue   Cool blue tone inspired by classic Amiga themes
   * Compact Bar  Minimal 24 px bar without labels
 
-Apply from Preferences -> Look -> "Preset", by double-clicking any preset
+Apply from Preferences -> Style -> "Preset", by double-clicking any preset
 icon in @{i}Presets/@{ui}, or from Shell: @{i}Amigravity PRESET=<file>@{ui}.
 
 @endnode
@@ -408,6 +424,10 @@ DONOTWAIT), never copy the binary itself into SYS:WBStartup.
     get their dot at the pinned icon too.
   * New preset: Clear Glass.
   * Top bar: separate checkmarks for Ops, thumbnails, map, clock and memory.
+  * Preferences: a list of sections on the left instead of tabs; related
+    settings are now together and the window is lower.
+  * Top bar: new icons that suit any palette and system gadgets, and your own
+    pictures with transparency.
   * Preferences have a Test button that tries the settings without saving.
   * Menus and the top bar open reliably while Preferences are open.
   * The Dock closes and reopens by itself when Workbench is reset after a

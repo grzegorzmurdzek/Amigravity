@@ -845,3 +845,27 @@ Miniaturen in balk:
 MC_MSG_LBL_BAR_MAP
 Kaart in balk:
 ;
+MC_MSG_LBL_BAR_LOOK
+Balkpictogrammen:
+;
+MC_MSG_BAR_LOOK_SYSTEM
+Als systeemgadgets
+;
+MC_MSG_BAR_LOOK_PLAIN
+Eenvoudige symbolen
+;
+MC_MSG_REQ_BARIMG
+Kies een afbeelding voor de balk
+;
+MC_MSG_HELP_BARIMG
+Eigen afbeelding: PNG met transparantie, IFF of pictogram.\nLeeg = getekend door het programma.
+;
+MC_MSG_SEC_STYLE
+Stijl
+;
+MC_MSG_SEC_ICONS
+Pictogrammen
+;
+MC_MSG_SEC_WINDOWS
+Vensters
+;

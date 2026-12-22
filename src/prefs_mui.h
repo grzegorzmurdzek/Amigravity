@@ -52,6 +52,9 @@ typedef struct McPrefsMui {
     APTR cyc_mode;
     APTR chk_bar[3];        /* screen bar buttons, in MC_BAR_#? order */
     APTR sld_sboffset;
+    APTR str_bar[3];
+    APTR btn_bar[3];
+    APTR cyc_bar_look;
     APTR cyc_bg;
     APTR cyc_frame;
     APTR sld_opacity;

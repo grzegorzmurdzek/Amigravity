@@ -36,7 +36,8 @@ Key Features
     - Mode 1: live thumbnails with instant search filter
     - Mode 2: interactive screen map / minimap
     - One-key tiling: F5 (Left 1/2), F6 (Right 1/2), F7 (Max), F8 (Center)
-* Native MUI 3.8+ Preferences window (4 tabs: Dock, Look, Extras, Ops & Bar)
+* Native MUI 3.8+ Preferences window (Dock, Style, Icons, Labels,
+  Windows, Ops, Top bar)
 * Extensible plugin system (Plugins/):
     - Screenbar plugins (*.mcbar): clock.mcbar, memory.mcbar
     - Live Dock icon plugins (*.mcdock): Ops, analog clock, digital clock,
@@ -58,6 +59,9 @@ Changes (update of 22.12.2026)
   get their dot at the pinned icon too
 * New preset: Clear Glass
 * Top bar: separate checkmarks for Ops, thumbnails, map, clock and memory
+* Preferences: a list of sections on the left instead of tabs
+* Top bar: new icons that suit any palette and system gadgets, and your own
+  pictures with transparency
 * Test button in Preferences tries the settings without saving them
 * Menus and the top bar open reliably while Preferences are open
 * Long menus use several columns on small screens

@@ -845,3 +845,27 @@ Miniatyrer i list:
 MC_MSG_LBL_BAR_MAP
 Karta i list:
 ;
+MC_MSG_LBL_BAR_LOOK
+Listikoner:
+;
+MC_MSG_BAR_LOOK_SYSTEM
+Som systemet
+;
+MC_MSG_BAR_LOOK_PLAIN
+Enkla symboler
+;
+MC_MSG_REQ_BARIMG
+Välj bild för listen
+;
+MC_MSG_HELP_BARIMG
+Egen bild: PNG med transparens, IFF eller ikon.\nTomt = ritas av programmet.
+;
+MC_MSG_SEC_STYLE
+Stil
+;
+MC_MSG_SEC_ICONS
+Ikoner
+;
+MC_MSG_SEC_WINDOWS
+Fönster
+;

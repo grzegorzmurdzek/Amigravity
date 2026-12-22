@@ -43,7 +43,8 @@ enum {
     RET_PREFS_DEFAULTS,
     RET_PREFS_LASTSAVED,
     RET_PREFS_RESTORE,
-    RET_PREFS_TEST
+    RET_PREFS_TEST,
+    RET_PREFS_PICK_BAR   /* and the two after it */
 };
 
 static void mui_notify_retid(APTR src, ULONG attr, ULONG trig_val, APTR app, ULONG retid) {
@@ -64,6 +65,29 @@ static void mui_notify_retid(APTR src, ULONG attr, ULONG trig_val, APTR app, ULO
     msg.p1 = MUIM_Application_ReturnID;
     msg.p2 = retid;
     CallHookPkt(&OCLASS(src)->cl_Dispatcher, src, &msg);
+}
+
+/* A new selection in the list turns the page. */
+static void mui_notify_page(APTR list, APTR pages) {
+    struct {
+        ULONG MethodID;
+        ULONG TrigAttr;
+        ULONG TrigVal;
+        APTR DestObj;
+        ULONG FollowParams;
+        ULONG p1;
+        ULONG p2;
+        ULONG p3;
+    } msg;
+    msg.MethodID = MUIM_Notify;
+    msg.TrigAttr = MUIA_List_Active;
+    msg.TrigVal = MUIV_EveryTime;
+    msg.DestObj = pages;
+    msg.FollowParams = 3;
+    msg.p1 = MUIM_Set;
+    msg.p2 = MUIA_Group_ActivePage;
+    msg.p3 = MUIV_TriggerValue;
+    CallHookPkt(&OCLASS(list)->cl_Dispatcher, list, &msg);
 }
 
 static APTR make_label(const char *txt) {
@@ -689,6 +713,31 @@ static void pick_wallpaper_file(McPrefsMui *pm) {
     }
 }
 
+/* [x] [picture file] [Choose]; an empty name means the program's own symbol. */
+static APTR make_bar_row(McPrefsMui *pm, int i) {
+    struct TagItem t[6];
+    t[0].ti_Tag = MUIA_Group_Horiz;   t[0].ti_Data = TRUE;
+    t[1].ti_Tag = MUIA_Group_Spacing; t[1].ti_Data = 4;
+    t[2].ti_Tag = MUIA_Group_Child;   t[2].ti_Data = (ULONG)pm->chk_bar[i];
+    t[3].ti_Tag = MUIA_Group_Child;   t[3].ti_Data = (ULONG)pm->str_bar[i];
+    t[4].ti_Tag = MUIA_Group_Child;   t[4].ti_Data = (ULONG)pm->btn_bar[i];
+    t[5].ti_Tag = TAG_DONE;           t[5].ti_Data = 0;
+    return MUI_NewObjectA(MUIC_Group, t);
+}
+
+static void pick_bar_image(McPrefsMui *pm, int i) {
+    char full[128];
+    const char *cur = (const char *)get_mui_attr(pm->str_bar[i], MUIA_String_Contents);
+    if (!cur || !cur[0]) cur = "PROGDIR:Presets/BarIcons/";
+    if (pick_asl_file(prefs_mui_get_window(pm), NULL, mc_str(MC_MSG_REQ_BARIMG),
+                      cur, FALSE, NULL, full, sizeof(full))) {
+        struct TagItem st[2];
+        st[0].ti_Tag = MUIA_String_Contents; st[0].ti_Data = (ULONG)full;
+        st[1].ti_Tag = TAG_DONE;             st[1].ti_Data = 0;
+        SetAttrsA(pm->str_bar[i], st);
+    }
+}
+
 static void pick_separator_file(McPrefsMui *pm) {
     char full[160];
     const char *cur = (const char *)get_mui_attr(pm->str_sep_image, MUIA_String_Contents);
@@ -721,7 +770,7 @@ static ULONG g_preset_sel;
 static McConfig g_own_look;  /* what was there before a style was tried */
 static BOOL g_own_valid;
 #define STYLE_NAME_MAX 26    /* room left for ".info" in a file name */
-static APTR g_reg_pages;     /* the tab stays put when the window is rebuilt */
+static APTR g_reg_pages;     /* the section stays put when the window is rebuilt */
 static ULONG g_reg_page;
 
 static int scan_presets(void) {
@@ -866,10 +915,25 @@ static APTR make_menu(const char *title, APTR a, APTR b, APTR c) {
     return MUI_NewObjectA(MUIC_Menu, t);
 }
 
+/* One section of the settings: its groups from the top, NULL ones left out. */
+static APTR make_page(APTR g1, APTR g2, APTR g3) {
+    struct TagItem t[6];
+    int k = 0;
+    t[k].ti_Tag = MUIA_Group_VertSpacing; t[k++].ti_Data = 6;
+    if (g1) add_child(t, &k, g1, TRUE);
+    if (g2) add_child(t, &k, g2, TRUE);
+    if (g3) add_child(t, &k, g3, TRUE);
+    add_child(t, &k, make_spacer(), TRUE);
+    t[k].ti_Tag = TAG_DONE;               t[k].ti_Data = 0;
+    return MUI_NewObjectA(MUIC_Group, t);
+}
+
 BOOL prefs_mui_open(McPrefsMui *pm) {
     int bar_i;
     APTR mi_hide, mi_quit, mi_defaults, mi_lastsaved, mi_restore, menustrip;
-    static const char *reg_titles[5];
+    static const char *sec_titles[8];
+    APTR sec_pages[7];
+    int n_sec = 0;
     static const char *style_entries[3];
     static const char *pos_entries[4];
     static const char *align_entries[4];
@@ -894,16 +958,10 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     BOOL extra;
     int n_targets = 1, target_idx = 0;
 
-    APTR grp_layout, grp_behav, grp_icons, grp_preset, page_dock;
-    APTR grp_bg, grp_wall, grp_lbl, grp_pv, grp_dots, page_look, page_marks;
-    APTR grp_mc, grp_bar, txt_hint, page_mc;
-    APTR reg_pages, grp_btns, root;
-
-    reg_titles[0] = mc_str(MC_MSG_TAB_GENERAL);
-    reg_titles[1] = mc_str(MC_MSG_TAB_LOOK);
-    reg_titles[2] = mc_str(MC_MSG_TAB_MARKS);
-    reg_titles[3] = mc_str(MC_MSG_TAB_MC);
-    reg_titles[4] = NULL;
+    APTR grp_layout, grp_behav, grp_icons, grp_preset;
+    APTR grp_bg, grp_wall, grp_lbl, grp_pv, grp_dots;
+    APTR grp_mc, grp_bar, txt_hint;
+    APTR lst_sec, lv_sec, grp_pages, grp_main, grp_btns, root;
 
     style_entries[0] = mc_str(MC_MSG_STYLE_MACOS);
     style_entries[1] = mc_str(MC_MSG_STYLE_TASKBAR);
@@ -1078,6 +1136,21 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     pm->str_popkey   = make_string(pm->live_cfg->popkey, 63);
     pm->cyc_mode     = make_cycle(mode_entries, pm->live_cfg->mode == MC_MODE_OVERVIEW ? 1UL : 0UL);
     for (bar_i = 0; bar_i < 3; bar_i++) pm->chk_bar[bar_i] = make_check(bar_icon_on(pm->live_cfg, bar_i));
+    for (bar_i = 0; bar_i < 3; bar_i++) {
+        struct TagItem st[2];
+        pm->str_bar[bar_i] = make_string(pm->live_cfg->bar_image[bar_i], 127);
+        pm->btn_bar[bar_i] = make_compact_button("...");
+        st[0].ti_Tag = MUIA_ShortHelp; st[0].ti_Data = (ULONG)mc_str(MC_MSG_HELP_BARIMG);
+        st[1].ti_Tag = TAG_DONE;       st[1].ti_Data = 0;
+        if (pm->str_bar[bar_i]) SetAttrsA(pm->str_bar[bar_i], st);
+    }
+    {
+        static const char *look_entries[3];
+        look_entries[0] = mc_str(MC_MSG_BAR_LOOK_SYSTEM);
+        look_entries[1] = mc_str(MC_MSG_BAR_LOOK_PLAIN);
+        look_entries[2] = NULL;
+        pm->cyc_bar_look = make_cycle(look_entries, pm->live_cfg->screenbar_plain ? 1UL : 0UL);
+    }
     pm->sld_sboffset = make_slider(0, 300, (LONG)pm->live_cfg->screenbar_offset);
     {
         int i;
@@ -1119,7 +1192,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     pm->btn_cancel = make_button(mc_str(MC_MSG_BTN_CANCEL));
 
     {
-        struct TagItem t[30];
+        struct TagItem t[34];
         int k = 0;
         t[k].ti_Tag = MUIA_Frame;              t[k++].ti_Data = MUIV_Frame_Group;
         t[k].ti_Tag = MUIA_FrameTitle;         t[k++].ti_Data = (ULONG)mc_str(MC_MSG_GRP_LAYOUT);
@@ -1143,6 +1216,8 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
         add_child(t, &k, pm->cyc_vis, !extra);
         add_child(t, &k, make_label2(mc_str(MC_MSG_LBL_SLIDE)), !extra);
         add_child(t, &k, pm->cyc_slide, !extra);
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_FOLD));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pm->chk_fold);
         t[k].ti_Tag = TAG_DONE;                t[k++].ti_Data = 0;
         grp_layout = MUI_NewObjectA(MUIC_Group, t);
     }
@@ -1156,41 +1231,22 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
         t[k].ti_Tag = MUIA_Group_Columns;      t[k++].ti_Data = 2;
         t[k].ti_Tag = MUIA_Group_HorizSpacing; t[k++].ti_Data = 8;
         t[k].ti_Tag = MUIA_Group_VertSpacing;  t[k++].ti_Data = 4;
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_TOOLTIP));
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pm->chk_tooltip);
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_FOLD));
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pm->chk_fold);
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_CLOCK));
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pm->chk_clock);
-        add_child(t, &k, make_label2(mc_str(MC_MSG_LBL_HOVER_PREV)), !extra);
-        add_child(t, &k, pm->cyc_hover_prev, !extra);
-        add_child(t, &k, make_label2(mc_str(MC_MSG_LBL_PV_STYLE)), !extra);
-        add_child(t, &k, pm->cyc_pv_style, !extra);
-        add_child(t, &k, make_label(mc_str(MC_MSG_LBL_GROUP_WINS)), !extra);
-        add_child(t, &k, make_left_row(pm->chk_group), !extra);
-        add_child(t, &k, make_label2(mc_str(MC_MSG_LBL_DOCK_WINS)), !extra);
-        add_child(t, &k, pm->cyc_wins, !extra);
-        add_child(t, &k, make_label2(mc_str(MC_MSG_LBL_RUN_ICON)), !extra);
-        add_child(t, &k, pm->cyc_run_icon, !extra);
-        add_child(t, &k, make_label(mc_str(MC_MSG_LBL_MC_ICON)), !extra);
-        add_child(t, &k, make_left_row(pm->chk_mcicon), !extra);
+        add_child(t, &k, make_label(mc_str(MC_MSG_LBL_GROUP_WINS)), TRUE);
+        add_child(t, &k, make_left_row(pm->chk_group), TRUE);
+        add_child(t, &k, make_label2(mc_str(MC_MSG_LBL_DOCK_WINS)), TRUE);
+        add_child(t, &k, pm->cyc_wins, TRUE);
+        add_child(t, &k, make_label2(mc_str(MC_MSG_LBL_RUN_ICON)), TRUE);
+        add_child(t, &k, pm->cyc_run_icon, TRUE);
+        add_child(t, &k, make_label2(mc_str(MC_MSG_LBL_HOVER_PREV)), TRUE);
+        add_child(t, &k, pm->cyc_hover_prev, TRUE);
+        add_child(t, &k, make_label2(mc_str(MC_MSG_LBL_PV_STYLE)), TRUE);
+        add_child(t, &k, pm->cyc_pv_style, TRUE);
         t[k].ti_Tag = TAG_DONE;                t[k++].ti_Data = 0;
         grp_behav = MUI_NewObjectA(MUIC_Group, t);
     }
 
     {
-        struct TagItem t[5];
-        t[0].ti_Tag = MUIA_Group_VertSpacing; t[0].ti_Data = 6;
-        t[1].ti_Tag = MUIA_Group_Child;       t[1].ti_Data = (ULONG)grp_layout;
-        t[2].ti_Tag = MUIA_Group_Child;       t[2].ti_Data = (ULONG)grp_behav;
-        /* starts at the top also when another page makes the window taller */
-        t[3].ti_Tag = MUIA_Group_Child;       t[3].ti_Data = (ULONG)make_spacer();
-        t[4].ti_Tag = TAG_DONE;               t[4].ti_Data = 0;
-        page_dock = MUI_NewObjectA(MUIC_Group, t);
-    }
-
-    {
-        struct TagItem t[22];
+        struct TagItem t[34];
         int k = 0;
         t[k].ti_Tag = MUIA_Frame;              t[k++].ti_Data = MUIV_Frame_Group;
         t[k].ti_Tag = MUIA_FrameTitle;         t[k++].ti_Data = (ULONG)mc_str(MC_MSG_GRP_ICONS);
@@ -1210,6 +1266,8 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->sld_spacing;
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_TRANS_ICONS));
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pm->chk_trans_icons);
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_CLOCK));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pm->chk_clock);
         t[k].ti_Tag = TAG_DONE;                t[k++].ti_Data = 0;
         grp_icons = MUI_NewObjectA(MUIC_Group, t);
     }
@@ -1281,7 +1339,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     }
 
     {
-        struct TagItem t[20];
+        struct TagItem t[34];
         int k = 0;
         t[k].ti_Tag = MUIA_Frame;              t[k++].ti_Data = MUIV_Frame_Group;
         t[k].ti_Tag = MUIA_FrameTitle;         t[k++].ti_Data = (ULONG)mc_str(MC_MSG_GRP_LABELS);
@@ -1299,6 +1357,8 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pm->chk_lbl_shadow);
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_SHADOW_COLOR));
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pm->pop_shadow_color);
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_TOOLTIP));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pm->chk_tooltip);
         t[k].ti_Tag = TAG_DONE;                t[k++].ti_Data = 0;
         grp_lbl = MUI_NewObjectA(MUIC_Group, t);
     }
@@ -1368,31 +1428,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     }
 
     {
-        struct TagItem t[8];
-        int k = 0;
-        t[k].ti_Tag = MUIA_Group_VertSpacing; t[k++].ti_Data = 6;
-        add_child(t, &k, grp_preset, TRUE);
-        add_child(t, &k, grp_icons, TRUE);
-        add_child(t, &k, grp_bg, TRUE);
-        add_child(t, &k, make_spacer(), TRUE);
-        t[k].ti_Tag = TAG_DONE;               t[k++].ti_Data = 0;
-        page_look = MUI_NewObjectA(MUIC_Group, t);
-    }
-
-    {
-        struct TagItem t[8];
-        int k = 0;
-        t[k].ti_Tag = MUIA_Group_VertSpacing; t[k++].ti_Data = 6;
-        add_child(t, &k, grp_lbl, TRUE);
-        add_child(t, &k, grp_dots, !extra);   /* running marks and previews are */
-        add_child(t, &k, grp_pv, !extra);     /* for open windows */
-        add_child(t, &k, make_spacer(), TRUE);
-        t[k].ti_Tag = TAG_DONE;               t[k++].ti_Data = 0;
-        page_marks = MUI_NewObjectA(MUIC_Group, t);
-    }
-
-    {
-        struct TagItem t[14];
+        struct TagItem t[34];
         int k = 0;
         t[k].ti_Tag = MUIA_Frame;              t[k++].ti_Data = MUIV_Frame_Group;
         t[k].ti_Tag = MUIA_FrameTitle;         t[k++].ti_Data = (ULONG)mc_str(MC_MSG_GRP_MC);
@@ -1406,6 +1442,8 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->cyc_mode;
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_OPS_REFRESH));
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pm->chk_ops_refresh);
+        add_child(t, &k, make_label(mc_str(MC_MSG_LBL_MC_ICON)), TRUE);
+        add_child(t, &k, make_left_row(pm->chk_mcicon), TRUE);
         t[k].ti_Tag = TAG_DONE;                t[k++].ti_Data = 0;
         grp_mc = MUI_NewObjectA(MUIC_Group, t);
     }
@@ -1423,14 +1461,16 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
             static const McStrId bar_ids[3] = { MC_MSG_LBL_BAR_OPS, MC_MSG_LBL_BAR_THUMBS, MC_MSG_LBL_BAR_MAP };
             int i;
             for (i = 0; i < 3; i++) {
-                t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)make_label(mc_str(bar_ids[i]));
-                t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)make_left_row(pm->chk_bar[i]);
+                t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)make_label2(mc_str(bar_ids[i]));
+                t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)make_bar_row(pm, i);
             }
             for (i = 0; i < g_plug_count; i++) {
                 t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)make_label(plugin_label(i));
                 t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)make_left_row(pm->chk_plug[i]);
             }
         }
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_BAR_LOOK));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->cyc_bar_look;
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_SCRBAR_OFF));
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->sld_sboffset;
         t[k].ti_Tag = TAG_DONE;                t[k++].ti_Data = 0;
@@ -1447,40 +1487,66 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
         txt_hint = MUI_NewObjectA(MUIC_Text, tt);
     }
 
-    {
-        struct TagItem t[7];
-        t[0].ti_Tag = MUIA_Group_VertSpacing; t[0].ti_Data = 6;
-        t[1].ti_Tag = MUIA_Group_Child;       t[1].ti_Data = (ULONG)grp_mc;
-        t[2].ti_Tag = MUIA_Group_Child;       t[2].ti_Data = (ULONG)grp_bar;
-        t[3].ti_Tag = MUIA_Group_Child;       t[3].ti_Data = (ULONG)txt_hint;
-        t[4].ti_Tag = MUIA_Group_Child;       t[4].ti_Data = (ULONG)make_spacer();
-        t[5].ti_Tag = TAG_DONE;               t[5].ti_Data = 0;
-        page_mc = MUI_NewObjectA(MUIC_Group, t);
+    /* The sections follow what is set, and the list on the left can name them in full. */
+    sec_titles[n_sec] = mc_str(MC_MSG_TAB_GENERAL);
+    sec_pages[n_sec++] = make_page(grp_layout, extra ? NULL : txt_hint, NULL);
+    sec_titles[n_sec] = mc_str(MC_MSG_SEC_STYLE);
+    sec_pages[n_sec++] = make_page(grp_preset, grp_bg, NULL);
+    sec_titles[n_sec] = mc_str(MC_MSG_SEC_ICONS);
+    sec_pages[n_sec++] = make_page(grp_icons, extra ? NULL : grp_dots, NULL);
+    sec_titles[n_sec] = mc_str(MC_MSG_GRP_LABELS_SHORT);
+    sec_pages[n_sec++] = make_page(grp_lbl, NULL, NULL);
+    if (extra) {
+        /* open windows, Ops and the screen bar belong to the program, not to this Dock */
+        leave_out(txt_hint);
+        leave_out(grp_dots);
+        leave_out(grp_behav);
+        leave_out(grp_pv);
+        leave_out(grp_mc);
+        leave_out(grp_bar);
+    } else {
+        sec_titles[n_sec] = mc_str(MC_MSG_SEC_WINDOWS);
+        sec_pages[n_sec++] = make_page(grp_behav, grp_pv, NULL);
+        sec_titles[n_sec] = "Ops";
+        sec_pages[n_sec++] = make_page(grp_mc, NULL, NULL);
+        sec_titles[n_sec] = mc_str(MC_MSG_GRP_BAR);
+        sec_pages[n_sec++] = make_page(grp_bar, NULL, NULL);
     }
+    sec_titles[n_sec] = NULL;
 
     {
-        struct TagItem rt[7];
-        rt[0].ti_Tag = MUIA_Register_Titles; rt[0].ti_Data = (ULONG)reg_titles;
-        rt[1].ti_Tag = MUIA_Group_Child;     rt[1].ti_Data = (ULONG)page_dock;
-        rt[2].ti_Tag = MUIA_Group_Child;     rt[2].ti_Data = (ULONG)page_look;
-        rt[3].ti_Tag = MUIA_Group_Child;     rt[3].ti_Data = (ULONG)page_marks;
-        rt[4].ti_Tag = MUIA_Group_Child;     rt[4].ti_Data = (ULONG)page_mc;
-        rt[5].ti_Tag = TAG_DONE;             rt[5].ti_Data = 0;
-        reg_titles[2] = mc_str(extra ? MC_MSG_GRP_LABELS_SHORT : MC_MSG_TAB_MARKS);
-        reg_titles[3] = extra ? NULL : mc_str(MC_MSG_TAB_MC);
-        if (extra) {
-            /* Ops and the screen bar belong to the program, not to this Dock */
-            rt[4].ti_Tag = TAG_DONE;
-            leave_out(page_mc);
-        }
-        reg_pages = MUI_NewObjectA(MUIC_Register, rt);
-        g_reg_pages = reg_pages;
-        if (reg_pages && pm->rebuilding) {
-            struct TagItem st[2];
-            st[0].ti_Tag = MUIA_Group_ActivePage; st[0].ti_Data = g_reg_page;
-            st[1].ti_Tag = TAG_DONE;              st[1].ti_Data = 0;
-            SetAttrsA(reg_pages, st);
-        }
+        struct TagItem t[10];
+        ULONG page = pm->rebuilding ? g_reg_page : 0UL;
+        int k = 0, i;
+        if (page >= (ULONG)n_sec) page = 0;
+
+        t[k].ti_Tag = MUIA_Group_PageMode;    t[k++].ti_Data = TRUE;
+        for (i = 0; i < n_sec; i++) add_child(t, &k, sec_pages[i], TRUE);
+        t[k].ti_Tag = MUIA_Group_ActivePage;  t[k++].ti_Data = page;
+        t[k].ti_Tag = TAG_DONE;               t[k].ti_Data = 0;
+        grp_pages = MUI_NewObjectA(MUIC_Group, t);
+        g_reg_pages = grp_pages;
+
+        t[0].ti_Tag = MUIA_Frame;             t[0].ti_Data = MUIV_Frame_InputList;
+        t[1].ti_Tag = MUIA_List_SourceArray;  t[1].ti_Data = (ULONG)sec_titles;
+        t[2].ti_Tag = MUIA_List_AdjustWidth;  t[2].ti_Data = TRUE;
+        t[3].ti_Tag = MUIA_List_Active;       t[3].ti_Data = page;
+        t[4].ti_Tag = TAG_DONE;               t[4].ti_Data = 0;
+        lst_sec = MUI_NewObjectA(MUIC_List, t);
+
+        t[0].ti_Tag = MUIA_Listview_List;        t[0].ti_Data = (ULONG)lst_sec;
+        t[1].ti_Tag = MUIA_Listview_ScrollerPos; t[1].ti_Data = MUIV_Listview_ScrollerPos_None;
+        t[2].ti_Tag = MUIA_CycleChain;           t[2].ti_Data = 1;
+        t[3].ti_Tag = TAG_DONE;                  t[3].ti_Data = 0;
+        lv_sec = MUI_NewObjectA(MUIC_Listview, t);
+        if (lst_sec && grp_pages) mui_notify_page(lst_sec, grp_pages);
+
+        t[0].ti_Tag = MUIA_Group_Horiz;     t[0].ti_Data = TRUE;
+        t[1].ti_Tag = MUIA_Group_Spacing;   t[1].ti_Data = 8;
+        t[2].ti_Tag = MUIA_Group_Child;     t[2].ti_Data = (ULONG)lv_sec;
+        t[3].ti_Tag = MUIA_Group_Child;     t[3].ti_Data = (ULONG)grp_pages;
+        t[4].ti_Tag = TAG_DONE;             t[4].ti_Data = 0;
+        grp_main = MUI_NewObjectA(MUIC_Group, t);
     }
 
     {
@@ -1508,7 +1574,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
             rt[3].ti_Tag = TAG_DONE;         rt[3].ti_Data = 0;
             t[k].ti_Tag = MUIA_Group_Child;   t[k++].ti_Data = (ULONG)MUI_NewObjectA(MUIC_Group, rt);
         }
-        t[k].ti_Tag = MUIA_Group_Child;       t[k++].ti_Data = (ULONG)reg_pages;
+        t[k].ti_Tag = MUIA_Group_Child;       t[k++].ti_Data = (ULONG)grp_main;
         t[k].ti_Tag = MUIA_Group_Child;       t[k++].ti_Data = (ULONG)grp_btns;
         t[k].ti_Tag = TAG_DONE;               t[k++].ti_Data = 0;
         root = MUI_NewObjectA(MUIC_Group, t);
@@ -1517,7 +1583,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     {
         struct TagItem wt[5];
         wt[0].ti_Tag = MUIA_Window_Title;      wt[0].ti_Data = (ULONG)mc_str(MC_MSG_PREFS_TITLE);
-        wt[1].ti_Tag = MUIA_Window_ID;         wt[1].ti_Data = 0x4D435052UL;
+        wt[1].ti_Tag = MUIA_Window_ID;         wt[1].ti_Data = 0x4D435053UL;
         wt[2].ti_Tag = MUIA_Window_RootObject; wt[2].ti_Data = (ULONG)root;
         wt[3].ti_Tag = TAG_DONE;               wt[3].ti_Data = 0;
         pm->win = MUI_NewObjectA(MUIC_Window, wt);
@@ -1609,6 +1675,11 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
             mui_notify_retid(pm->chk_plug[i], MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
         }
     }
+    for (bar_i = 0; bar_i < 3; bar_i++) {
+        mui_notify_retid(pm->str_bar[bar_i], MUIA_String_Acknowledge, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+        mui_notify_retid(pm->btn_bar[bar_i], MUIA_Pressed, FALSE, pm->app, (ULONG)(RET_PREFS_PICK_BAR + bar_i));
+    }
+    mui_notify_retid(pm->cyc_bar_look, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
     mui_notify_retid(pm->sld_sboffset, MUIA_Slider_Level, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
     mui_notify_retid(pm->cyc_mode, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
     mui_notify_retid(pm->cyc_bg, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
@@ -1771,6 +1842,14 @@ static void read_widgets_to_cfg(McPrefsMui *pm, McConfig *cfg, BOOL *popkey_chan
     cfg->edge_raise              = (cfg->dock_visibility == MC_DOCK_VIS_EDGE_RAISE);
     cfg->dock_mc_icon            = (BOOL)get_mui_attr(pm->chk_mcicon, MUIA_Selected);
     read_bar(pm, cfg);
+    {
+        int i;
+        for (i = 0; i < 3; i++) {
+            const char *bp = (const char *)get_mui_attr(pm->str_bar[i], MUIA_String_Contents);
+            rt_strncpy(cfg->bar_image[i], bp ? bp : "", sizeof(cfg->bar_image[i]));
+        }
+    }
+    cfg->screenbar_plain         = (BOOL)(get_mui_attr(pm->cyc_bar_look, MUIA_Cycle_Active) == 1);
     cfg->screenbar_offset        = (UWORD)get_mui_attr(pm->sld_sboffset, MUIA_Slider_Level);
     cfg->mode                    = (get_mui_attr(pm->cyc_mode, MUIA_Cycle_Active) == 1) ? MC_MODE_OVERVIEW : MC_MODE_THUMBNAILS;
     cfg->dock_bg_mode            = (UBYTE)get_mui_attr(pm->cyc_bg, MUIA_Cycle_Active);
@@ -2012,6 +2091,9 @@ void prefs_mui_handle(McPrefsMui *pm, ULONG recvd_sigs, McPrefsResult *out_res) 
         } else if (ret == RET_PREFS_DEFAULTS || ret == RET_PREFS_LASTSAVED || ret == RET_PREFS_RESTORE) {
             reload = ret;
             break;
+        } else if (ret >= RET_PREFS_PICK_BAR && ret < RET_PREFS_PICK_BAR + 3) {
+            pick_bar_image(pm, (int)(ret - RET_PREFS_PICK_BAR));
+            need_preview = TRUE;
         } else if (ret == RET_PREFS_PICK_SEP) {
             pick_separator_file(pm);
             need_preview = TRUE;

@@ -7,6 +7,8 @@
 #include "popup_menu.h"
 
 #define MC_MAX_BAR_PLUGINS 6
+#define MC_SYSBTN_W 40
+#define MC_SYSBTN_H 28
 
 typedef struct McBarSlot {
     struct Library *lib;   /* loaded *.mcbar */
@@ -25,6 +27,9 @@ typedef struct McScreenBar {
 
     UBYTE last_icons;
     UWORD last_offset;
+    BOOL last_plain;
+    char last_image[3][128];
+    UBYTE pictures;        /* MC_BAR_#? with a picture of the user's */
     int hover_btn;
 
     UWORD pen_bar_bg;
@@ -34,6 +39,14 @@ typedef struct McScreenBar {
     UWORD pen_fill;
     LONG pen_accent;
     BOOL accent_alloc;
+
+    /* The screen's own depth gadget without its symbol, as RGB: the look of the
+     * buttons where gadgets are drawn as closed buttons (VisualPrefs). */
+    UWORD pen_trim;
+    WORD sys_w;            /* 0 = classic icons */
+    WORD sys_h;
+    WORD sys_y;
+    UBYTE sys_rgb[MC_SYSBTN_W * MC_SYSBTN_H * 3];
 
     McPopupMenu popup;
 

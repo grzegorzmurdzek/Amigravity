@@ -845,3 +845,27 @@ Miniature su barra:
 MC_MSG_LBL_BAR_MAP
 Mappa su barra:
 ;
+MC_MSG_LBL_BAR_LOOK
+Icone barra:
+;
+MC_MSG_BAR_LOOK_SYSTEM
+Come i gadget
+;
+MC_MSG_BAR_LOOK_PLAIN
+Simboli semplici
+;
+MC_MSG_REQ_BARIMG
+Scegli un'immagine per la barra
+;
+MC_MSG_HELP_BARIMG
+Immagine propria: PNG con trasparenza, IFF o icona.\nVuoto = disegnata dal programma.
+;
+MC_MSG_SEC_STYLE
+Stile
+;
+MC_MSG_SEC_ICONS
+Icone
+;
+MC_MSG_SEC_WINDOWS
+Finestre
+;

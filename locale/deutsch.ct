@@ -845,3 +845,27 @@ Vorschau in Leiste:
 MC_MSG_LBL_BAR_MAP
 Karte in Leiste:
 ;
+MC_MSG_LBL_BAR_LOOK
+Leistensymbole:
+;
+MC_MSG_BAR_LOOK_SYSTEM
+Wie Systemgadgets
+;
+MC_MSG_BAR_LOOK_PLAIN
+Einfache Symbole
+;
+MC_MSG_REQ_BARIMG
+Bild für die Leiste wählen
+;
+MC_MSG_HELP_BARIMG
+Eigenes Bild: PNG mit Transparenz, IFF oder Piktogramm.\nLeer = vom Programm gezeichnet.
+;
+MC_MSG_SEC_STYLE
+Stil
+;
+MC_MSG_SEC_ICONS
+Symbole
+;
+MC_MSG_SEC_WINDOWS
+Fenster
+;

@@ -845,3 +845,27 @@ Miniatury na belce:
 MC_MSG_LBL_BAR_MAP
 Mapa na belce:
 ;
+MC_MSG_LBL_BAR_LOOK
+Ikonki belki:
+;
+MC_MSG_BAR_LOOK_SYSTEM
+Jak gad¿ety systemu
+;
+MC_MSG_BAR_LOOK_PLAIN
+Proste symbole
+;
+MC_MSG_REQ_BARIMG
+Wybierz obrazek na belkê
+;
+MC_MSG_HELP_BARIMG
+W³asny obrazek: PNG z przezroczysto¶ci±, IFF lub ikona.\nPuste = rysuje program.
+;
+MC_MSG_SEC_STYLE
+Styl
+;
+MC_MSG_SEC_ICONS
+Ikony
+;
+MC_MSG_SEC_WINDOWS
+Okna
+;

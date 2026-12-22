@@ -30,7 +30,7 @@
 - **Ops window overview** (`Left Amiga + Tab`) — Mode 1 live thumbnails with instant search filter, Mode 2 interactive screen map / minimap, and one-key tiling (`F5` Left 1/2, `F6` Right 1/2, `F7` Maximize, `F8` Center).
 - **SubDocks & Folder Lists** — Group Workbench icons in frosted nested SubDocks or turn any pinned drawer into a quick popup menu with mini AmigaOS icons (`FOLDERLIST:`).
 - **Separators & Extra Docks** — Draggable separators (7 styles incl. AmiDock, ToolManager & custom PNG) and up to 4 additional floating Docks.
-- **Native MUI 3.8+ Preferences** — 4 tabs (`Dock`, `Look`, `Extras`, `Ops & Bar`) with live preview, a **Test** button that tries settings without saving, `ENV:` / `ENVARC:` support and standard Commodity (`Exchange`) integration.
+- **Native MUI 3.8+ Preferences** — a list of sections (`Dock`, `Style`, `Icons`, `Labels`, `Windows`, `Ops`, `Top bar`) with live preview, a **Test** button that tries settings without saving, `ENV:` / `ENVARC:` support and standard Commodity (`Exchange`) integration.
 - **Presets & 3D glass skins** — `Default`, `Clear Glass`, `Glass`, `Glass Table`, `Graphite`, `Midnight`, `Silver`, `Slate Blue`, and `Compact Bar`.
 - **Extensible C Plugin SDK** — Screenbar plugins (`*.mcbar`: clock, free RAM) and live Dock icon plugins (`*.mcdock`: Ops, analog clock, digital clock, calendar). See `sdk/` and `plugins/`.
 - **10 languages (`locale.library`)** — English built-in default + compiled catalogs for `polski` (ISO-8859-2 + AmigaPL), `deutsch`, `italiano`, `español`, `português`, `français`, `svenska`, `nederlands`, and `czech`.
@@ -43,6 +43,8 @@
 - The Dock closes and reopens by itself when Workbench is reset after a display preferences change.
 - Long menus use several columns on small screens.
 - The top bar has separate checkmarks for Ops, thumbnails, map, clock and free memory.
+- Preferences have a list of sections on the left instead of tabs, with related settings together.
+- New top bar icons suit any palette and the system gadgets; each can be replaced with your own picture (PNG with transparency, `.info`).
 - New **Test** button in Preferences: tries the settings, hotkey included, without saving them.
 - Menus and the top bar open reliably while Preferences are open.
 - Programs whose process has another name than their file (e.g. HippoPlayer) get their dot at the pinned icon too.

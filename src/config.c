@@ -364,6 +364,14 @@ static void apply_kv(McConfig *cfg, const char *key, const char *val) {
         cfg->dock_dot_style = parse_name_idx(val, dot_names, 4, cfg->dock_dot_style);
     } else if (rt_stricmp(key, "DOCK_SEP_IMAGE") == 0) {
         rt_strncpy(cfg->dock_sep_image, val, sizeof(cfg->dock_sep_image));
+    } else if (rt_stricmp(key, "SCREENBAR_LOOK") == 0) {
+        cfg->screenbar_plain = (BOOL)(rt_stricmp(val, "SYMBOLS") == 0);
+    } else if (rt_stricmp(key, "SCREENBAR_IMAGE_OPS") == 0) {
+        rt_strncpy(cfg->bar_image[0], val, sizeof(cfg->bar_image[0]));
+    } else if (rt_stricmp(key, "SCREENBAR_IMAGE_THUMBS") == 0) {
+        rt_strncpy(cfg->bar_image[1], val, sizeof(cfg->bar_image[1]));
+    } else if (rt_stricmp(key, "SCREENBAR_IMAGE_MAP") == 0) {
+        rt_strncpy(cfg->bar_image[2], val, sizeof(cfg->bar_image[2]));
     } else if (rt_stricmp(key, "SCREENBAR_HIDE") == 0) {
         rt_strncpy(cfg->screenbar_hide, val, sizeof(cfg->screenbar_hide));
     } else if (rt_stricmp(key, "DOCK_LAUNCH_CLOCK") == 0) {
@@ -446,6 +454,8 @@ void config_init_defaults(McConfig *cfg) {
     cfg->screenbar_mode = MC_SCRBAR_OFF;
     cfg->screenbar_icons = MC_BAR_OPS;
     cfg->screenbar_offset = 50;
+    cfg->screenbar_plain = FALSE;
+    cfg->bar_image[0][0] = cfg->bar_image[1][0] = cfg->bar_image[2][0] = '\0';
     cfg->dock_hover_preview = MC_HOVER_BOTH;
     cfg->dock_dot_style = MC_DOT_ROUND;
     cfg->dock_sep_style = MC_SEP_BEVEL;
@@ -842,7 +852,7 @@ static BOOL write_prefs_file(CONST_STRPTR path, const char *data, ULONG len) {
 }
 
 static const char *format_prefs(const McConfig *cfg) {
-    static char out[2048];
+    static char out[3584];   /* must fit the 4096 bytes read back */
     const char *bg_name = "AUTO";
     const char *al_name = "CENTER";
     char hex[8];
@@ -949,6 +959,10 @@ static const char *format_prefs(const McConfig *cfg) {
     append_kv_str(out, sizeof(out), "DOCK_DOT_STYLE", dot_names[cfg->dock_dot_style & 3]);
     append_kv_str(out, sizeof(out), "DOCK_SEP_IMAGE", cfg->dock_sep_image);
     append_kv_str(out, sizeof(out), "SCREENBAR_HIDE", cfg->screenbar_hide);
+    append_kv_str(out, sizeof(out), "SCREENBAR_LOOK", cfg->screenbar_plain ? "SYMBOLS" : "SYSTEM");
+    append_kv_str(out, sizeof(out), "SCREENBAR_IMAGE_OPS", cfg->bar_image[0]);
+    append_kv_str(out, sizeof(out), "SCREENBAR_IMAGE_THUMBS", cfg->bar_image[1]);
+    append_kv_str(out, sizeof(out), "SCREENBAR_IMAGE_MAP", cfg->bar_image[2]);
     append_kv_num(out, sizeof(out), "DOCK_TILE_PADDING", (LONG)cfg->dock_tile_pad);
     append_kv_num(out, sizeof(out), "DOCK_SPACING", (LONG)cfg->dock_spacing);
     append_kv_num(out, sizeof(out), "DOCK_SKIN_LIFT", (LONG)cfg->dock_skin_lift);
