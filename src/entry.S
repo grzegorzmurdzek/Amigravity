@@ -51,3 +51,17 @@ mc_backfill_entry:
 	lea	12(%sp),%sp
 	movem.l	(%sp)+,%a2/%a6
 	rts
+
+	.global mc_wb_sc_entry
+	.extern mc_wb_sc_c
+/* AmigaOS Workbench SetupCleanup Hook (V45): A0=Hook, A2=reserved, A1=SetupCleanupHookMsg.
+ * Preserve A2 and A6 (-ffixed-a6) across the C call. Returns LONG in D0. */
+mc_wb_sc_entry:
+	movem.l	%a2/%a6,-(%sp)
+	move.l	%a1,-(%sp)
+	move.l	%a2,-(%sp)
+	move.l	%a0,-(%sp)
+	jsr	mc_wb_sc_c
+	lea	12(%sp),%sp
+	movem.l	(%sp)+,%a2/%a6
+	rts

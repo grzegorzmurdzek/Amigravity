@@ -215,6 +215,9 @@ int amiga_main(void) {
     LONG cx_err = 0;
     BOOL running = TRUE;
     BOOL cx_enabled = TRUE;
+    BOOL wb_closed = FALSE;
+    BOOL wb_reopen_prefs = FALSE;
+    int wb_reopen_ticks = 0;
     int bg_tick = 0;
     BOOL wp_pending = FALSE;  /* a new backdrop waits for Ops to close */
     ULONG slow_due_ms = TICK_MS;   /* ms until the next full tick while polling fast */
@@ -326,6 +329,7 @@ int amiga_main(void) {
 
     ActivateCxObj(broker, 1L);
     rmb_trap_install();
+    wbwatch_sc_install();
 
     overlay_init(&ov, &cfg, reply_port);
     dock_init(&dk, &cfg, app_port, 0, 0, 0);
@@ -396,11 +400,55 @@ int amiga_main(void) {
         }
         wait_mask |= mui_sig;
         wait_mask |= rmb_trap_signal();
+        wait_mask |= wbwatch_sc_sigmask();
         wait_mask |= docks_wait_mask();
 
+        wbwatch_sc_set_active(ov.is_open || dk.is_open || dk.edge_win != NULL ||
+                              docks_any_open() || sb.is_open || g_prefs.is_open);
         win_mgr_set_listed_window(prefs_mui_get_window(&g_prefs));
         dock_set_ops_open(&dk, ov.is_open); /* however it was opened or closed */
         sigs = Wait(wait_mask);
+
+        if (sigs & wbwatch_sc_sigmask()) {
+            BOOL do_cleanup = FALSE, do_setup = FALSE;
+            wbwatch_sc_take(sigs, &do_cleanup, &do_setup);
+            if (do_cleanup) {
+                if (!wb_closed) {
+                    wb_closed = TRUE;
+                    wb_reopen_prefs = g_prefs.is_open;
+                    if (ov.is_open) overlay_close(&ov);
+                    if (g_prefs.is_open) prefs_mui_close(&g_prefs);
+                    if (sb.is_open) screenbar_close(&sb);
+                    docks_close_all();
+                    dock_close(&dk);
+                    win_mgr_set_own_windows(NULL, NULL);
+                    stop_timer(timer_req, &timer_pending);
+                    wbwatch_sc_set_active(FALSE);
+                }
+                wb_reopen_ticks = 12; /* ~2.4s settle before reopening if Setup hook didn't fire */
+            } else if (do_setup && wb_closed) {
+                wb_reopen_ticks = 0;
+                if (wbwatch_wb_is_open()) {
+                    wb_closed = FALSE;
+                    if (cx_enabled) {
+                        if (cfg.dock_enabled && cfg.dock_visibility != MC_DOCK_VIS_AUTOHIDE) {
+                            dock_open(&dk);
+                        }
+                        docks_open_all();
+                        if (cfg.screenbar_mode != MC_SCRBAR_OFF) {
+                            screenbar_open(&sb);
+                        }
+                        if (wb_reopen_prefs) {
+                            prefs_mui_open(&g_prefs);
+                            wb_reopen_prefs = FALSE;
+                        }
+                        win_mgr_set_own_windows(ov.win, dk.win);
+                    }
+                } else {
+                    wb_reopen_ticks = 2;
+                }
+            }
+        }
 
         if (sigs & SIGBREAKF_CTRL_C) {
             running = FALSE;
@@ -550,16 +598,19 @@ int amiga_main(void) {
                         case CXCMD_ENABLE:
                             cx_enabled = TRUE;
                             ActivateCxObj(broker, 1L);
-                            if (cfg.dock_enabled && cfg.dock_visibility != MC_DOCK_VIS_AUTOHIDE && !dk.is_open) {
-                                dock_open(&dk);
-                                win_mgr_set_own_windows(ov.win, dk.win);
-                            }
-                            docks_open_all();
-                            if (cfg.screenbar_mode != MC_SCRBAR_OFF && !sb.is_open) {
-                                screenbar_open(&sb);
+                            if (!wb_closed) {
+                                if (cfg.dock_enabled && cfg.dock_visibility != MC_DOCK_VIS_AUTOHIDE && !dk.is_open) {
+                                    dock_open(&dk);
+                                    win_mgr_set_own_windows(ov.win, dk.win);
+                                }
+                                docks_open_all();
+                                if (cfg.screenbar_mode != MC_SCRBAR_OFF && !sb.is_open) {
+                                    screenbar_open(&sb);
+                                }
                             }
                             break;
                         case CXCMD_UNIQUE:
+                            if (wb_closed) break;
                             if (DeleteFile((CONST_STRPTR)APPLY_MARK)) {
                                 /* started again from a preset: take over what it saved */
                                 char old_key[sizeof(cfg.popkey)];
@@ -620,7 +671,29 @@ int amiga_main(void) {
                     overlay_tick(&ov);
                 }
             }
-            if (do_full && running && cx_enabled) {
+            if (do_full && running && cx_enabled && wb_closed) {
+                if (wb_reopen_ticks > 0) wb_reopen_ticks--;
+                if (wb_reopen_ticks == 0) {
+                    if (wbwatch_wb_is_open()) {
+                        wb_closed = FALSE;
+                        if (cfg.dock_enabled && cfg.dock_visibility != MC_DOCK_VIS_AUTOHIDE) {
+                            dock_open(&dk);
+                        }
+                        docks_open_all();
+                        if (cfg.screenbar_mode != MC_SCRBAR_OFF) {
+                            screenbar_open(&sb);
+                        }
+                        if (wb_reopen_prefs) {
+                            prefs_mui_open(&g_prefs);
+                            wb_reopen_prefs = FALSE;
+                        }
+                        win_mgr_set_own_windows(ov.win, dk.win);
+                    } else {
+                        wb_reopen_ticks = 2; /* keep waiting until WB finishes reopening */
+                    }
+                }
+            }
+            if (do_full && running && cx_enabled && !wb_closed) {
                 if (wbwatch_tick()) wp_pending = TRUE;
                 if (wp_pending && !ov.is_open) {
                     wp_pending = FALSE;
@@ -650,7 +723,10 @@ int amiga_main(void) {
             }
         }
 
-        if (running && timer_open && cx_enabled && !timer_pending &&
+        if (running && timer_open && cx_enabled && wb_closed && !timer_pending) {
+            arm_timer(timer_req, &timer_pending, 200UL);
+            last_arm_ms = 200UL;
+        } else if (running && timer_open && cx_enabled && !wb_closed && !timer_pending &&
             ((cfg.snapshots && !ov.is_open) || (cfg.ops_refresh && ov.is_open) ||
              dk.is_open || sb.is_open || docks_any_open() ||
              (cfg.dock_enabled && cfg.dock_visibility == MC_DOCK_VIS_AUTOHIDE))) {
@@ -665,6 +741,7 @@ int amiga_main(void) {
 cleanup:
     win_mgr_set_own_windows(NULL, NULL);
     prefs_mui_shutdown(&g_prefs);
+    wbwatch_sc_remove();
     rmb_trap_remove();
     screenbar_shutdown(&sb);
     docks_shutdown();

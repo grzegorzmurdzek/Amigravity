@@ -4417,6 +4417,7 @@ BOOL dock_open(McDock *dk) {
 }
 
 void dock_close(McDock *dk) {
+    close_edge_strip(dk);
     close_tooltip(dk);
     fl_close(dk);
     close_subdock(dk);
