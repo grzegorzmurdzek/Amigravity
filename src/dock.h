@@ -221,6 +221,10 @@ typedef struct McDock {
     WORD drop_mark_pos;         /* pixel coordinate of marker line */
     BOOL drop_mark_drawn;       /* drawn directly to screen bitmap while layers locked */
     WORD drop_mark_drawn_pos;   /* coordinate currently drawn directly on screen */
+    WORD drop_mark_old_pos;     /* where it was before; the dragger may put pieces back */
+    UBYTE drop_mark_old_ticks;  /* wipe that place this many times more */
+    UBYTE drop_busy_ticks;      /* ticks in a row with the layers locked: an icon drag */
+    BOOL drop_mark_dirty;       /* drawn past the layers: repaint the Dock after the drag */
 
     /* Launch animation (AmigaOS busy clock + pulsing frame) */
     BOOL ops_open;              /* the Ops overview is showing */

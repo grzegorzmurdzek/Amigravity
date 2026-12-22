@@ -656,7 +656,7 @@ int amiga_main(void) {
                 slow_due_ms = (slow_due_ms > FAST_MS) ? (ULONG)(slow_due_ms - FAST_MS) : 0;
                 if (slow_due_ms > 0) {
                     do_full = FALSE;
-                    if (running && cx_enabled && !ov.is_open) {
+                    if (running && cx_enabled && !ov.is_open && !win_mgr_layers_busy()) {
                         dock_fast_hover(&dk);
                         docks_fast_hover();
                     }
@@ -693,7 +693,12 @@ int amiga_main(void) {
                     }
                 }
             }
-            if (do_full && running && cx_enabled && !wb_closed) {
+            if (do_full && running && cx_enabled && !wb_closed && win_mgr_layers_busy()) {
+                /* An icon is being dragged: only the drop marker, nothing that waits
+                 * for the layers, or the Dock stands still until the drop. */
+                if (dk.is_open) dock_tick(&dk, ov.is_open ? ov.win : NULL, prefs_mui_get_window(&g_prefs));
+                docks_tick(ov.is_open ? ov.win : NULL, prefs_mui_get_window(&g_prefs), FALSE);
+            } else if (do_full && running && cx_enabled && !wb_closed) {
                 if (wbwatch_tick()) wp_pending = TRUE;
                 if (wp_pending && !ov.is_open) {
                     wp_pending = FALSE;

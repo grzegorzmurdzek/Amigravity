@@ -21,6 +21,8 @@ void rmb_trap_watch(int dock_id, struct Window *win);
 void rmb_trap_watch_bar(struct Window *win);
 /* TRUE while the left button is held (an icon or window is being dragged). */
 BOOL rmb_trap_lmb_down(void);
+/* The same, but only if it was pressed outside our Docks: something is dragged here. */
+BOOL rmb_trap_lmb_from_outside(void);
 /* TRUE once per caught right or middle click, with coordinates inside win. */
 BOOL rmb_trap_take(struct Window *win, WORD *mx, WORD *my, BOOL *middle);
 

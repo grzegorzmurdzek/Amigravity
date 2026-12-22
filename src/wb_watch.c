@@ -64,14 +64,16 @@ static BOOL prefs_changed(void) {
     return changed;
 }
 
-/* Reads the backdrop where no window covers it. */
-static void look(ULONG *out) {
+/* Reads the backdrop where no window covers it. FALSE if the layers are locked:
+ * Workbench and Opus hold them for a whole icon drag, and waiting here would
+ * stop the Dock until the icon is dropped. */
+static BOOL look(ULONG *out) {
     struct Screen *scr = LockPubScreen((CONST_STRPTR)"Workbench");
     struct RastPort rp;
     int i;
 
     for (i = 0; i < POINTS; i++) out[i] = HIDDEN;
-    if (!scr) return;
+    if (!scr) return TRUE;
     if (gfx_is_rtg_truecolor(scr->RastPort.BitMap)) {
         InitRastPort(&rp);
         rp.BitMap = scr->RastPort.BitMap;
@@ -81,14 +83,17 @@ static void look(ULONG *out) {
             struct Layer *l;
             BOOL bare;
 
-            LockLayerInfo(&scr->LayerInfo);
+            if (!AttemptSemaphore(&scr->LayerInfo.Lock)) {
+                UnlockPubScreen(NULL, scr);
+                return FALSE;
+            }
             l = WhichLayer(&scr->LayerInfo, x, y);
             bare = (BOOL)!l;
             if (l && l->Window) {
                 ULONG f = ((struct Window *)l->Window)->Flags;
                 bare = (BOOL)((f & WFLG_BACKDROP) && (f & WFLG_WBENCHWINDOW));
             }
-            UnlockLayerInfo(&scr->LayerInfo);
+            ReleaseSemaphore(&scr->LayerInfo.Lock);
             if (bare) {
                 UBYTE px[4];
                 gfx_read_rgb(px, 3, &rp, (UWORD)x, (UWORD)y, 1, 1);
@@ -97,6 +102,7 @@ static void look(ULONG *out) {
         }
     }
     UnlockPubScreen(NULL, scr);
+    return TRUE;
 }
 
 /* A moved window only hides points; a new backdrop recolours many of them. */
@@ -123,7 +129,7 @@ BOOL wbwatch_tick(void) {
     if (sec == st_last_sec) return FALSE;
     st_last_sec = sec;
 
-    look(now);
+    if (!look(now)) return FALSE;
     if (prefs_changed()) {
         st_left = WAIT_SECS;
         st_moved = FALSE;

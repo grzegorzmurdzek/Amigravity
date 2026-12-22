@@ -55,6 +55,8 @@ void win_mgr_set_own_windows(struct Window *ov_win, struct Window *dock_win);
 void win_mgr_set_listed_window(struct Window *win);
 /* TRUE if another program's window lies in front of win and overlaps it. */
 BOOL win_mgr_is_covered(struct Window *win);
+/* Somebody holds the front screen's layers, e.g. for an icon drag. Never waits. */
+BOOL win_mgr_layers_busy(void);
 /* Remembering and restoring the depth of a window that is closed and reopened:
  * the other program's window directly behind it (NULL if none). */
 struct Window *win_mgr_window_behind(struct Window *win);

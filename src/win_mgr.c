@@ -119,6 +119,18 @@ void win_mgr_shutdown(void) {
     free_scratch_bm();
 }
 
+BOOL win_mgr_layers_busy(void) {
+    BOOL busy = FALSE;
+    ULONG lock = LockIBase(0);
+    struct Screen *scr = IntuitionBase->FirstScreen;
+    if (scr) {
+        if (AttemptSemaphore(&scr->LayerInfo.Lock)) ReleaseSemaphore(&scr->LayerInfo.Lock);
+        else busy = TRUE;
+    }
+    UnlockIBase(lock);
+    return busy;
+}
+
 BOOL win_mgr_is_covered(struct Window *win) {
     struct Screen *scr;
     struct Layer *me, *l;

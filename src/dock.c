@@ -3669,9 +3669,9 @@ static BOOL rect_covered_nolayerlock(const McDock *dk, WORD sx, WORD sy, WORD sw
     return covered;
 }
 
-static void drop_marker_erase_direct(McDock *dk) {
+static void drop_marker_erase_direct(McDock *dk, WORD pos) {
     WORD W, H, rx, ry, rw, rh;
-    if (!dk->drop_mark_drawn || !dk->is_open || !dk->win || !dk->scr ||
+    if (!dk->is_open || !dk->win || !dk->scr ||
         !dk->scr->RastPort.BitMap || !dk->bf.ready || !dk->bf.bm) {
         dk->drop_mark_drawn = FALSE;
         return;
@@ -3682,7 +3682,7 @@ static void drop_marker_erase_direct(McDock *dk) {
         dk->drop_mark_drawn = FALSE;
         return;
     }
-    drop_marker_strip_rect(dk, W, H, dk->drop_mark_drawn_pos, &rx, &ry, &rw, &rh);
+    drop_marker_strip_rect(dk, W, H, pos, &rx, &ry, &rw, &rh);
     if (rx >= 0 && ry >= 0 && rw > 0 && rh > 0 &&
         rx + rw <= W && ry + rh <= H &&
         !rect_covered_nolayerlock(dk, (WORD)(dk->win->LeftEdge + rx),
@@ -3712,6 +3712,7 @@ static void drop_marker_draw_direct(McDock *dk, WORD pos) {
     draw_drop_marker_rp(dk, &srp, dk->win->LeftEdge, dk->win->TopEdge, W, H, pos);
     WaitBlit();
     dk->drop_mark_drawn = TRUE;
+    dk->drop_mark_dirty = TRUE;
     dk->drop_mark_drawn_pos = pos;
 }
 
@@ -3724,6 +3725,7 @@ static void render_dock(McDock *dk) {
         render_dock_into_rp(dk, &dk->bf.rp, W, H);
         dk->bf.ready = TRUE;
         dk->drop_mark_drawn = FALSE;
+        dk->drop_mark_dirty = FALSE;
         WaitBlit();
         BltBitMapRastPort(dk->bf.bm, 0, 0, dk->win->RPort, 0, 0, (UWORD)W, (UWORD)H, 0xC0);
         if (dk->drop_mark_idx >= 0) {
@@ -3731,6 +3733,7 @@ static void render_dock(McDock *dk) {
         }
     } else {
         dk->drop_mark_drawn = FALSE;
+        dk->drop_mark_dirty = FALSE;
         render_dock_into_rp(dk, dk->win->RPort, W, H);
         if (dk->drop_mark_idx >= 0) {
             draw_drop_marker_rp(dk, dk->win->RPort, 0, 0, W, H, dk->drop_mark_pos);
@@ -5450,7 +5453,7 @@ void dock_tick(McDock *dk, struct Window *ov_win, struct Window *prefs_win) {
     cur_osig = dk->last_overlap_sig;
 
     /* 1. Update launch clock animation */
-    if (dk->launching_active) {
+    if (layers_free && dk->launching_active) {
         BOOL started = FALSE;
         int i;
         for (i = 0; i < dk->group_count; i++) {
@@ -5517,7 +5520,7 @@ void dock_tick(McDock *dk, struct Window *ov_win, struct Window *prefs_win) {
             dk->autohide_leave_ticks = 0;
         } else {
             dk->autohide_leave_ticks++;
-            if (dk->autohide_leave_ticks >= 5) {
+            if (layers_free && dk->autohide_leave_ticks >= 5) {
                 dk->autohide_leave_ticks = 0;
                 dock_slide_away(dk);
                 return;
@@ -5525,7 +5528,7 @@ void dock_tick(McDock *dk, struct Window *ov_win, struct Window *prefs_win) {
         }
     }
 
-    if (track_bg) {
+    if (track_bg && layers_free) {
         if (cur_osig != dk->last_overlap_sig) {
             dk->last_overlap_sig = cur_osig;
             dk->bg_recapture_ticks = 3;
@@ -5558,7 +5561,12 @@ void dock_tick(McDock *dk, struct Window *ov_win, struct Window *prefs_win) {
     {
         int want_slot = -1;
         WORD want_pos = 0;
-        if (!blocked_by_ui && inside_dock && rmb_trap_lmb_down() &&
+        /* Selecting icons with a frame leaves the layers free, and moving a window
+         * locks them only for moments: neither can be dropped here. */
+        if (layers_free) dk->drop_busy_ticks = 0;
+        else if (dk->drop_busy_ticks < 2) dk->drop_busy_ticks++;
+        if (dk->drop_busy_ticks >= 2 &&
+            !blocked_by_ui && inside_dock && rmb_trap_lmb_from_outside() &&
             !dk->lmb_down && !dk->drag_active && !dk->move_pick_active &&
             !dk->win_drag && !dk->win_follow) {
             WORD lmx = (WORD)(mx - dk->win->LeftEdge);
@@ -5581,15 +5589,27 @@ void dock_tick(McDock *dk, struct Window *ov_win, struct Window *prefs_win) {
             }
         }
         if (want_slot != dk->drop_mark_idx || (want_slot >= 0 && want_pos != dk->drop_mark_pos) ||
-            (layers_free && dk->drop_mark_drawn)) {
+            (layers_free && (dk->drop_mark_drawn || dk->drop_mark_dirty))) {
             dk->drop_mark_idx = want_slot;
             dk->drop_mark_pos = want_pos;
-            if (layers_free) {
-                render_dock(dk);
-            } else {
-                if (dk->drop_mark_drawn) drop_marker_erase_direct(dk);
-                if (want_slot >= 0) drop_marker_draw_direct(dk, want_pos);
+            if (layers_free) render_dock(dk);
+        }
+        if (!layers_free) {
+            /* Again on every tick: whoever drags the icon puts back what was under
+             * it, which wipes the marker or brings back pieces of the old one. */
+            if (dk->drop_mark_drawn && (want_slot < 0 || want_pos != dk->drop_mark_drawn_pos)) {
+                dk->drop_mark_old_pos = dk->drop_mark_drawn_pos;
+                dk->drop_mark_old_ticks = 3;
             }
+            if (dk->drop_mark_old_ticks > 0) {
+                dk->drop_mark_old_ticks--;
+                if (want_slot < 0 || want_pos != dk->drop_mark_old_pos) {
+                    drop_marker_erase_direct(dk, dk->drop_mark_old_pos);
+                }
+            }
+            if (want_slot >= 0) drop_marker_draw_direct(dk, want_pos);
+        } else {
+            dk->drop_mark_old_ticks = 0;
         }
     }
 
@@ -7031,7 +7051,7 @@ void dock_handle_app_messages(McDock *dk) {
                 WORD dummy_pos = 0;
                 insert_at = calc_drop_slot(dk, am->am_MouseX, am->am_MouseY, &dummy_pos);
             }
-            if (dk->drop_mark_idx >= 0 || dk->drop_mark_drawn) {
+            if (dk->drop_mark_idx >= 0 || dk->drop_mark_drawn || dk->drop_mark_dirty) {
                 dk->drop_mark_idx = -1;
                 dk->drop_mark_drawn = FALSE;
                 if (dk->is_open) render_dock(dk);

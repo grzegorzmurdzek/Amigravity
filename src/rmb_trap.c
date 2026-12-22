@@ -28,6 +28,7 @@ static volatile BOOL g_eat_mid_up;
 static volatile BOOL g_hit_middle;
 static volatile BOOL g_pending;
 static volatile BOOL g_lmb;
+static volatile BOOL g_lmb_own;   /* pressed on one of our Docks: a click, not a drop */
 static struct Window *volatile g_hit_win;
 static volatile WORD g_hit_x, g_hit_y;
 
@@ -87,12 +88,27 @@ static BOOL takes_event(const struct InputEvent *ie) {
     return TRUE;
 }
 
+static BOOL pointer_on_zone(void) {
+    struct Screen *scr = IntuitionBase->FirstScreen;
+    int i;
+    if (!scr) return FALSE;
+    for (i = 0; i < ZONES; i++) {
+        const __typeof__(g_zones[0]) *z = &g_zones[i];
+        if (z->win && scr == z->scr &&
+            scr->MouseX >= z->x0 && scr->MouseX < z->x1 &&
+            scr->MouseY >= z->y0 && scr->MouseY < z->y1) return TRUE;
+    }
+    return FALSE;
+}
+
 /* Runs on the input.device task: no locks and no waiting here. */
 __attribute__((used)) static void trap_scan(struct InputEvent *list) {
     for (; list != NULL; list = list->ie_NextEvent) {
         if (list->ie_Class == IECLASS_RAWMOUSE) {
-            if (list->ie_Code == IECODE_LBUTTON) g_lmb = TRUE;
-            else if (list->ie_Code == (IECODE_LBUTTON | IECODE_UP_PREFIX)) g_lmb = FALSE;
+            if (list->ie_Code == IECODE_LBUTTON) {
+                g_lmb_own = pointer_on_zone();
+                g_lmb = TRUE;
+            } else if (list->ie_Code == (IECODE_LBUTTON | IECODE_UP_PREFIX)) g_lmb = FALSE;
         }
         if (takes_event(list)) list->ie_Class = IECLASS_NULL;
     }
@@ -165,6 +181,10 @@ void rmb_trap_remove(void) {
     }
     if (g_sigbit >= 0) FreeSignal(g_sigbit);
     g_sigbit = -1;
+}
+
+BOOL rmb_trap_lmb_from_outside(void) {
+    return g_installed && g_lmb && !g_lmb_own;
 }
 
 BOOL rmb_trap_lmb_down(void) {
