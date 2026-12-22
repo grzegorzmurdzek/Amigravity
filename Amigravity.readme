@@ -62,6 +62,7 @@ Changes (update of 22.12.2026)
 * Preferences: a list of sections on the left instead of tabs
 * Top bar: new icons that suit any palette and system gadgets, and your own
   pictures with transparency
+* Installer in ten languages, chosen by the system
 * Test button in Preferences tries the settings without saving them
 * Menus and the top bar open reliably while Preferences are open
 * Long menus use several columns on small screens

@@ -75,7 +75,8 @@ Highlights:
 @{b}Installation@{ub}
 
 Double-click @{b}Install-Amigravity@{ub} to launch the standard AmigaOS
-Installer. The installer asks you step by step:
+Installer. It speaks the language of your system (English and the nine
+languages of the program) and asks you step by step:
 
   1. Destination drawer (default: @{i}SYS:Tools@{ui}, creates @{i}Amigravity/@{ui}).
   2. Copy localization catalogs (@{i}Catalogs/@{ui}) for automatic language
