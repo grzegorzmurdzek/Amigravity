@@ -117,6 +117,15 @@ h2 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -.015em; margin: 0 0 8px
 .gallery img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
 .gallery figcaption { padding: 12px 16px 14px; font-size: 14.5px; color: var(--soft); }
 .gallery figcaption strong { color: var(--ink); display: block; margin-bottom: 2px; font-size: 15px; }
+.gallery.styles figure { cursor: default; }
+.gallery.styles { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.gallery video.loop { display: block; width: 100%; height: auto; aspect-ratio: 760 / 182; }
+.winrow { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 28px; align-items: center; }
+.winrow video { display: block; width: 100%; height: auto; border-radius: 18px; box-shadow: var(--shadow); }
+.winrow ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.winrow li { color: var(--soft); font-size: 16px; }
+.winrow li strong { color: var(--ink); }
+@media (max-width: 860px) { .winrow { grid-template-columns: minmax(0, 1fr); } }
 .gallery figure.wide { grid-column: span 2; }
 @media (max-width: 680px) { .gallery figure.wide { grid-column: auto; } }
 
@@ -159,7 +168,9 @@ footer a { margin: 0 8px; }
       <span>Amigravity</span>
     </a>
     <nav>
+      <a class="hide-s" href="#windows" data-i18n="nav_windows">Windows</a>
       <a class="hide-s" href="#features" data-i18n="nav_features">Features</a>
+      <a class="hide-s" href="#styles" data-i18n="nav_styles">Styles</a>
       <a class="hide-s" href="#screenshots" data-i18n="nav_shots">Screenshots</a>
       <a class="hide-s" href="#install" data-i18n="nav_install">Install</a>
       <a class="hide-s" href="#locales" data-i18n="nav_locales">Languages</a>
@@ -190,6 +201,20 @@ footer a { margin: 0 8px; }
       <button class="full" id="btn-full" aria-label="Fullscreen">
         <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/></svg>
       </button>
+    </div>
+  </section>
+
+  <section id="windows" class="wrap">
+    <h2 data-i18n="win_title">A Dock that knows what is running</h2>
+    <p class="sub" data-i18n="win_sub">More than a row of shortcuts: it shows which programs are open and manages their windows.</p>
+    <div class="winrow">
+      <video class="loop" id="win-clip" src="video/windows-en.mp4" poster="video/windows-en.jpg" width="912" height="542" muted loop playsinline preload="none" aria-label="Dots and window switching in the Dock"></video>
+      <ul>
+        <li data-i18n="w1"><strong>Dots under icons</strong> mark the programs that are really running, and the active one has its own color. You choose the shape and both colors.</li>
+        <li data-i18n="w2"><strong>Switch windows:</strong> click an icon to bring the program to the front, or point at it and pick one window from the preview.</li>
+        <li data-i18n="w3"><strong>Group or split:</strong> keep all windows of a program under one icon, or give each its own. Set it for all programs or just one.</li>
+        <li data-i18n="w4"><strong>Right-click</strong> to send windows to the back or quit the program. Open programs that are not pinned show up in the Dock too.</li>
+      </ul>
     </div>
   </section>
 
@@ -226,12 +251,12 @@ footer a { margin: 0 8px; }
       <div class="card">
         <div class="ico" style="--c:#3892c9"><svg viewBox="0 0 24 24"><path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5l9 4.5 9-4.5"/></svg></div>
         <h3 data-i18n="f6_t">Presets &amp; 3D Glass Skins</h3>
-        <p data-i18n="f6_p">Switch between Default, Glass, Glass Table (3D shelf), Graphite, Midnight, Silver, Slate Blue and Compact Bar — or save your own themes.</p>
+        <p data-i18n="f6_p">Switch between Default, Clear Glass, Glass, Glass Table (3D shelf), Graphite, Midnight, Silver, Slate Blue and Compact Bar — or save your own themes.</p>
       </div>
       <div class="card">
         <div class="ico" style="--c:#d64f78"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M9 14h6"/></svg></div>
         <h3 data-i18n="f7_t">Native MUI Preferences</h3>
-        <p data-i18n="f7_p">Four tidy tabs (Dock, Look, Extras, Ops &amp; Bar) with live preview on screen, Save/Use/Cancel semantics and Exchange Commodity integration.</p>
+        <p data-i18n="f7_p">Four tidy tabs (Dock, Look, Extras, Ops &amp; Bar) with live preview on screen, Save/Use/Test/Cancel buttons and Exchange Commodity integration.</p>
       </div>
       <div class="card">
         <div class="ico" style="--c:#5c7498"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div>
@@ -262,7 +287,7 @@ footer a { margin: 0 8px; }
         <figcaption><strong data-i18n="s4_t">Folder listing popup</strong><span data-i18n="s4_p">Browse SYS:Prefs with real mini AmigaOS icons.</span></figcaption>
       </figure>
       <figure class="wide">
-        <div class="thumb"><img src="screenshots/mui-prefs.jpg" alt="MUI Preferences 4 tabs"></div>
+        <div class="thumb"><img id="prefs-shot" src="screenshots/mui-prefs.jpg" alt="MUI Preferences 4 tabs"></div>
         <figcaption><strong data-i18n="s5_t">Native MUI Preferences</strong><span data-i18n="s5_p">Dock, Look, Extras and Ops &amp; Bar — all changes preview live.</span></figcaption>
       </figure>
       <figure class="wide">
@@ -270,6 +295,66 @@ footer a { margin: 0 8px; }
         <figcaption><strong data-i18n="s6_t">Visual presets &amp; 3D shelf</strong><span data-i18n="s6_p">Glass Table, Glass, Graphite and Compact Bar running live on RTG.</span></figcaption>
       </figure>
     </div>
+  </section>
+
+  <section id="styles" class="wrap">
+    <h2 data-i18n="sty_title">Pick a style</h2>
+    <p class="sub" data-i18n="sty_sub">Nine ready-made looks, recorded live on AmigaOS 3.2: starting a Shell, then opening a folder list.</p>
+    <div class="gallery styles">
+      <figure>
+        <video class="loop" src="video/styles/clear-glass.mp4" poster="video/styles/clear-glass.jpg" width="760" height="182" muted loop playsinline preload="none" aria-label="Clear Glass"></video>
+        <figcaption><strong>Clear Glass</strong><span data-i18n="sty_clear_glass">Light, see-through and frameless.</span></figcaption>
+      </figure>
+      <figure>
+        <video class="loop" src="video/styles/glass.mp4" poster="video/styles/glass.jpg" width="760" height="182" muted loop playsinline preload="none" aria-label="Glass"></video>
+        <figcaption><strong>Glass</strong><span data-i18n="sty_glass">Dark translucent glass.</span></figcaption>
+      </figure>
+      <figure>
+        <video class="loop" src="video/styles/glass-table.mp4" poster="video/styles/glass-table.jpg" width="760" height="182" muted loop playsinline preload="none" aria-label="Glass Table"></video>
+        <figcaption><strong>Glass Table</strong><span data-i18n="sty_glass_table">A glass shelf in perspective.</span></figcaption>
+      </figure>
+      <figure>
+        <video class="loop" src="video/styles/default.mp4" poster="video/styles/default.jpg" width="760" height="182" muted loop playsinline preload="none" aria-label="Default"></video>
+        <figcaption><strong>Default</strong><span data-i18n="sty_default">Classic grey Workbench look.</span></figcaption>
+      </figure>
+      <figure>
+        <video class="loop" src="video/styles/silver.mp4" poster="video/styles/silver.jpg" width="760" height="182" muted loop playsinline preload="none" aria-label="Silver"></video>
+        <figcaption><strong>Silver</strong><span data-i18n="sty_silver">Bright metal.</span></figcaption>
+      </figure>
+      <figure>
+        <video class="loop" src="video/styles/graphite.mp4" poster="video/styles/graphite.jpg" width="760" height="182" muted loop playsinline preload="none" aria-label="Graphite"></video>
+        <figcaption><strong>Graphite</strong><span data-i18n="sty_graphite">Dark grey with matching menus.</span></figcaption>
+      </figure>
+      <figure>
+        <video class="loop" src="video/styles/midnight.mp4" poster="video/styles/midnight.jpg" width="760" height="182" muted loop playsinline preload="none" aria-label="Midnight"></video>
+        <figcaption><strong>Midnight</strong><span data-i18n="sty_midnight">Almost black, for dark desktops.</span></figcaption>
+      </figure>
+      <figure>
+        <video class="loop" src="video/styles/slate-blue.mp4" poster="video/styles/slate-blue.jpg" width="760" height="182" muted loop playsinline preload="none" aria-label="Slate Blue"></video>
+        <figcaption><strong>Slate Blue</strong><span data-i18n="sty_slate_blue">Cool blue with matching menus.</span></figcaption>
+      </figure>
+      <figure>
+        <video class="loop" src="video/styles/compact-bar.mp4" poster="video/styles/compact-bar.jpg" width="760" height="182" muted loop playsinline preload="none" aria-label="Compact Bar"></video>
+        <figcaption><strong>Compact Bar</strong><span data-i18n="sty_compact_bar">Small 24-pixel icons, no labels.</span></figcaption>
+      </figure>
+      <figure>
+        <video class="loop" src="video/styles/separators.mp4" poster="video/styles/separators.jpg" width="760" height="182" muted loop playsinline preload="none" aria-label="Separators"></video>
+        <figcaption><strong data-i18n="sep_t">Separators</strong><span data-i18n="sep_p">Seven styles in turn: 3D bevel, thin line, dotted, gap only, double bevel (AmiDock), 3D bar (ToolManager) and your own picture.</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="news" class="wrap">
+    <h2 data-i18n="news_title">Latest changes</h2>
+    <p class="sub" data-i18n="news_sub">Version 1.2, updated 22 December 2026. The version number has not changed, so download the archive again if you installed it earlier.</p>
+    <ol class="steps">
+      <li data-i18n="n1"><strong>Paths with spaces</strong> work: such programs, the Shell and other project icons now start from the Dock under Directory Opus too.</li>
+      <li data-i18n="n2"><strong>Open files by dropping them</strong> on a program in the Dock. Pick this right away in the settings that follow “Add program...”.</li>
+      <li data-i18n="n3"><strong>Clear drops:</strong> a bar shows where the icon will land, and a message tells you when icons do not fit.</li>
+      <li data-i18n="n4"><strong>Screen changes</strong> are handled: the Dock reopens by itself after a Workbench reset, and long menus use several columns on small screens.</li>
+      <li data-i18n="n5"><strong>Choose what the top bar shows:</strong> tick Ops, thumbnails, map, clock and free memory separately.</li>
+      <li data-i18n="n6"><strong>Test button</strong> in Preferences tries the settings, hotkey included, without saving them. Menus and the top bar now also open reliably while Preferences are open.</li>
+    </ol>
   </section>
 
   <section id="install" class="wrap">
@@ -331,6 +416,15 @@ footer a { margin: 0 8px; }
 <script>
 const I18N = {
   en: {
+    nav_windows: "Windows",
+    win_title: "A Dock that knows what is running",
+    win_sub: "More than a row of shortcuts: it shows which programs are open and manages their windows.",
+    w1: '<strong>Dots under icons</strong> mark the programs that are really running, and the active one has its own color. You choose the shape and both colors.',
+    w2: '<strong>Switch windows:</strong> click an icon to bring the program to the front, or point at it and pick one window from the preview.',
+    w3: '<strong>Group or split:</strong> keep all windows of a program under one icon, or give each its own. Set it for all programs or just one.',
+    w4: '<strong>Right-click</strong> to send windows to the back or quit the program. Open programs that are not pinned show up in the Dock too.',
+    n5: '<strong>Choose what the top bar shows:</strong> tick Ops, thumbnails, map, clock and free memory separately.',
+    n6: '<strong>Test button</strong> in Preferences tries the settings, hotkey included, without saving them. Menus and the top bar now also open reliably while Preferences are open.',
     nav_features: "Features", nav_shots: "Screenshots", nav_install: "Install", nav_locales: "Languages",
     hero_lead: "A modern Dock, live window overview (Ops), nested SubDocks, folder listing popups, MUI preferences, visual presets and plugins — built natively for AmigaOS 3.x.",
     cta_download: "Download v1.2", cta_github: "View on GitHub",
@@ -343,8 +437,8 @@ const I18N = {
     f3_t: "SubDocks & Folder Lists", f3_p: "Group Workbench icons in frosted nested SubDocks, or turn any pinned drawer into a popup menu with mini AmigaOS icons (FOLDERLIST:).",
     f4_t: "Separators & Extra Docks", f4_p: "Insert draggable separators (7 styles incl. AmiDock, ToolManager & custom PNG) and create up to 4 additional floating Docks.",
     f5_t: "Plugins (*.mcbar & *.mcdock)", f5_p: "Add a screenbar clock and free RAM indicator, plus live Dock icon plugins: analog clock, digital clock, calendar and Ops. Open C SDK included.",
-    f6_t: "Presets & 3D Glass Skins", f6_p: "Switch between Default, Glass, Glass Table (3D shelf), Graphite, Midnight, Silver, Slate Blue and Compact Bar — or save your own themes.",
-    f7_t: "Native MUI Preferences", f7_p: "Four tidy tabs (Dock, Look, Extras, Ops & Bar) with live preview on screen, Save/Use/Cancel semantics and Exchange Commodity integration.",
+    f6_t: "Presets & 3D Glass Skins", f6_p: "Switch between Default, Clear Glass, Glass, Glass Table (3D shelf), Graphite, Midnight, Silver, Slate Blue and Compact Bar — or save your own themes.",
+    f7_t: "Native MUI Preferences", f7_p: "Four tidy tabs (Dock, Look, Extras, Ops & Bar) with live preview on screen, Save/Use/Test/Cancel buttons and Exchange Commodity integration.",
     f8_t: "10 Amiga locales", f8_p: "English built-in default plus compiled AmigaOS catalogs for Polish (with AmigaPL), German, Italian, Spanish, Portuguese, French, Swedish, Dutch and Czech.",
     shots_title: "Captured live on AmigaOS 3.2",
     shots_sub: "Click any screenshot to zoom in. No mockups — straight from Amiberry RTG 1920×1080.",
@@ -354,6 +448,26 @@ const I18N = {
     s4_t: "Folder listing popup", s4_p: "Browse SYS:Prefs with real mini AmigaOS icons.",
     s5_t: "Native MUI Preferences", s5_p: "Dock, Look, Extras and Ops & Bar — all changes preview live.",
     s6_t: "Visual presets & 3D shelf", s6_p: "Glass Table, Glass, Graphite and Compact Bar running live on RTG.",
+    nav_styles: "Styles",
+    sty_title: "Pick a style",
+    sty_sub: "Nine ready-made looks, recorded live on AmigaOS 3.2: starting a Shell, then opening a folder list.",
+    sty_clear_glass: "Light, see-through and frameless.",
+    sty_glass: "Dark translucent glass.",
+    sty_glass_table: "A glass shelf in perspective.",
+    sty_default: "Classic grey Workbench look.",
+    sty_silver: "Bright metal.",
+    sty_graphite: "Dark grey with matching menus.",
+    sty_midnight: "Almost black, for dark desktops.",
+    sty_slate_blue: "Cool blue with matching menus.",
+    sty_compact_bar: "Small 24-pixel icons, no labels.",
+    sep_t: "Separators",
+    sep_p: "Seven styles in turn: 3D bevel, thin line, dotted, gap only, double bevel (AmiDock), 3D bar (ToolManager) and your own picture.",
+    news_title: "Latest changes",
+    news_sub: "Version 1.2, updated 22 December 2026. The version number has not changed, so download the archive again if you installed it earlier.",
+    n1: '<strong>Paths with spaces</strong> work: such programs, the Shell and other project icons now start from the Dock under Directory Opus too.',
+    n2: '<strong>Open files by dropping them</strong> on a program in the Dock. Pick this right away in the settings that follow “Add program...”.',
+    n3: '<strong>Clear drops:</strong> a bar shows where the icon will land, and a message tells you when icons do not fit.',
+    n4: '<strong>Screen changes</strong> are handled: the Dock reopens by itself after a Workbench reset, and long menus use several columns on small screens.',
     inst_title: "Simple system Installer",
     inst_sub: "Ships with a standard AmigaOS Installer script, Aminet .readme, and full AmigaGuide manual.",
     st1: 'Download and unpack the release archive, then double-click <code>Install-Amigravity</code>.',
@@ -363,6 +477,15 @@ const I18N = {
     loc_sub: "English is built in. Nine compiled locale.library catalogs switch automatically with your Workbench Locale preferences."
   },
   pl: {
+    nav_windows: "Okna",
+    win_title: "Dock, który wie, co jest uruchomione",
+    win_sub: "To więcej niż rząd skrótów: pokazuje, które programy są otwarte, i zarządza ich oknami.",
+    w1: '<strong>Kropki pod ikonami</strong> oznaczają programy, które naprawdę działają, a aktywny ma osobny kolor. Kształt i oba kolory można ustawić.',
+    w2: '<strong>Przełączanie okien:</strong> kliknij ikonę, żeby wysunąć program na wierzch, albo wskaż ją i wybierz konkretne okno z podglądu.',
+    w3: '<strong>Grupowanie:</strong> wszystkie okna programu pod jedną ikoną albo każde osobno. Ustawisz to dla wszystkich programów lub tylko dla jednego.',
+    w4: '<strong>Prawy przycisk</strong> chowa okna na spód albo kończy program. Otwarte programy, których nie masz przypiętych, też pojawiają się w Docku.',
+    n5: '<strong>Wybierasz zawartość górnej belki:</strong> osobne ptaszki dla Ops, miniatur, mapy, zegara i wolnej pamięci.',
+    n6: '<strong>Przycisk „Testuj”</strong> w Preferencjach pozwala wypróbować ustawienia razem ze skrótem klawiatury, bez zapisywania. Menu i górna belka otwierają się teraz niezawodnie także przy otwartych Preferencjach.',
     nav_features: "Funkcje", nav_shots: "Zrzuty ekranu", nav_install: "Instalacja", nav_locales: "Języki",
     hero_lead: "Nowoczesny Dock, podgląd okien (Ops), podrzędne SubDocki, listowanie katalogów, preferencje MUI, gotowe zestawy wyglądu i wtyczki — natywnie dla AmigaOS 3.x.",
     cta_download: "Pobierz v1.2", cta_github: "Zobacz na GitHubie",
@@ -375,8 +498,8 @@ const I18N = {
     f3_t: "SubDocki i listy katalogów", f3_p: "Grupuj ikony z Workbencha w półprzezroczystych poddockach lub zamień dowolny katalog w menu z mini-ikonami AmigaOS (FOLDERLIST:).",
     f4_t: "Separatory i dodatkowe Docki", f4_p: "Przeciągane separatory (7 stylów, m.in. AmiDock, ToolManager i własny PNG) oraz do 4 dodatkowych niezależnych Docków.",
     f5_t: "Wtyczki (*.mcbar i *.mcdock)", f5_p: "Zegar i wskaźnik wolnego RAM na belce ekranu oraz żywe ikonki: zegar analogowy, cyfrowy, kalendarz i Ops. Otwarte SDK w C.",
-    f6_t: "Presety i skórki 3D", f6_p: "Przełączaj Default, Glass, Glass Table (szklany blat 3D), Graphite, Midnight, Silver, Slate Blue i Mały pasek — lub zapisuj własne.",
-    f7_t: "Natywne Preferencje MUI", f7_p: "Cztery czytelne karty (Dock, Wygląd, Dodatki, Ops i belka) z podglądem na żywo, obsługą ENV:/ENVARC: i Commodity (Exchange).",
+    f6_t: "Presety i skórki 3D", f6_p: "Przełączaj Default, Clear Glass, Glass, Glass Table (szklany blat 3D), Graphite, Midnight, Silver, Slate Blue i Mały pasek — lub zapisuj własne.",
+    f7_t: "Natywne Preferencje MUI", f7_p: "Cztery czytelne karty (Dock, Wygląd, Dodatki, Ops i belka) z podglądem na żywo, przyciskiem Testuj, obsługą ENV:/ENVARC: i Commodity (Exchange).",
     f8_t: "10 języków w paczce", f8_p: "Domyślny angielski oraz skompilowane katalogi: polski (z obsługą AmigaPL), niemiecki, włoski, hiszpański, portugalski, francuski, szwedzki, holenderski i czeski.",
     shots_title: "Ujęcia na żywo z AmigaOS 3.2",
     shots_sub: "Kliknij dowolny zrzut, aby powiększyć. Bez makiet — prosto z Amiberry RTG 1920×1080.",
@@ -386,6 +509,26 @@ const I18N = {
     s4_t: "Listowanie katalogu", s4_p: "Przeglądanie SYS:Prefs z mini-ikonkami AmigaOS.",
     s5_t: "Natywne Preferencje MUI", s5_p: "Dock, Wygląd, Dodatki oraz Ops i belka z podglądem na żywo.",
     s6_t: "Presety i szklany blat 3D", s6_p: "Glass Table, Glass, Graphite i Mały pasek na żywo.",
+    nav_styles: "Style",
+    sty_title: "Wybierz styl",
+    sty_sub: "Dziewięć gotowych wyglądów nagranych na żywo na AmigaOS 3.2: start Shella, a potem rozwinięcie listy folderu.",
+    sty_clear_glass: "Lekki, półprzezroczysty, bez ramki.",
+    sty_glass: "Ciemne, półprzezroczyste szkło.",
+    sty_glass_table: "Szklany blat w perspektywie.",
+    sty_default: "Klasyczna szarość Workbencha.",
+    sty_silver: "Jasny metal.",
+    sty_graphite: "Ciemna szarość i menu w tym samym kolorze.",
+    sty_midnight: "Prawie czarny, do ciemnych pulpitów.",
+    sty_slate_blue: "Chłodny błękit i menu w tym samym kolorze.",
+    sty_compact_bar: "Małe ikony 24 piksele, bez podpisów.",
+    sep_t: "Rowki między ikonami",
+    sep_p: "Siedem stylów po kolei: wypukły 3D, cienka linia, kropki, sam odstęp, podwójny rowek (AmiDock), listwa 3D (ToolManager) i własny obrazek.",
+    news_title: "Ostatnie zmiany",
+    news_sub: "Wersja 1.2, aktualizacja z 22 grudnia 2026. Numer wersji się nie zmienił, więc jeśli masz ją już zainstalowaną, pobierz archiwum ponownie.",
+    n1: '<strong>Ścieżki ze spacją</strong> działają: takie programy, Shell i inne ikony projektów uruchamiają się z Docka także pod Directory Opusem.',
+    n2: '<strong>Otwieranie plików przez upuszczenie</strong> na program w Docku. Wybierzesz to od razu w ustawieniach po „Dodaj program...”.',
+    n3: '<strong>Czytelne upuszczanie:</strong> kreska pokazuje, gdzie trafi ikona, a komunikat mówi, gdy ikony się nie mieszczą.',
+    n4: '<strong>Zmiana ekranu:</strong> Dock sam otwiera się ponownie po resecie Workbencha, a długie menu na małym ekranie ma kilka kolumn.',
     inst_title: "Systemowy instalator",
     inst_sub: "W paczce: skrypt dla systemowego Installera, plik .readme w formacie Aminet i pełna instrukcja AmigaGuide.",
     st1: 'Pobierz i rozpakuj archiwum, a następnie kliknij dwukrotnie <code>Install-Amigravity</code>.',
@@ -422,6 +565,14 @@ function setLang(l) {
     vid.load();
     if (wasPlaying) vid.play().catch(() => {});
   }
+  document.getElementById("prefs-shot").src = l === "pl" ? "screenshots/mui-prefs-pl.jpg" : "screenshots/mui-prefs.jpg";
+  const clip = document.getElementById("win-clip");
+  if (!clip.getAttribute("src").endsWith(`windows-${l}.mp4`)) {
+    const was = !clip.paused;
+    clip.poster = `video/windows-${l}.jpg`;
+    clip.src = `video/windows-${l}.mp4`;
+    if (was) clip.play().catch(() => {});
+  }
   updatePlayLabel();
 }
 
@@ -451,7 +602,7 @@ document.getElementById("btn-en").addEventListener("click", () => setLang("en"))
 document.getElementById("btn-pl").addEventListener("click", () => setLang("pl"));
 
 // Lightbox
-const figs = Array.from(document.querySelectorAll(".gallery figure"));
+const figs = Array.from(document.querySelectorAll(".gallery:not(.styles) figure"));
 const lb = document.getElementById("lb");
 const lbImg = document.getElementById("lb-img");
 const lbCap = document.getElementById("lb-cap");
@@ -476,6 +627,19 @@ document.addEventListener("keydown", e => {
 });
 
 setLang(curLang);
+// style clips: play only while visible, and not at all when reduced motion is asked for
+(() => {
+  const clips = document.querySelectorAll("video.loop");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) {
+    clips.forEach(v => { v.controls = true; });
+    return;
+  }
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) e.target.play().catch(() => { e.target.controls = true; });
+    else e.target.pause();
+  }), { threshold: 0.25 });
+  clips.forEach(v => { v.muted = true; io.observe(v); });
+})();
 </script>
 </body>
 </html>

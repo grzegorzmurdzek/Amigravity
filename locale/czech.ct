@@ -833,3 +833,15 @@ Nevejde se v¹e: pøidáno %s z %s (limit: %s).
 MC_MSG_DROP_HIDDEN
 Pøidáno, ale tolik polo¾ek se nevejde na obrazovku: %s.\nZmen¹ete ikony nebo nìkteré odeberte.
 ;
+MC_MSG_BTN_TEST
+_Test
+;
+MC_MSG_LBL_BAR_OPS
+Ops na li¹tì:
+;
+MC_MSG_LBL_BAR_THUMBS
+Náhledy na li¹tì:
+;
+MC_MSG_LBL_BAR_MAP
+Mapa na li¹tì:
+;

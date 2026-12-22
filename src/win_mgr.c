@@ -694,6 +694,7 @@ void win_mgr_collect(McWindowList *out, struct Window *ignore_win,
                 }
                 if (t->tc_Node.ln_Type == NT_PROCESS) {
                     struct Process *pr = (struct Process *)t;
+                    e->has_home = (BOOL)(pr->pr_HomeDir != 0);
                     if (pr->pr_CLI != 0) {
                         struct CommandLineInterface *cli = (struct CommandLineInterface *)BADDR(pr->pr_CLI);
                         if (cli && cli->cli_CommandName != 0) {

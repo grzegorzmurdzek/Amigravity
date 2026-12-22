@@ -696,7 +696,7 @@ static void pinned_remove(McDock *dk, int idx) {
                     dk->sub_app_win = NULL;
                 }
                 if (dk->sub_win) {
-                    CloseWindow(dk->sub_win);
+                    rt_close_window(dk->sub_win);
                     dk->sub_win = NULL;
                 }
                 dk->sub_open = FALSE;
@@ -787,6 +787,91 @@ static BOOL window_matches_pinned(const McWindowEntry *e, const McPinnedApp *p) 
     if (tok[0] && rt_stricmp(tok, name) == 0) return TRUE;
 
     return FALSE;
+}
+
+/* Some programs name their process unlike their file: HiP runs as "HippoPlayer".
+ * Such a process belongs to the pinned file when it was started from the same drawer
+ * and has a similar name, unless that drawer holds a file named like the process,
+ * as then it is another program. The answer needs the disk, so it is remembered. */
+typedef struct OwnerAnswer {
+    struct Task *task;
+    char name[48];
+    char path[160];
+    BOOL yes;
+} OwnerAnswer;
+
+static BOOL same_start(const char *a, const char *b) {
+    return (BOOL)(a[0] && a[1] && a[2] && rt_strnicmp(a, b, 3) == 0);
+}
+
+static BPTR task_home(struct Task *task) {
+    struct Node *n;
+    BPTR home = 0;
+    BOOL alive = FALSE;
+
+    Forbid();
+    Disable();                 /* interrupts move tasks between the lists */
+    for (n = SysBase->TaskWait.lh_Head; n->ln_Succ && !alive; n = n->ln_Succ) alive = (BOOL)(n == &task->tc_Node);
+    for (n = SysBase->TaskReady.lh_Head; n->ln_Succ && !alive; n = n->ln_Succ) alive = (BOOL)(n == &task->tc_Node);
+    Enable();
+    if (alive && task->tc_Node.ln_Type == NT_PROCESS && ((struct Process *)task)->pr_HomeDir) {
+        home = DupLock(((struct Process *)task)->pr_HomeDir);
+    }
+    Permit();
+    return home;
+}
+
+static BOOL process_of_pinned(const McWindowEntry *e, const McPinnedApp *p) {
+    static OwnerAnswer known[16];
+    static UBYTE next;
+    struct Process *me = (struct Process *)FindTask(NULL);
+    OwnerAnswer *a;
+    const char *file = dock_basename(p->path);
+    char dir[160];
+    ULONG len = (ULONG)(file - p->path);
+    APTR old_wp;
+    BPTR home, own, other, old_cd;
+    int i;
+
+    if (!e->has_home || e->cmd_name[0] || e->is_wb_drawer || !e->owner_task) return FALSE;
+    if (p->is_mc_icon || p->is_subdock || p->is_separator || p->is_plugin || p->is_volume_or_drawer) return FALSE;
+    if (len == 0 || len >= sizeof(dir)) return FALSE;
+    memcpy(dir, p->path, len);
+    dir[len] = '\0';
+    if (dir[len - 1] == '/') dir[len - 1] = '\0';
+    if (!same_start(e->task_name, file) && !same_start(e->task_name, dock_basename(dir))) return FALSE;
+
+    for (i = 0; i < 16; i++) {
+        a = &known[i];
+        if (a->task == e->owner_task && rt_stricmp(a->name, e->task_name) == 0 &&
+            rt_stricmp(a->path, p->path) == 0) return a->yes;
+    }
+    a = &known[next];
+    next = (UBYTE)((next + 1) & 15);
+    a->task = e->owner_task;
+    rt_strncpy(a->name, e->task_name, sizeof(a->name));
+    rt_strncpy(a->path, p->path, sizeof(a->path));
+    a->yes = FALSE;
+
+    old_wp = me->pr_WindowPtr;
+    me->pr_WindowPtr = (APTR)-1;
+    home = task_home(e->owner_task);
+    if (home) {
+        own = Lock((CONST_STRPTR)dir, ACCESS_READ);
+        if (own) {
+            if (SameLock(home, own) == LOCK_SAME) {
+                old_cd = CurrentDir(own);
+                other = Lock((CONST_STRPTR)e->task_name, ACCESS_READ);
+                CurrentDir(old_cd);
+                if (other) UnLock(other);
+                else a->yes = TRUE;
+            }
+            UnLock(own);
+        }
+        UnLock(home);
+    }
+    me->pr_WindowPtr = old_wp;
+    return a->yes;
 }
 
 static void open_icon_wb_info(struct Screen *scr, const char *path) {
@@ -1166,7 +1251,8 @@ static void rebuild_dock_groups(McDock *dk) {
             dk->cfg->dock_windows != MC_WINS_NONE) {
             for (i = 0; i < dk->wins.count; i++) {
                 if (claimed[i]) continue;
-                if (window_matches_pinned(&dk->wins.items[i], &dk->pinned[p])) {
+                if (window_matches_pinned(&dk->wins.items[i], &dk->pinned[p]) ||
+                    process_of_pinned(&dk->wins.items[i], &dk->pinned[p])) {
                     /* "never group": the pinned icon takes one window, the
                      * others get entries of their own below */
                     if (grp->count > 0) {
@@ -2989,7 +3075,7 @@ static void clear_move_cursor(McDock *dk) {
 
 static void close_tooltip(McDock *dk) {
     if (dk->tt_win) {
-        CloseWindow(dk->tt_win);
+        rt_close_window(dk->tt_win);
         dk->tt_win = NULL;
     }
     if (dk->tt_scale_bm) {
@@ -3874,7 +3960,7 @@ static void close_subdock(McDock *dk) {
         dk->sub_app_win = NULL;
     }
     if (dk->sub_win) {
-        CloseWindow(dk->sub_win);
+        rt_close_window(dk->sub_win);
         dk->sub_win = NULL;
     }
     free_backfill_cache(&dk->sub_bf);
@@ -3979,7 +4065,7 @@ static void open_subdock_at(McDock *dk, UBYTE id, WORD anchor_sx, WORD anchor_sy
     }
     tags[ti].ti_Tag = TAG_DONE;         tags[ti].ti_Data = 0;
 
-    dk->sub_win = OpenWindowTagList(NULL, tags);
+    dk->sub_win = rt_open_window(tags);
     if (!dk->sub_win) {
         free_backfill_cache(&dk->sub_bf);
         return;
@@ -4246,7 +4332,7 @@ static void close_edge_strip(McDock *dk) {
         dk->edge_app = NULL;
     }
     if (dk->edge_win) {
-        CloseWindow(dk->edge_win);
+        rt_close_window(dk->edge_win);
         dk->edge_win = NULL;
     }
     dk->edge_age = 0;
@@ -4290,7 +4376,7 @@ static void open_edge_strip(McDock *dk) {
     tags[7].ti_Tag = WA_SimpleRefresh; tags[7].ti_Data = TRUE;
     tags[8].ti_Tag = WA_BackFill;      tags[8].ti_Data = (ULONG)LAYERS_NOBACKFILL;
     tags[9].ti_Tag = TAG_DONE;         tags[9].ti_Data = 0;
-    dk->edge_win = OpenWindowTagList(NULL, tags);
+    dk->edge_win = rt_open_window(tags);
     if (dk->edge_win) {
         dk->edge_app = AddAppWindowA(3, 0, dk->edge_win, dk->app_port, NULL);
         dk->edge_age = 0;
@@ -4335,7 +4421,7 @@ static BOOL open_dock_window(McDock *dk, WORD x, WORD y, WORD w, WORD h, BOOL pr
     }
     tags[ti].ti_Tag = TAG_DONE;         tags[ti].ti_Data = 0;
 
-    dk->win = OpenWindowTagList(NULL, tags);
+    dk->win = rt_open_window(tags);
     if (!dk->win) return FALSE;
 
     if (dk->dri && dk->dri->dri_Font) SetFont(dk->win->RPort, dk->dri->dri_Font);
@@ -4444,7 +4530,7 @@ void dock_close(McDock *dk) {
         while ((m = GetMsg(dk->app_port)) != NULL) ReplyMsg(m);
     }
     if (dk->win) {
-        CloseWindow(dk->win);
+        rt_close_window(dk->win);
         dk->win = NULL;
     }
     free_backfill_cache(&dk->bf);
@@ -4712,7 +4798,7 @@ static BOOL dock_morph(McDock *dk, const McMorphItem *old_it, int old_n, BOOL fr
         dk->bf.ready = FALSE;
         rmb_trap_watch(dk->dock_id, NULL);
         if (dk->app_win && WorkbenchBase) { RemoveAppWindow(dk->app_win); dk->app_win = NULL; }
-        CloseWindow(dk->win);
+        rt_close_window(dk->win);
         dk->win = NULL;
         WaitTOF();
         WaitTOF();
@@ -4733,7 +4819,7 @@ static BOOL dock_morph(McDock *dk, const McMorphItem *old_it, int old_n, BOOL fr
     tags[6].ti_Tag = WA_Activate;      tags[6].ti_Data = FALSE;
     tags[7].ti_Tag = WA_BackFill;      tags[7].ti_Data = (ULONG)LAYERS_NOBACKFILL;
     tags[8].ti_Tag = TAG_DONE;         tags[8].ti_Data = 0;
-    cover = OpenWindowTagList(NULL, tags);
+    cover = rt_open_window(tags);
     if (cover) gfx_write_rgb(out, (UWORD)((ULONG)uw * 3UL), cover->RPort, 0, 0, (UWORD)uw, (UWORD)uh);
 
     /* the new Dock, off screen */
@@ -4806,13 +4892,13 @@ swap:
     if (dk->win) {
         rmb_trap_watch(dk->dock_id, NULL);
         if (dk->app_win && WorkbenchBase) { RemoveAppWindow(dk->app_win); dk->app_win = NULL; }
-        CloseWindow(dk->win);
+        rt_close_window(dk->win);
         dk->win = NULL;
     }
     dk->bf.ready = TRUE;
     done = dk->bf.bm != NULL && open_dock_window(dk, nx, ny, nw, nh, TRUE);
     if (done && keep_covered) win_mgr_restore_depth(dk->win, behind);
-    if (cover) CloseWindow(cover);
+    if (cover) rt_close_window(cover);
 
     if (done) {
         rmb_trap_watch(dk->dock_id, dk->win);
@@ -5238,7 +5324,7 @@ static void open_tooltip_for_hit(McDock *dk, const DockHit *hb) {
             ptags[10].ti_Data = IDCMP_MOUSEBUTTONS | IDCMP_REFRESHWINDOW;
             ptags[11].ti_Tag = TAG_DONE;
             ptags[11].ti_Data = 0;
-            dk->tt_win = OpenWindowTagList(NULL, ptags);
+            dk->tt_win = rt_open_window(ptags);
         }
         if (!dk->tt_win) return;
         if (font) SetFont(dk->tt_win->RPort, font);
@@ -5303,9 +5389,9 @@ static void open_tooltip_for_hit(McDock *dk, const DockHit *hb) {
     tags[8].ti_Tag  = WA_BackFill;      tags[8].ti_Data  = (ULONG)LAYERS_NOBACKFILL;
     tags[9].ti_Tag  = TAG_DONE;         tags[9].ti_Data  = 0;
 
-    dk->tt_win = OpenWindowTagList(NULL, tags);
+    dk->tt_win = rt_open_window(tags);
     if (!dk->tt_win) {
-        if (old_tt) CloseWindow(old_tt);
+        if (old_tt) rt_close_window(old_tt);
         return;
     }
 
@@ -5316,7 +5402,7 @@ static void open_tooltip_for_hit(McDock *dk, const DockHit *hb) {
                    text, (WORD)(tw - 12), dk->pen_pv_text);
     dk->tt_dock_idx = hb->index;
     dk->tt_is_preview = FALSE;
-    if (old_tt) CloseWindow(old_tt);
+    if (old_tt) rt_close_window(old_tt);
 }
 
 void dock_handle_tooltip_events(McDock *dk) {
@@ -5847,7 +5933,7 @@ static BOOL path_is_dir(const char *path) {
 
 static void fl_close(McDock *dk) {
     if (dk->fl_win) {
-        CloseWindow(dk->fl_win);
+        rt_close_window(dk->fl_win);
         dk->fl_win = NULL;
     }
     dk->fl_open = FALSE;
@@ -5996,7 +6082,7 @@ static void fl_render(McDock *dk) {
 }
 
 static void open_folder_list(McDock *dk, int pin_idx, WORD win_mx, WORD win_my) {
-    struct TagItem tags[11];
+    struct TagItem tags[12];
     struct TextFont *font;
     struct RastPort meas;
     WORD w = 150, h, x, y, text_h, nrows;
@@ -6070,12 +6156,12 @@ static void open_folder_list(McDock *dk, int pin_idx, WORD win_mx, WORD win_my) 
     tags[7].ti_Tag  = WA_RMBTrap;       tags[7].ti_Data  = TRUE;
     tags[8].ti_Tag  = WA_ReportMouse;   tags[8].ti_Data  = TRUE;
     tags[9].ti_Tag  = WA_SimpleRefresh; tags[9].ti_Data  = TRUE;
-    tags[10].ti_Tag = TAG_DONE;         tags[10].ti_Data = 0;
-    dk->fl_win = OpenWindowTagList(NULL, tags);
+    tags[10].ti_Tag = WA_IDCMP;
+    tags[10].ti_Data = IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_INACTIVEWINDOW |
+                       IDCMP_RAWKEY | IDCMP_REFRESHWINDOW;
+    tags[11].ti_Tag = TAG_DONE;         tags[11].ti_Data = 0;
+    dk->fl_win = rt_open_window(tags);
     if (!dk->fl_win) return;
-    /* IDCMP is set separately so the window gets its own port */
-    ModifyIDCMP(dk->fl_win, IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_INACTIVEWINDOW |
-                            IDCMP_RAWKEY | IDCMP_REFRESHWINDOW);
     if (font) SetFont(dk->fl_win->RPort, font);
     dk->fl_open = TRUE;
     fl_render(dk);

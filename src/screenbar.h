@@ -23,7 +23,7 @@ typedef struct McScreenBar {
     struct DrawInfo *dri;
     McConfig *cfg;
 
-    UBYTE last_mode;
+    UBYTE last_icons;
     UWORD last_offset;
     int hover_btn;
 

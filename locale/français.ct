@@ -833,3 +833,15 @@ Pas assez de place : %s ajoutés sur %s (limite : %s).
 MC_MSG_DROP_HIDDEN
 Ajoutés, mais éléments qui ne tiennent pas à l'écran : %s.\nRéduisez les icônes ou retirez-en.
 ;
+MC_MSG_BTN_TEST
+_Tester
+;
+MC_MSG_LBL_BAR_OPS
+Ops barre :
+;
+MC_MSG_LBL_BAR_THUMBS
+Miniatures barre :
+;
+MC_MSG_LBL_BAR_MAP
+Carte barre :
+;

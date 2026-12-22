@@ -830,3 +830,15 @@ No room for everything: added %s of %s (limit: %s).
 MC_MSG_DROP_HIDDEN (276//)
 Added, but items that do not fit on the screen: %s.\nMake the icons smaller or remove some.
 ;
+MC_MSG_BTN_TEST (277//)
+_Test
+;
+MC_MSG_LBL_BAR_OPS (278//)
+Ops on bar:
+;
+MC_MSG_LBL_BAR_THUMBS (279//)
+Thumbnails on bar:
+;
+MC_MSG_LBL_BAR_MAP (280//)
+Map on bar:
+;

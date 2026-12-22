@@ -1,4 +1,10 @@
 #include "amiga_rt.h"
+#include <exec/memory.h>
+#include <exec/ports.h>
+#include <intuition/intuition.h>
+#include <utility/tagitem.h>
+#include <proto/exec.h>
+#include <proto/intuition.h>
 
 void *memset(void *dst, int c, unsigned long n) {
     unsigned char *p = (unsigned char *)dst;
@@ -163,4 +169,61 @@ void rt_fmt_s32(char *dst, LONG val) {
     } else {
         rt_fmt_u32(dst, (ULONG)val);
     }
+}
+
+static const char g_win_port_name[] = "Amigravity window";
+static BYTE g_win_sigbit = -1;
+
+struct Window *rt_open_window(struct TagItem *tags) {
+    struct TagItem *t;
+    struct MsgPort *port;
+    struct Window *win;
+    ULONG idcmp = 0;
+
+    for (t = tags; t->ti_Tag != TAG_DONE && t->ti_Tag != WA_IDCMP; t++) { }
+    if (t->ti_Tag != WA_IDCMP || !t->ti_Data) return OpenWindowTagList(NULL, tags);
+
+    if (g_win_sigbit < 0) g_win_sigbit = AllocSignal(-1);
+    if (g_win_sigbit < 0) return OpenWindowTagList(NULL, tags);
+    port = (struct MsgPort *)AllocMem(sizeof(*port), MEMF_PUBLIC | MEMF_CLEAR);
+    if (!port) return NULL;
+    port->mp_Node.ln_Type = NT_MSGPORT;
+    port->mp_Node.ln_Name = (char *)g_win_port_name;
+    port->mp_Flags = PA_SIGNAL;
+    port->mp_SigBit = (UBYTE)g_win_sigbit;
+    port->mp_SigTask = FindTask(NULL);
+    port->mp_MsgList.lh_Head = (struct Node *)&port->mp_MsgList.lh_Tail;
+    port->mp_MsgList.lh_TailPred = (struct Node *)&port->mp_MsgList.lh_Head;
+
+    idcmp = t->ti_Data;
+    t->ti_Data = 0;            /* or Intuition would make a port, with a signal */
+    win = OpenWindowTagList(NULL, tags);
+    t->ti_Data = idcmp;
+    if (win) {
+        win->UserPort = port;
+        if (ModifyIDCMP(win, idcmp)) return win;
+        win->UserPort = NULL;
+        CloseWindow(win);
+    }
+    FreeMem(port, sizeof(*port));
+    return NULL;
+}
+
+void rt_close_window(struct Window *win) {
+    struct MsgPort *port;
+    struct Message *msg;
+
+    if (!win) return;
+    port = win->UserPort;
+    if (!port || port->mp_Node.ln_Name != (char *)g_win_port_name) {
+        CloseWindow(win);
+        return;
+    }
+    Forbid();
+    while ((msg = GetMsg(port)) != NULL) ReplyMsg(msg);
+    win->UserPort = NULL;      /* it is ours, Intuition must not free it */
+    ModifyIDCMP(win, 0);
+    Permit();
+    CloseWindow(win);
+    FreeMem(port, sizeof(*port));
 }

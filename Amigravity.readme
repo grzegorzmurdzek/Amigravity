@@ -18,16 +18,20 @@ It runs as a standard AmigaOS Commodity (controlled via Exchange).
 
 Key Features
 ------------
+* Dots under Dock icons show which programs are really running
+* Window control from the Dock: click to switch, pick a window from the
+  hover preview, send to back, group or split the windows of a program
 * Clean Dock bar (icon dock or taskbar style) on Bottom, Left or Right edge
 * Smooth animated RTG resizing, auto-hide edge reveal and optional fold arrow
 * Built-in launch indicator (Busy clock + pulsing border)
 * Direct drag-and-drop reordering of icons and separators
+* Drop files on a program in the Dock to open them with it
 * Nested SubDocks for grouping Workbench icons
 * Folder listing popups (FOLDERLIST:) with mini AmigaOS icons
 * Up to 4 additional independent floating Docks with their own look
 * Custom separators (3D bevel, thin line, dots, AmiDock, ToolManager, PNG)
-* Visual presets & 3D glass shelf skins (Default, Glass, Glass Table,
-  Graphite, Midnight, Silver, Slate Blue, Compact Bar)
+* Visual presets & 3D glass shelf skins (Default, Clear Glass, Glass,
+  Glass Table, Graphite, Midnight, Silver, Slate Blue, Compact Bar)
 * Ops window overview (Left Amiga + Tab):
     - Mode 1: live thumbnails with instant search filter
     - Mode 2: interactive screen map / minimap
@@ -41,6 +45,22 @@ Key Features
     - Built-in default: English
     - Included catalogs: polski (ISO-8859-2 + AmigaPL), deutsch, italiano,
       espanol, portugues, francais, svenska, nederlands, czech
+
+Changes (update of 22.12.2026)
+------------------------------
+* Programs with a space in their path start from the Dock also under
+  Directory Opus; so do SYS:System/Shell and other project icons
+* "Add program..." opens the item settings after the file is picked
+* A bar shows where a dropped icon will land
+* A message appears when dropped icons do not fit in the Dock
+* The Dock reopens by itself after a Workbench screen reset
+* Programs whose process has another name than their file (HippoPlayer)
+  get their dot at the pinned icon too
+* New preset: Clear Glass
+* Top bar: separate checkmarks for Ops, thumbnails, map, clock and memory
+* Test button in Preferences tries the settings without saving them
+* Menus and the top bar open reliably while Preferences are open
+* Long menus use several columns on small screens
 
 Installation
 ------------

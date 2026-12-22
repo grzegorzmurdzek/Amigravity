@@ -661,7 +661,7 @@ BOOL popup_menu_open(McPopupMenu *pm, struct Screen *scr, WORD sx, WORD sy,
     tags[12].ti_Tag = TAG_DONE;         tags[12].ti_Data = 0;
 
     pm_make_glass(pm, scr, wx, wy, mw, mh, cfg->menu_opacity);
-    pm->win = OpenWindowTagList(NULL, tags);
+    pm->win = rt_open_window(tags);
     if (!pm->win) {
         pm_free_glass(pm);
         if (pm->dri) { FreeScreenDrawInfo(scr, pm->dri); pm->dri = NULL; }
@@ -678,7 +678,7 @@ BOOL popup_menu_open(McPopupMenu *pm, struct Screen *scr, WORD sx, WORD sy,
 void popup_menu_close(McPopupMenu *pm) {
     if (!pm->is_open) return;
     if (pm->win) {
-        CloseWindow(pm->win);
+        rt_close_window(pm->win);
         pm->win = NULL;
     }
     pm_free_glass(pm);

@@ -296,6 +296,10 @@ static const char *const g_en_strings[MC_MSG_COUNT] = {
     "Ops icon in Dock", /* MC_MSG_PM_OPS_ICON */
     "No room for everything: added %s of %s (limit: %s).", /* MC_MSG_DROP_FULL */
     "Added, but items that do not fit on the screen: %s.\nMake the icons smaller or remove some.", /* MC_MSG_DROP_HIDDEN */
+    "_Test", /* MC_MSG_BTN_TEST */
+    "Ops on bar:", /* MC_MSG_LBL_BAR_OPS */
+    "Thumbnails on bar:", /* MC_MSG_LBL_BAR_THUMBS */
+    "Map on bar:", /* MC_MSG_LBL_BAR_MAP */
 };
 
 /* Small transcode pool if Polish AmigaPL locale is detected with ISO-8859-2 catalog */

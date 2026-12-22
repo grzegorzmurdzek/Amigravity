@@ -23,14 +23,32 @@
 
 ## Highlights
 
+- **Shows what is really running** — Dots under Dock icons mark running programs, with a separate color for the active one (shape and colors are settable).
+- **Manages windows from the Dock** — Click an icon to bring the program to the front, pick a single window from the hover preview, send windows to the back, and group or split the windows of each program.
 - **Smooth animated Dock** — Icon Dock or Taskbar style on Bottom, Left or Right edge with RTG animations: launch clock, pulsing frame, auto-hide edge reveal and optional collapse arrow.
+- **Drag & drop** — Drop icons where the insertion bar shows, or drop a file on a program in the Dock to open it there (set per item).
 - **Ops window overview** (`Left Amiga + Tab`) — Mode 1 live thumbnails with instant search filter, Mode 2 interactive screen map / minimap, and one-key tiling (`F5` Left 1/2, `F6` Right 1/2, `F7` Maximize, `F8` Center).
 - **SubDocks & Folder Lists** — Group Workbench icons in frosted nested SubDocks or turn any pinned drawer into a quick popup menu with mini AmigaOS icons (`FOLDERLIST:`).
 - **Separators & Extra Docks** — Draggable separators (7 styles incl. AmiDock, ToolManager & custom PNG) and up to 4 additional floating Docks.
-- **Native MUI 3.8+ Preferences** — 4 tabs (`Dock`, `Look`, `Extras`, `Ops & Bar`) with live preview, `ENV:` / `ENVARC:` support and standard Commodity (`Exchange`) integration.
-- **Presets & 3D glass skins** — `Default`, `Glass`, `Glass Table`, `Graphite`, `Midnight`, `Silver`, `Slate Blue`, and `Compact Bar`.
+- **Native MUI 3.8+ Preferences** — 4 tabs (`Dock`, `Look`, `Extras`, `Ops & Bar`) with live preview, a **Test** button that tries settings without saving, `ENV:` / `ENVARC:` support and standard Commodity (`Exchange`) integration.
+- **Presets & 3D glass skins** — `Default`, `Clear Glass`, `Glass`, `Glass Table`, `Graphite`, `Midnight`, `Silver`, `Slate Blue`, and `Compact Bar`.
 - **Extensible C Plugin SDK** — Screenbar plugins (`*.mcbar`: clock, free RAM) and live Dock icon plugins (`*.mcdock`: Ops, analog clock, digital clock, calendar). See `sdk/` and `plugins/`.
 - **10 languages (`locale.library`)** — English built-in default + compiled catalogs for `polski` (ISO-8859-2 + AmigaPL), `deutsch`, `italiano`, `español`, `português`, `français`, `svenska`, `nederlands`, and `czech`.
+
+## Latest changes (1.2, updated 22 December 2026)
+
+- Programs with a space in their path (e.g. `AmigaOS 3.2:Tools/...`), `SYS:System/Shell` and other project icons now start from the Dock under Directory Opus too.
+- **Add program...** opens the item settings right after the file is picked.
+- An insertion bar shows where a dropped icon will land, and a message appears when icons do not fit.
+- The Dock closes and reopens by itself when Workbench is reset after a display preferences change.
+- Long menus use several columns on small screens.
+- The top bar has separate checkmarks for Ops, thumbnails, map, clock and free memory.
+- New **Test** button in Preferences: tries the settings, hotkey included, without saving them.
+- Menus and the top bar open reliably while Preferences are open.
+- Programs whose process has another name than their file (e.g. HippoPlayer) get their dot at the pinned icon too.
+- New preset: `Clear Glass`, a light see-through Dock without a frame.
+
+Installed 1.2 earlier? Download the archive again, the version number has not changed.
 
 ## Requirements
 

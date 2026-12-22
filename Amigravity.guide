@@ -1,7 +1,7 @@
 @database "Amigravity.guide"
 @author "Grzegorz Murdzek"
 @(c) "Copyright (c) 2026 Grzegorz Murdzek"
-@$VER: Amigravity.guide 1.2 (20.12.2026)
+@$VER: Amigravity.guide 1.2 (22.12.2026)
 @wordwrap
 
 @node Main "Amigravity 1.2 - User Manual"
@@ -16,6 +16,7 @@
     @{" Quick Start                 " link QuickStart}   First run & WBStartup
 
     @{" Using the Dock              " link Dock}   Launch, reorder, menus, drops
+    @{" Dots & Window Control       " link Windows}   See, switch & group windows
     @{" SubDocks & Folder Lists     " link Groups}   Grouping icons & browsing folders
     @{" Separators & Extra Docks    " link MultiDock}   Organize your workspace
     @{" Ops Window Overview         " link Ops}   Thumbnails, minimap & tiling
@@ -28,6 +29,7 @@
     @{" Configuration Files         " link Config}   ENV: / ENVARC: reference
     @{" Keyboard Shortcuts          " link Keys}   Quick reference table
     @{" Troubleshooting & FAQ       " link FAQ}   Common questions
+    @{" Latest Changes              " link News}   Update of 22.12.2026
     @{" Credits & Legal             " link Credits}   Author, history & notes
 
 @endnode
@@ -41,6 +43,8 @@ and a native MUI Preferences window, keeping your Workbench clean and
 uncluttered.
 
 Highlights:
+  * Dots under Dock icons show which programs are really running
+  * Window control from the Dock: switch, send back, group or split
   * Icon Dock or Taskbar style on Bottom, Left or Right edge
   * Smooth RTG animations: resizing, auto-hide reveal, launch clock
   * Nested SubDocks and live folder listing popups (FOLDERLIST:)
@@ -120,6 +124,19 @@ it can find @{i}Plugins/@{ui}, @{i}Presets/@{ui} and @{i}Catalogs/@{ui}.
   2. Right-click an icon -> "Move icon..." and click the new slot.
   Order is saved automatically to ENV: and ENVARC:.
 
+@{b}Adding programs:@{ub}
+  * Drop icons from Workbench onto the Dock. A bar shows where they will
+    land. Several icons can be dropped at once, OR
+  * Right-click the Dock background -> "Add program...", pick the file and
+    set the item up in the window that follows. (While Preferences are
+    open the program is added without that window.)
+  A Dock holds up to 32 items and a SubDock up to 16. A message tells you
+  when some icons were left out or do not fit on the screen.
+
+@{b}Opening files with a program in the Dock:@{ub}
+  Set "Dropped file" in the item settings to "Open with this app". A text
+  file dropped on your editor's icon then opens in that editor.
+
 @{b}Item settings (RMB on icon -> "Item settings..."):
 @{ub}  * Custom label, program path, and custom icon (.info or any datatype
     image such as PNG/JPEG/IFF with alpha or solid-color transparency)
@@ -146,6 +163,34 @@ it can find @{i}Plugins/@{ui}, @{i}Presets/@{ui} and @{i}Catalogs/@{ui}.
 @{b}Auto-hide & drag-drop:@{ub}
   In Auto-hide mode, an invisible 3 px strip remains at the screen edge
   so you can drag Workbench icons or drawers onto the hidden Dock.
+
+@endnode
+
+@node Windows "Dots & Window Control"
+@{b}Dots: what is running@{ub}
+
+The Dock is more than a row of shortcuts. A dot under an icon means that
+the program is running, and the active program has a dot of another color.
+Shape and both colors: Preferences -> Extras. A second icon image can also
+mark running programs (Preferences -> Dock -> "Second icon image").
+
+@{b}Switching windows@{ub}
+
+  * Click the icon of a running program to bring its windows to the front.
+  * Point at the icon to see its windows, then click one of them. Turn this
+    on in Preferences -> Dock -> "Hover window preview", as thumbnails or
+    as titles only.
+  * Right-click the icon -> "To front", "To back" or "Quit program".
+
+@{b}Grouping windows@{ub}
+
+"Group app windows" (Preferences -> Dock) keeps all windows of a program
+under one icon. Without it every window has its own icon. To decide for a
+single program, right-click its icon and tick "Always group app windows"
+or "Never group app windows".
+
+Programs that are open but not pinned appear at the end of the Dock. See
+"Open windows in Dock" in @{" Using the Dock " link Dock}.
 
 @endnode
 
@@ -212,7 +257,8 @@ Ops Dock icon.
 
 Open via RMB on Dock background -> "Preferences... (MUI)" or Exchange.
 @{b}Use@{ub} writes to ENV:, @{b}Save@{ub} writes to ENV: and ENVARC:,
-@{b}Cancel@{ub} reverts live preview changes.
+@{b}Test@{ub} tries everything, hotkey included, and saves nothing,
+@{b}Cancel@{ub} goes back to the previous settings.
 
   * @{b}Dock:@{ub} position, alignment, visibility (Normal / Raise at edge /
     Always on top / Auto-hide), slide speed, folding arrow, launch clock,
@@ -222,8 +268,9 @@ Open via RMB on Dock background -> "Preferences... (MUI)" or Exchange.
     Gray / Dark / Custom / Wallpaper / Skin), frame, opacity & menu opacity.
   * @{b}Extras:@{ub} label colors & shadow, indicator dot style & colors,
     separator style & custom image, active highlight style, preview colors.
-  * @{b}Ops & Bar:@{ub} hotkey, default Ops mode, live auto-refresh, top
-    screenbar button count & offset, toggles for installed *.mcbar plugins.
+  * @{b}Ops & Bar:@{ub} hotkey, default Ops mode, live auto-refresh, and
+    a checkmark for each thing on the top bar: Ops, thumbnails, map and the
+    installed *.mcbar plugins (clock, free memory). Nothing ticked = no bar.
 
 Shortcuts: S/U/C (Save/Use/Cancel), Esc (Cancel), Amiga+H (Hide),
 Amiga+Q (Quit), Amiga+D (Defaults), Amiga+L (Last saved), Amiga+R (Restore).
@@ -233,10 +280,11 @@ Amiga+Q (Quit), Amiga+D (Defaults), Amiga+L (Last saved), Amiga+R (Restore).
 @node Presets "Presets & 3D Skins"
 @{b}Presets@{ub}
 
-Predefined themes live in @{i}Presets/@{ui}, each with its own dedicated
-preview icon and example screenshot in @{i}Presets/Screenshots/@{ui}:
+Predefined themes live in @{i}Presets/@{ui}, each with its own
+preview icon. Example screenshots are in @{i}Presets/Screenshots/@{ui}:
 
   * Default      Classic gray Dock with rounded highlight & labels
+  * Clear Glass  Light see-through panel without a frame or separators
   * Glass        Frosted translucent dark glass panel
   * Glass Table  3D perspective glass shelf skin (RTG)
   * Graphite     Brushed dark graphite panel
@@ -343,6 +391,28 @@ a refresh anytime via RMB -> "Refresh Dock background".
 @{b}Q: How do I autostart Amigravity safely?@{ub}
 A: Use the Installer's WBStartup option (creates a project icon with
 DONOTWAIT), never copy the binary itself into SYS:WBStartup.
+
+@endnode
+
+@node News "Latest Changes"
+@{b}Amigravity 1.2 - update of 22.12.2026@{ub}
+
+  * Programs whose path holds a space (e.g. "AmigaOS 3.2:Tools/...") start
+    from the Dock also when Directory Opus replaces Workbench.
+  * SYS:System/Shell and other project icons start there as well.
+  * "Add program..." opens the item settings right after the file is
+    picked.
+  * A bar shows where a dropped icon will land in the Dock.
+  * A message appears when dropped icons do not fit in the Dock.
+  * Programs whose process has another name than their file (HippoPlayer)
+    get their dot at the pinned icon too.
+  * New preset: Clear Glass.
+  * Top bar: separate checkmarks for Ops, thumbnails, map, clock and memory.
+  * Preferences have a Test button that tries the settings without saving.
+  * Menus and the top bar open reliably while Preferences are open.
+  * The Dock closes and reopens by itself when Workbench is reset after a
+    change of screen mode, fonts or other display preferences.
+  * On small screens long menus use several columns.
 
 @endnode
 

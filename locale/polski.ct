@@ -833,3 +833,15 @@ Nie ma miejsca na wszystko: dodano %s z %s (limit: %s).
 MC_MSG_DROP_HIDDEN
 Dodano, ale tyle pozycji nie mie¶ci siê na ekranie: %s.\nZmniejsz ikony albo usuñ kilka.
 ;
+MC_MSG_BTN_TEST
+_Testuj
+;
+MC_MSG_LBL_BAR_OPS
+Ops na belce:
+;
+MC_MSG_LBL_BAR_THUMBS
+Miniatury na belce:
+;
+MC_MSG_LBL_BAR_MAP
+Mapa na belce:
+;

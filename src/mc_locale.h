@@ -308,6 +308,10 @@ typedef enum McStrId {
 
     MC_MSG_DROP_FULL,
     MC_MSG_DROP_HIDDEN,
+    MC_MSG_BTN_TEST,
+    MC_MSG_LBL_BAR_OPS,
+    MC_MSG_LBL_BAR_THUMBS,
+    MC_MSG_LBL_BAR_MAP,
     MC_MSG_COUNT
 } McStrId;
 

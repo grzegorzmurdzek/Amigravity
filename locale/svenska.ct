@@ -833,3 +833,15 @@ Allt får inte plats: %s av %s har lagts till (gräns: %s).
 MC_MSG_DROP_HIDDEN
 Tillagt, men så många objekt får inte plats på skärmen: %s.\nGör ikonerna mindre eller ta bort några.
 ;
+MC_MSG_BTN_TEST
+_Testa
+;
+MC_MSG_LBL_BAR_OPS
+Ops i list:
+;
+MC_MSG_LBL_BAR_THUMBS
+Miniatyrer i list:
+;
+MC_MSG_LBL_BAR_MAP
+Karta i list:
+;

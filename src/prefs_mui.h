@@ -50,7 +50,7 @@ typedef struct McPrefsMui {
     APTR chk_mcicon;
     APTR str_popkey;
     APTR cyc_mode;
-    APTR cyc_scrbar;
+    APTR chk_bar[3];        /* screen bar buttons, in MC_BAR_#? order */
     APTR sld_sboffset;
     APTR cyc_bg;
     APTR cyc_frame;
@@ -84,6 +84,8 @@ typedef struct McPrefsMui {
     APTR chk_plug[6];       /* one per installed screen bar plugin */
     APTR btn_save;
     APTR btn_use;
+    APTR btn_test;
+    BOOL popkey_tested;     /* "Test" set the hotkey: Cancel must set it back */
     APTR btn_cancel;
 
     ULONG sig_mask;
@@ -123,5 +125,7 @@ void prefs_mui_show_dock(McPrefsMui *pm, int id);
 void prefs_mui_rebuild(McPrefsMui *pm);
 /* The Ops icon was switched from a menu: keep an open window from undoing it. */
 void prefs_mui_set_mcicon(McPrefsMui *pm, BOOL on);
+/* The same for the screen bar and what is on it. */
+void prefs_mui_sync_bar(McPrefsMui *pm);
 
 #endif

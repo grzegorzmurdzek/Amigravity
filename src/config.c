@@ -144,6 +144,31 @@ static UBYTE clamp_dock_padding(LONG pad) {
     return (UBYTE)pad;
 }
 
+/* SCREENBAR=OFF|ONE|TWO. The buttons follow from ONE and TWO, unless a later
+ * SCREENBAR_ICONS names them. */
+static void set_scrbar(McConfig *cfg, UBYTE mode) {
+    if (mode == MC_SCRBAR_ONE) cfg->screenbar_icons = MC_BAR_OPS;
+    if (mode == MC_SCRBAR_TWO) cfg->screenbar_icons = MC_BAR_THUMBS | MC_BAR_MAP;
+    cfg->screenbar_mode = (mode == MC_SCRBAR_OFF) ? MC_SCRBAR_OFF : MC_SCRBAR_ONE;
+}
+
+static const char *const bar_icon_names[3] = { "ops", "thumbs", "map" };
+
+static UBYTE parse_bar_icons(const char *list) {
+    UBYTE icons = 0;
+    while (*list) {
+        const char *end = list;
+        int i;
+        while (*end && *end != ',') end++;
+        for (i = 0; i < 3; i++) {
+            ULONG len = rt_strlen(bar_icon_names[i]);
+            if ((ULONG)(end - list) == len && rt_strnicmp(list, bar_icon_names[i], len) == 0) icons |= (UBYTE)(1 << i);
+        }
+        list = *end ? end + 1 : end;
+    }
+    return icons;
+}
+
 static UBYTE parse_scrbar_mode(CONST_STRPTR val, UBYTE def_sb) {
     if (!val) return def_sb;
     if (rt_stricmp((const char *)val, "OFF") == 0 ||
@@ -327,7 +352,10 @@ static void apply_kv(McConfig *cfg, const char *key, const char *val) {
     } else if (rt_stricmp(key, "SHOW_DOCKS") == 0) {
         cfg->show_docks = parse_bool((CONST_STRPTR)val, cfg->show_docks);
     } else if (rt_stricmp(key, "SCREENBAR") == 0) {
-        cfg->screenbar_mode = parse_scrbar_mode((CONST_STRPTR)val, cfg->screenbar_mode);
+        UBYTE sb_mode = parse_scrbar_mode((CONST_STRPTR)val, 0xFF);
+        if (sb_mode != 0xFF) set_scrbar(cfg, sb_mode);
+    } else if (rt_stricmp(key, "SCREENBAR_ICONS") == 0) {
+        cfg->screenbar_icons = parse_bar_icons(val);
     } else if (rt_stricmp(key, "SCREENBAR_OFFSET") == 0) {
         cfg->screenbar_offset = clamp_scrbar_offset(rt_atoi(val));
     } else if (rt_stricmp(key, "DOCK_HOVER_PREVIEW") == 0) {
@@ -416,6 +444,7 @@ void config_init_defaults(McConfig *cfg) {
     cfg->dock_shadow_g = 0;
     cfg->dock_shadow_b = 0;
     cfg->screenbar_mode = MC_SCRBAR_OFF;
+    cfg->screenbar_icons = MC_BAR_OPS;
     cfg->screenbar_offset = 50;
     cfg->dock_hover_preview = MC_HOVER_BOTH;
     cfg->dock_dot_style = MC_DOT_ROUND;
@@ -613,7 +642,8 @@ static void apply_disk_object(McConfig *cfg, struct DiskObject *dobj) {
 
     val = FindToolType((CONST_STRPTR *)dobj->do_ToolTypes, (CONST_STRPTR)"SCREENBAR");
     if (val) {
-        cfg->screenbar_mode = parse_scrbar_mode(val, cfg->screenbar_mode);
+        UBYTE sb_mode = parse_scrbar_mode(val, 0xFF);
+        if (sb_mode != 0xFF) set_scrbar(cfg, sb_mode);
     }
 
     val = FindToolType((CONST_STRPTR *)dobj->do_ToolTypes, (CONST_STRPTR)"SCREENBAR_OFFSET");
@@ -885,9 +915,19 @@ static const char *format_prefs(const McConfig *cfg) {
     append_kv_str(out, sizeof(out), "MODE", (cfg->mode == MC_MODE_OVERVIEW) ? "OVERVIEW" : "THUMBNAILS");
     {
         const char *sb_name = "ONE";
+        char icons[20];
+        int i;
         if (cfg->screenbar_mode == MC_SCRBAR_OFF) sb_name = "OFF";
-        else if (cfg->screenbar_mode == MC_SCRBAR_TWO) sb_name = "TWO";
+        else if (cfg->screenbar_icons == (MC_BAR_THUMBS | MC_BAR_MAP)) sb_name = "TWO";
         append_kv_str(out, sizeof(out), "SCREENBAR", sb_name);
+        icons[0] = '\0';
+        for (i = 0; i < 3; i++) {
+            if (!(cfg->screenbar_icons & (1 << i))) continue;
+            if (icons[0]) rt_strcat_safe(icons, ",", sizeof(icons));
+            rt_strcat_safe(icons, bar_icon_names[i], sizeof(icons));
+        }
+        /* after SCREENBAR, which sets the buttons too */
+        append_kv_str(out, sizeof(out), "SCREENBAR_ICONS", icons[0] ? icons : "none");
     }
     append_kv_num(out, sizeof(out), "SCREENBAR_OFFSET", (LONG)cfg->screenbar_offset);
     {

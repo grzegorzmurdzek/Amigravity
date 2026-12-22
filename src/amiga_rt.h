@@ -5,6 +5,9 @@
 #include <exec/lists.h>
 #include <exec/nodes.h>
 
+struct TagItem;
+struct Window;
+
 void *memset(void *dst, int c, unsigned long n);
 void *memcpy(void *dst, const void *src, unsigned long n);
 void *memmove(void *dst, const void *src, unsigned long n);
@@ -20,5 +23,11 @@ void rt_newlist(struct List *list);
 void rt_fmt_u32(char *dst, ULONG val);
 void rt_fmt_s32(char *dst, LONG val);
 void rt_strcat_safe(char *dst, const char *src, ULONG max_len);
+
+/* Windows of the program share one signal bit, each with a port of its own. A task
+ * has 16 signals, and with the MUI preferences open none is left for a new window.
+ * Close such a window only with rt_close_window(). */
+struct Window *rt_open_window(struct TagItem *tags);
+void rt_close_window(struct Window *win);
 
 #endif

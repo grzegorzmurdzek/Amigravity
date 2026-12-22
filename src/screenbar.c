@@ -85,10 +85,22 @@ static void sb_free_pens(McScreenBar *sb) {
     }
 }
 
+/* The buttons to show. A bar with nothing on it gets the Ops button, or there
+ * would be nothing to right-click. */
+static UBYTE sb_icons(const McScreenBar *sb) {
+    UBYTE icons = (UBYTE)(sb->cfg->screenbar_icons & (MC_BAR_OPS | MC_BAR_THUMBS | MC_BAR_MAP));
+    return (icons || sb->plug_total) ? icons : MC_BAR_OPS;
+}
+
+static int sb_icon_count(const McScreenBar *sb) {
+    UBYTE icons = sb_icons(sb);
+    return (icons & 1) + ((icons >> 1) & 1) + ((icons >> 2) & 1);
+}
+
 static WORD sb_btn_width(const McScreenBar *sb, WORD bar_h) {
     WORD w = (WORD)(bar_h + 5);
     if (w < 17) w = 17;
-    if (sb->cfg->screenbar_mode == MC_SCRBAR_ONE && w < 19) w = 19;
+    if (sb_icon_count(sb) < 2 && w < 19) w = 19;
     return w;
 }
 
@@ -278,7 +290,10 @@ static void compute_sb_geometry(const McScreenBar *sb, struct Screen *scr,
     if (bar_h < 12) bar_h = 12;
     if (bar_h > 28) bar_h = 28;
     bw = sb_btn_width(sb, bar_h);
-    sb_w = (sb->cfg->screenbar_mode == MC_SCRBAR_TWO) ? (WORD)(bw * 2 + 6) : (WORD)(bw + 4);
+    {
+        int n = sb_icon_count(sb);
+        sb_w = (WORD)(n ? n * (bw + 2) + 2 : 4);
+    }
     sb_w = (WORD)(sb_w + sb->plug_total);
 
     for (gg = scr->FirstGadget; gg != NULL; gg = gg->NextGadget) {
@@ -394,28 +409,19 @@ static void screenbar_render(McScreenBar *sb) {
     SetAPen(rp, sb->pen_shine);
     Move(rp, 1, 2); Draw(rp, 1, (WORD)(H - 3));
 
-    if (sb->cfg->screenbar_mode == MC_SCRBAR_TWO) {
-        WORD x0 = (WORD)(3 + sb->plug_total);
-        WORD x1 = (WORD)(x0 + bw - 1);
-        WORD x2 = (WORD)(x1 + 2);
-        WORD x3 = (WORD)(x2 + bw - 1);
-
-        if (sb->hover_btn == 0) {
-            sb_bevel(rp, x0, 1, x1, (WORD)(H - 2), sb->pen_shine, sb->pen_shadow);
+    {
+        WORD x = (WORD)(3 + sb->plug_total);
+        int bit;
+        for (bit = MC_BAR_OPS; bit <= MC_BAR_MAP; bit <<= 1) {
+            if (!(sb_icons(sb) & bit)) continue;
+            if (sb->hover_btn == bit) {
+                sb_bevel(rp, x, 1, (WORD)(x + bw - 1), (WORD)(H - 2), sb->pen_shine, sb->pen_shadow);
+            }
+            if (bit == MC_BAR_OPS) draw_mini_mc_mosaic(sb, rp, x, 1, bw, (WORD)(H - 2));
+            else if (bit == MC_BAR_THUMBS) draw_mini_expose_grid(sb, rp, x, 1, bw, (WORD)(H - 2));
+            else draw_mini_overview(sb, rp, x, 1, bw, (WORD)(H - 2));
+            x = (WORD)(x + bw + 1);
         }
-        draw_mini_expose_grid(sb, rp, x0, 1, bw, (WORD)(H - 2));
-
-        if (sb->hover_btn == 1) {
-            sb_bevel(rp, x2, 1, x3, (WORD)(H - 2), sb->pen_shine, sb->pen_shadow);
-        }
-        draw_mini_overview(sb, rp, x2, 1, bw, (WORD)(H - 2));
-    } else {
-        WORD x0 = (WORD)(3 + sb->plug_total);
-        WORD x1 = (WORD)(x0 + bw - 1);
-        if (sb->hover_btn == 0) {
-            sb_bevel(rp, x0, 1, x1, (WORD)(H - 2), sb->pen_shine, sb->pen_shadow);
-        }
-        draw_mini_mc_mosaic(sb, rp, x0, 1, bw, (WORD)(H - 2));
     }
 
     {
@@ -424,19 +430,20 @@ static void screenbar_render(McScreenBar *sb) {
     }
 }
 
+/* The MC_BAR_#? button under the mouse, -1 if none. */
 static int sb_hit_btn(const McScreenBar *sb, WORD mx, WORD my) {
-    WORD H, bw;
+    WORD H, bw, x = 3;
+    int bit;
     if (!sb->is_open || !sb->win) return -1;
     H = sb->win->Height;
     if (my < 0 || my >= H) return -1;
     bw = sb_btn_width(sb, H);
     mx = (WORD)(mx - sb->plug_total);
-    if (sb->cfg->screenbar_mode == MC_SCRBAR_TWO) {
-        if (mx >= 3 && mx < 3 + bw) return 0;
-        if (mx >= 4 + bw && mx < 4 + bw * 2) return 1;
-        return -1;
+    for (bit = MC_BAR_OPS; bit <= MC_BAR_MAP; bit <<= 1) {
+        if (!(sb_icons(sb) & bit)) continue;
+        if (mx >= x && mx < x + bw) return bit;
+        x = (WORD)(x + bw + 1);
     }
-    if (mx >= 3 && mx < 3 + bw) return 0;
     return -1;
 }
 
@@ -451,19 +458,24 @@ void screenbar_toggle_plugin(McScreenBar *sb, int idx) {
     char list[96], name[32];
     int i;
     BOOL hide;
+    BOOL any = FALSE;
 
     if (idx < 0 || idx >= sb->plug_count) return;
     hide = !plugin_hidden(sb->cfg->screenbar_hide, sb->plug[idx].name);
     list[0] = '\0';
     /* rebuilt from the installed plugins, so no stale names pile up */
     for (i = 0; i < sb->plug_count; i++) {
-        if (i == idx ? !hide : !plugin_hidden(sb->cfg->screenbar_hide, sb->plug[i].name)) continue;
+        if (i == idx ? !hide : !plugin_hidden(sb->cfg->screenbar_hide, sb->plug[i].name)) {
+            any = TRUE;
+            continue;
+        }
         rt_strncpy(name, sb->plug[i].name, sizeof(name));
         if (rt_strlen(name) > 6) name[rt_strlen(name) - 6] = '\0';
         if (list[0]) rt_strcat_safe(list, ",", sizeof(list));
         rt_strcat_safe(list, name, sizeof(list));
     }
     rt_strncpy(sb->cfg->screenbar_hide, list, sizeof(sb->cfg->screenbar_hide));
+    if (!any && !sb->cfg->screenbar_icons) sb->cfg->screenbar_icons = MC_BAR_OPS;   /* never empty */
 }
 
 void screenbar_shutdown(McScreenBar *sb) {
@@ -507,7 +519,7 @@ BOOL screenbar_open(McScreenBar *sb) {
     tags[9].ti_Data = IDCMP_MOUSEBUTTONS | IDCMP_REFRESHWINDOW | IDCMP_INACTIVEWINDOW;
     tags[10].ti_Tag = TAG_DONE;         tags[10].ti_Data = 0;
 
-    sb->win = OpenWindowTagList(NULL, tags);
+    sb->win = rt_open_window(tags);
     if (!sb->win) {
         plugins_dispose(sb);
         sb_free_pens(sb);
@@ -519,7 +531,7 @@ BOOL screenbar_open(McScreenBar *sb) {
      * does too: it must not cut the top off a window. */
     WindowToBack(sb->win);
     sb->is_open = TRUE;
-    sb->last_mode = sb->cfg->screenbar_mode;
+    sb->last_icons = sb->cfg->screenbar_icons;
     sb->last_offset = sb->cfg->screenbar_offset;
     sb->hover_btn = -1;
     screenbar_render(sb);
@@ -532,7 +544,7 @@ void screenbar_close(McScreenBar *sb) {
     if (!sb->is_open) return;
     rmb_trap_watch_bar(NULL);
     if (sb->win) {
-        CloseWindow(sb->win);
+        rt_close_window(sb->win);
         sb->win = NULL;
     }
     plugins_dispose(sb);
@@ -551,7 +563,7 @@ void screenbar_reapply(McScreenBar *sb) {
         screenbar_open(sb);
         return;
     }
-    if (sb->last_mode != sb->cfg->screenbar_mode ||
+    if (sb->last_icons != sb->cfg->screenbar_icons ||
         sb->last_offset != sb->cfg->screenbar_offset ||
         rt_strcmp(sb->last_hide, sb->cfg->screenbar_hide) != 0) {
         screenbar_close(sb);
@@ -669,11 +681,8 @@ void screenbar_handle_events(McScreenBar *sb, McScreenBarActions *out_act) {
             if (code == SELECTDOWN && btn >= 0) {
                 if (out_act) {
                     out_act->open_mc = TRUE;
-                    if (sb->cfg->screenbar_mode == MC_SCRBAR_TWO) {
-                        out_act->force_mode = (btn == 1) ? MC_MODE_OVERVIEW : MC_MODE_THUMBNAILS;
-                    } else {
-                        out_act->force_mode = -1;
-                    }
+                    out_act->force_mode = (btn == MC_BAR_THUMBS) ? MC_MODE_THUMBNAILS
+                                        : (btn == MC_BAR_MAP)    ? MC_MODE_OVERVIEW : -1;
                 }
             } else if (code == MENUDOWN) {
                 sb_open_menu(sb, mx);

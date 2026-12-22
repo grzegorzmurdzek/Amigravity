@@ -34,7 +34,12 @@
 
 #define MC_SCRBAR_OFF      0
 #define MC_SCRBAR_ONE      1
-#define MC_SCRBAR_TWO      2
+#define MC_SCRBAR_TWO      2   /* only while reading older settings */
+
+/* the buttons on the screen bar */
+#define MC_BAR_OPS         1
+#define MC_BAR_THUMBS      2
+#define MC_BAR_MAP         4
 
 #define MC_HOVER_OFF       0
 #define MC_HOVER_TASKBAR   1
@@ -125,7 +130,8 @@ typedef struct McConfig {
     UBYTE dock_shadow_r;
     UBYTE dock_shadow_g;
     UBYTE dock_shadow_b;
-    UBYTE screenbar_mode;
+    UBYTE screenbar_mode;      /* MC_SCRBAR_OFF or MC_SCRBAR_ONE: shown */
+    UBYTE screenbar_icons;     /* MC_BAR_#? */
     UWORD screenbar_offset;
     UBYTE dock_hover_preview;
     UBYTE preview_style;

@@ -42,7 +42,8 @@ enum {
     RET_PREFS_QUIT,
     RET_PREFS_DEFAULTS,
     RET_PREFS_LASTSAVED,
-    RET_PREFS_RESTORE
+    RET_PREFS_RESTORE,
+    RET_PREFS_TEST
 };
 
 static void mui_notify_retid(APTR src, ULONG attr, ULONG trig_val, APTR app, ULONG retid) {
@@ -838,6 +839,15 @@ static const char *plugin_label(int i) {
     return g_plug_names[i];
 }
 
+/* Ticked in the settings: shown now, so nothing is while the bar is hidden. */
+static BOOL bar_icon_on(const McConfig *cfg, int i) {
+    return (BOOL)(cfg->screenbar_mode != MC_SCRBAR_OFF && (cfg->screenbar_icons & (1 << i)) != 0);
+}
+
+static BOOL bar_plug_on(const McConfig *cfg, int i) {
+    return (BOOL)(cfg->screenbar_mode != MC_SCRBAR_OFF && !plugin_listed(cfg->screenbar_hide, g_plug_names[i]));
+}
+
 static APTR make_menu_item(const char *title, const char *key) {
     struct TagItem t[3];
     t[0].ti_Tag = MUIA_Menuitem_Title;    t[0].ti_Data = (ULONG)title;
@@ -857,6 +867,7 @@ static APTR make_menu(const char *title, APTR a, APTR b, APTR c) {
 }
 
 BOOL prefs_mui_open(McPrefsMui *pm) {
+    int bar_i;
     APTR mi_hide, mi_quit, mi_defaults, mi_lastsaved, mi_restore, menustrip;
     static const char *reg_titles[5];
     static const char *style_entries[3];
@@ -868,7 +879,6 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     static const char *wins_entries[4];
     static const char *slide_entries[5];
     static const char *run_icon_entries[4];
-    static const char *scrbar_entries[4];
     static const char *hover_entries[4];
     static const char *bg_entries[8];
     static const char *frame_entries[6];
@@ -937,10 +947,6 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     run_icon_entries[2] = mc_str(MC_MSG_RUN_ICON_ACTIVE);
     run_icon_entries[3] = NULL;
 
-    scrbar_entries[0] = mc_str(MC_MSG_SCRBAR_OFF);
-    scrbar_entries[1] = mc_str(MC_MSG_SCRBAR_ONE);
-    scrbar_entries[2] = mc_str(MC_MSG_SCRBAR_TWO);
-    scrbar_entries[3] = NULL;
 
     hover_entries[0] = mc_str(MC_MSG_HOVER_OFF);
     hover_entries[1] = mc_str(MC_MSG_HOVER_TASKBAR);
@@ -1071,13 +1077,13 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     pm->chk_mcicon   = make_check(pm->live_cfg->dock_mc_icon);
     pm->str_popkey   = make_string(pm->live_cfg->popkey, 63);
     pm->cyc_mode     = make_cycle(mode_entries, pm->live_cfg->mode == MC_MODE_OVERVIEW ? 1UL : 0UL);
-    pm->cyc_scrbar   = make_cycle(scrbar_entries, (pm->live_cfg->screenbar_mode <= MC_SCRBAR_TWO) ? (ULONG)pm->live_cfg->screenbar_mode : 1UL);
+    for (bar_i = 0; bar_i < 3; bar_i++) pm->chk_bar[bar_i] = make_check(bar_icon_on(pm->live_cfg, bar_i));
     pm->sld_sboffset = make_slider(0, 300, (LONG)pm->live_cfg->screenbar_offset);
     {
         int i;
         scan_plugins();
         for (i = 0; i < g_plug_count; i++) {
-            pm->chk_plug[i] = make_check(!plugin_listed(pm->live_cfg->screenbar_hide, g_plug_names[i]));
+            pm->chk_plug[i] = make_check(bar_plug_on(pm->live_cfg, i));
         }
     }
 
@@ -1109,6 +1115,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
 
     pm->btn_save   = make_button(mc_str(MC_MSG_BTN_SAVE));
     pm->btn_use    = make_button(mc_str(MC_MSG_BTN_USE));
+    pm->btn_test   = make_button(mc_str(MC_MSG_BTN_TEST));
     pm->btn_cancel = make_button(mc_str(MC_MSG_BTN_CANCEL));
 
     {
@@ -1412,17 +1419,20 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
         t[k].ti_Tag = MUIA_Group_Columns;      t[k++].ti_Data = 2;
         t[k].ti_Tag = MUIA_Group_HorizSpacing; t[k++].ti_Data = 8;
         t[k].ti_Tag = MUIA_Group_VertSpacing;  t[k++].ti_Data = 4;
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_SCRBAR));
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->cyc_scrbar;
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_SCRBAR_OFF));
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->sld_sboffset;
         {
+            static const McStrId bar_ids[3] = { MC_MSG_LBL_BAR_OPS, MC_MSG_LBL_BAR_THUMBS, MC_MSG_LBL_BAR_MAP };
             int i;
+            for (i = 0; i < 3; i++) {
+                t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)make_label(mc_str(bar_ids[i]));
+                t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)make_left_row(pm->chk_bar[i]);
+            }
             for (i = 0; i < g_plug_count; i++) {
                 t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)make_label(plugin_label(i));
                 t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)make_left_row(pm->chk_plug[i]);
             }
         }
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_SCRBAR_OFF));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->sld_sboffset;
         t[k].ti_Tag = TAG_DONE;                t[k++].ti_Data = 0;
         grp_bar = MUI_NewObjectA(MUIC_Group, t);
     }
@@ -1474,14 +1484,15 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     }
 
     {
-        struct TagItem t[7];
+        struct TagItem t[8];
         t[0].ti_Tag = MUIA_Group_Horiz;     t[0].ti_Data = TRUE;
         t[1].ti_Tag = MUIA_Group_SameWidth; t[1].ti_Data = TRUE;
         t[2].ti_Tag = MUIA_Group_Spacing;   t[2].ti_Data = 8;
         t[3].ti_Tag = MUIA_Group_Child;     t[3].ti_Data = (ULONG)pm->btn_save;
         t[4].ti_Tag = MUIA_Group_Child;     t[4].ti_Data = (ULONG)pm->btn_use;
-        t[5].ti_Tag = MUIA_Group_Child;     t[5].ti_Data = (ULONG)pm->btn_cancel;
-        t[6].ti_Tag = TAG_DONE;             t[6].ti_Data = 0;
+        t[5].ti_Tag = MUIA_Group_Child;     t[5].ti_Data = (ULONG)pm->btn_test;
+        t[6].ti_Tag = MUIA_Group_Child;     t[6].ti_Data = (ULONG)pm->btn_cancel;
+        t[7].ti_Tag = TAG_DONE;             t[7].ti_Data = 0;
         grp_btns = MUI_NewObjectA(MUIC_Group, t);
     }
 
@@ -1566,6 +1577,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     mui_notify_retid(pm->btn_clear_wall, MUIA_Pressed, FALSE, pm->app, RET_PREFS_CLEAR_WALL);
     mui_notify_retid(pm->btn_save, MUIA_Pressed, FALSE, pm->app, RET_PREFS_SAVE);
     mui_notify_retid(pm->btn_use, MUIA_Pressed, FALSE, pm->app, RET_PREFS_USE);
+    mui_notify_retid(pm->btn_test, MUIA_Pressed, FALSE, pm->app, RET_PREFS_TEST);
     mui_notify_retid(pm->btn_cancel, MUIA_Pressed, FALSE, pm->app, RET_PREFS_CANCEL);
 
     /* Live preview notifications for every setting */
@@ -1590,7 +1602,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     mui_notify_retid(pm->cyc_vis, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
     mui_notify_retid(pm->cyc_wins, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
     mui_notify_retid(pm->chk_mcicon, MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
-    mui_notify_retid(pm->cyc_scrbar, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    for (bar_i = 0; bar_i < 3; bar_i++) mui_notify_retid(pm->chk_bar[bar_i], MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
     {
         int i;
         for (i = 0; i < g_plug_count; i++) {
@@ -1693,6 +1705,32 @@ struct Window *prefs_mui_get_window(const McPrefsMui *pm) {
     return (struct Window *)get_mui_attr(pm->win, MUIA_Window_Window);
 }
 
+/* Nothing ticked hides the bar. What was on it stays noted for "Show bar icons". */
+static void read_bar(McPrefsMui *pm, McConfig *cfg) {
+    UBYTE icons = 0;
+    BOOL any = FALSE;
+    int i;
+    for (i = 0; i < 3; i++) {
+        if (get_mui_attr(pm->chk_bar[i], MUIA_Selected)) icons |= (UBYTE)(1 << i);
+    }
+    for (i = 0; i < g_plug_count; i++) {
+        if (get_mui_attr(pm->chk_plug[i], MUIA_Selected)) any = TRUE;
+    }
+    if (!icons && !any) {
+        cfg->screenbar_mode = MC_SCRBAR_OFF;
+        return;
+    }
+    cfg->screenbar_mode = MC_SCRBAR_ONE;
+    cfg->screenbar_icons = icons;
+    if (g_plug_count == 0) return;
+    cfg->screenbar_hide[0] = '\0';
+    for (i = 0; i < g_plug_count; i++) {
+        if (get_mui_attr(pm->chk_plug[i], MUIA_Selected)) continue;
+        if (cfg->screenbar_hide[0]) rt_strcat_safe(cfg->screenbar_hide, ",", sizeof(cfg->screenbar_hide));
+        rt_strcat_safe(cfg->screenbar_hide, g_plug_names[i], sizeof(cfg->screenbar_hide));
+    }
+}
+
 static void read_widgets_to_cfg(McPrefsMui *pm, McConfig *cfg, BOOL *popkey_changed, BOOL read_popkey) {
     const char *pk;
     const char *wp;
@@ -1732,17 +1770,8 @@ static void read_widgets_to_cfg(McPrefsMui *pm, McConfig *cfg, BOOL *popkey_chan
     cfg->dock_run_icon           = (UBYTE)get_mui_attr(pm->cyc_run_icon, MUIA_Cycle_Active);
     cfg->edge_raise              = (cfg->dock_visibility == MC_DOCK_VIS_EDGE_RAISE);
     cfg->dock_mc_icon            = (BOOL)get_mui_attr(pm->chk_mcicon, MUIA_Selected);
-    cfg->screenbar_mode          = (UBYTE)get_mui_attr(pm->cyc_scrbar, MUIA_Cycle_Active);
+    read_bar(pm, cfg);
     cfg->screenbar_offset        = (UWORD)get_mui_attr(pm->sld_sboffset, MUIA_Slider_Level);
-    if (g_plug_count > 0) {
-        int i;
-        cfg->screenbar_hide[0] = '\0';
-        for (i = 0; i < g_plug_count; i++) {
-            if (get_mui_attr(pm->chk_plug[i], MUIA_Selected)) continue;
-            if (cfg->screenbar_hide[0]) rt_strcat_safe(cfg->screenbar_hide, ",", sizeof(cfg->screenbar_hide));
-            rt_strcat_safe(cfg->screenbar_hide, g_plug_names[i], sizeof(cfg->screenbar_hide));
-        }
-    }
     cfg->mode                    = (get_mui_attr(pm->cyc_mode, MUIA_Cycle_Active) == 1) ? MC_MODE_OVERVIEW : MC_MODE_THUMBNAILS;
     cfg->dock_bg_mode            = (UBYTE)get_mui_attr(pm->cyc_bg, MUIA_Cycle_Active);
     cfg->dock_frame_style        = (UBYTE)get_mui_attr(pm->cyc_frame, MUIA_Cycle_Active);
@@ -1816,6 +1845,21 @@ void prefs_mui_set_mcicon(McPrefsMui *pm, BOOL on) {
     st[0].ti_Tag = MUIA_Selected;   st[0].ti_Data = (ULONG)on;
     st[1].ti_Tag = TAG_DONE;
     SetAttrsA(pm->chk_mcicon, st);
+}
+
+/* The list is made anew for each object: MUI may change a tag it has handled. */
+static void set_check(APTR chk, BOOL on) {
+    struct TagItem st[2];
+    st[0].ti_Tag = MUIA_Selected; st[0].ti_Data = (ULONG)on;
+    st[1].ti_Tag = TAG_DONE;      st[1].ti_Data = 0;
+    if (chk) SetAttrsA(chk, st);
+}
+
+void prefs_mui_sync_bar(McPrefsMui *pm) {
+    int i;
+    if (!pm->is_open || pm->live_cfg != pm->main_cfg) return;
+    for (i = 0; i < 3; i++) set_check(pm->chk_bar[i], bar_icon_on(pm->main_cfg, i));
+    for (i = 0; i < g_plug_count; i++) set_check(pm->chk_plug[i], bar_plug_on(pm->main_cfg, i));
 }
 
 void prefs_mui_rebuild(McPrefsMui *pm) {
@@ -1973,11 +2017,21 @@ void prefs_mui_handle(McPrefsMui *pm, ULONG recvd_sigs, McPrefsResult *out_res) 
             need_preview = TRUE;
         } else if (ret == RET_PREFS_PREVIEW) {
             need_preview = TRUE;
+        } else if (ret == RET_PREFS_TEST) {
+            /* everything as "Use" would do it, the hotkey too, but nothing is
+             * written and the window stays: "Cancel" takes it all back */
+            read_widgets_to_cfg(pm, pm->live_cfg, NULL, TRUE);
+            pm->popkey_tested = TRUE;
+            if (out_res) {
+                out_res->preview_changed = TRUE;
+                out_res->popkey_changed = TRUE;
+            }
         } else if (ret == RET_PREFS_SAVE || ret == RET_PREFS_USE) {
             BOOL pk_chg;
             BOOL permanent = (ret == RET_PREFS_SAVE);
             read_widgets_to_cfg(pm, pm->live_cfg, NULL, TRUE);
-            pk_chg = (BOOL)(rt_strcmp(pm->main_cfg->popkey, pm->backup_cfg.popkey) != 0);
+            pk_chg = (BOOL)(pm->popkey_tested || rt_strcmp(pm->main_cfg->popkey, pm->backup_cfg.popkey) != 0);
+            pm->popkey_tested = FALSE;
             config_save_prefs(pm->main_cfg, permanent);
             docks_prefs_save(permanent);
             prefs_mui_close(pm);
@@ -1996,8 +2050,10 @@ void prefs_mui_handle(McPrefsMui *pm, ULONG recvd_sigs, McPrefsResult *out_res) 
             if (out_res) {
                 out_res->closed = TRUE;
                 out_res->applied = FALSE;
+                out_res->popkey_changed = pm->popkey_tested;
                 out_res->quit = (ret == RET_PREFS_QUIT);
             }
+            pm->popkey_tested = FALSE;
             return;
         }
     }

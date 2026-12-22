@@ -833,3 +833,15 @@ Não há espaço para tudo: adicionados %s de %s (limite: %s).
 MC_MSG_DROP_HIDDEN
 Adicionados, mas itens que não cabem no ecrã: %s.\nReduza os ícones ou remova alguns.
 ;
+MC_MSG_BTN_TEST
+_Testar
+;
+MC_MSG_LBL_BAR_OPS
+Ops na barra:
+;
+MC_MSG_LBL_BAR_THUMBS
+Miniaturas na barra:
+;
+MC_MSG_LBL_BAR_MAP
+Mapa na barra:
+;

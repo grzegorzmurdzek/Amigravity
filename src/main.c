@@ -87,14 +87,9 @@ static McPrefsMui g_prefs;
 
 /* "Screen bar icons" from either popup menu; kept across reboots. */
 static void toggle_screen_bar(void) {
-    static UBYTE mode_was = MC_SCRBAR_ONE;
-    if (g_cfg.screenbar_mode == MC_SCRBAR_OFF) {
-        g_cfg.screenbar_mode = mode_was;
-    } else {
-        mode_was = g_cfg.screenbar_mode;
-        g_cfg.screenbar_mode = MC_SCRBAR_OFF;
-    }
+    g_cfg.screenbar_mode = (g_cfg.screenbar_mode == MC_SCRBAR_OFF) ? MC_SCRBAR_ONE : MC_SCRBAR_OFF;
     screenbar_reapply(&g_scrbar);
+    prefs_mui_sync_bar(&g_prefs);
     config_save_prefs(&g_cfg, TRUE);
 }
 
@@ -163,6 +158,7 @@ static void handle_screenbar_actions(const McScreenBarActions *act,
     if (act->toggle_plugin >= 0) {
         screenbar_toggle_plugin(&g_scrbar, act->toggle_plugin);
         screenbar_reapply(&g_scrbar);
+        prefs_mui_sync_bar(&g_prefs);
         config_save_prefs(&g_cfg, TRUE);
     }
     if (act->toggle_dock) {
@@ -467,6 +463,12 @@ int amiga_main(void) {
             McPrefsResult pres;
             prefs_mui_handle(&g_prefs, sigs & mui_sig, &pres);
             if (pres.quit) running = FALSE;
+            if (pres.popkey_changed && hotkey_filter) {
+                RemoveCxObj(hotkey_filter);
+                DeleteCxObjAll(hotkey_filter);
+                hotkey_filter = setup_hotkey(broker, cx_port, cfg.popkey);
+                if (!hotkey_filter) hotkey_filter = setup_hotkey(broker, cx_port, "f9");
+            }
             if (pres.preview_changed) {
                 dock_reapply_layout_and_bg(&dk, TRUE);
                 screenbar_reapply(&sb);
@@ -478,12 +480,6 @@ int amiga_main(void) {
                 }
                 win_mgr_set_own_windows(ov.win, dk.win);
             } else if (pres.closed && pres.applied) {
-                if (pres.popkey_changed && hotkey_filter) {
-                    RemoveCxObj(hotkey_filter);
-                    DeleteCxObjAll(hotkey_filter);
-                    hotkey_filter = setup_hotkey(broker, cx_port, cfg.popkey);
-                    if (!hotkey_filter) hotkey_filter = setup_hotkey(broker, cx_port, "f9");
-                }
                 dock_reapply_layout_and_bg(&dk, TRUE);
                 screenbar_reapply(&sb);
                 docks_reapply();

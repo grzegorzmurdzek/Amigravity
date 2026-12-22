@@ -833,3 +833,15 @@ Niet genoeg plaats: %s van %s toegevoegd (limiet: %s).
 MC_MSG_DROP_HIDDEN
 Toegevoegd, maar zoveel items passen niet op het scherm: %s.\nMaak de iconen kleiner of verwijder er enkele.
 ;
+MC_MSG_BTN_TEST
+_Testen
+;
+MC_MSG_LBL_BAR_OPS
+Ops in balk:
+;
+MC_MSG_LBL_BAR_THUMBS
+Miniaturen in balk:
+;
+MC_MSG_LBL_BAR_MAP
+Kaart in balk:
+;

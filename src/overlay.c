@@ -1041,7 +1041,7 @@ BOOL overlay_open(McOverlay *ov) {
         for (i = 0; i < 18; i++) wtags[i] = tags[i];
         wtags[18].ti_Tag = TAG_DONE;
         wtags[18].ti_Data = 0;
-        ov->win = OpenWindowTagList(NULL, wtags);
+        ov->win = rt_open_window(wtags);
     }
 
     if (!ov->win) {
@@ -1099,7 +1099,7 @@ void overlay_close(McOverlay *ov) {
         ov->win_y = ov->win->TopEdge;
         ov->win_w = ov->win->Width;
         ov->win_h = ov->win->Height;
-        CloseWindow(ov->win);
+        rt_close_window(ov->win);
         ov->win = NULL;
     }
     free_palette(ov);

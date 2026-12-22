@@ -28,6 +28,7 @@ typedef struct McWindowEntry {
     BOOL has_close_gadget;
     BOOL is_backdrop;
     BOOL is_wb_drawer;
+    BOOL has_home;          /* its owner is a process with a program drawer */
     char title[96];
     char win_scr_title[96];
     char screen_title[64];
