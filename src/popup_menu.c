@@ -73,21 +73,28 @@ static void pm_bevel(struct RastPort *rp, WORD x0, WORD y0, WORD x1, WORD y1,
 
 static void pm_draw_checkmark(struct RastPort *rp, WORD x, WORD y, WORD h,
                               BOOL checked, ULONG fg, ULONG shine, ULONG shadow) {
+    WORD sz = (h >= 14) ? 10 : (WORD)(h - 3);
     WORD bx = (WORD)(x + 2);
-    WORD by = (WORD)(y + (h - 10) / 2);
-    WORD bx1 = (WORD)(bx + 10);
-    WORD by1 = (WORD)(by + 9);
+    WORD by;
+    WORD bx1, by1;
+
+    if (sz < 7) sz = 7;
+    by = (WORD)(y + (h - sz) / 2);
+    bx1 = (WORD)(bx + sz);
+    by1 = (WORD)(by + sz - 1);
 
     pm_bevel(rp, bx, by, bx1, by1, shadow, shine);
     if (checked) {
         SetAPen(rp, fg);
         /* Crisp 2px Amiga checkmark inside recessed box */
-        Move(rp, (WORD)(bx + 2), (WORD)(by + 4));
-        Draw(rp, (WORD)(bx + 4), (WORD)(by + 7));
-        Draw(rp, (WORD)(bx + 8), (WORD)(by + 2));
-        Move(rp, (WORD)(bx + 2), (WORD)(by + 5));
-        Draw(rp, (WORD)(bx + 4), (WORD)(by + 8));
-        Draw(rp, (WORD)(bx + 8), (WORD)(by + 3));
+        Move(rp, (WORD)(bx + 2), (WORD)(by + sz / 2 - 1));
+        Draw(rp, (WORD)(bx + sz / 2 - 1), (WORD)(by1 - 2));
+        Draw(rp, (WORD)(bx1 - 2), (WORD)(by + 2));
+        if (sz >= 9) {
+            Move(rp, (WORD)(bx + 2), (WORD)(by + sz / 2));
+            Draw(rp, (WORD)(bx + sz / 2 - 1), (WORD)(by1 - 1));
+            Draw(rp, (WORD)(bx1 - 2), (WORD)(by + 3));
+        }
     }
 }
 
@@ -146,65 +153,131 @@ static void pm_glass_rect(McPopupMenu *pm, const UBYTE *glass, WORD x0, WORD y0,
                   (UWORD)x0, (UWORD)y0, (UWORD)(x1 - x0 + 1), (UWORD)(y1 - y0 + 1));
 }
 
-static WORD pm_text_x(const McPopupMenu *pm) {
+static BOOL pm_has_checks(const McPopupMenu *pm) {
     int i;
     for (i = 0; i < pm->count; i++) {
-        if (pm->items[i].is_checkable) return (WORD)(PM_PAD_SIDE + PM_CHECK_COL + 2);
+        if (pm->items[i].is_checkable) return TRUE;
     }
-    return (WORD)(PM_PAD_SIDE + 6);
+    return FALSE;
+}
+
+static WORD pm_text_off(const McPopupMenu *pm) {
+    return pm_has_checks(pm) ? (WORD)(PM_CHECK_COL + 2) : (WORD)6;
+}
+
+static WORD pm_col_height(const McPopupMenu *pm, int c) {
+    WORD h = 0;
+    int i;
+    for (i = pm->col_split[c]; i < pm->col_split[c + 1]; i++) {
+        h = (WORD)(h + (pm->items[i].is_sep ? pm->sep_h : pm->row_h));
+    }
+    return h;
+}
+
+static void pm_compute_splits(McPopupMenu *pm, int cols) {
+    int c;
+    pm->cols = cols;
+    pm->col_split[0] = 0;
+    pm->col_split[cols] = pm->count;
+    if (cols == 1) return;
+
+    for (c = 1; c < cols; c++) {
+        int start = pm->col_split[c - 1];
+        int target = (pm->count * c) / cols;
+        int best = target;
+        /* Nudge split onto a nearby separator if one is close */
+        if (target > start + 2 && target < pm->count - 2) {
+            int d;
+            for (d = 0; d <= 2; d++) {
+                if (target + d < pm->count - 1 && pm->items[target + d].is_sep) {
+                    best = target + d + 1;
+                    break;
+                }
+                if (target - d > start + 1 && pm->items[target - d].is_sep) {
+                    best = target - d + 1;
+                    break;
+                }
+            }
+        }
+        if (best <= start) best = start + 1;
+        if (best >= pm->count) best = pm->count - 1;
+        pm->col_split[c] = best;
+    }
+}
+
+static void pm_item_rect(const McPopupMenu *pm, int idx, WORD *ox0, WORD *oy0, WORD *ox1, WORD *oy1) {
+    int c = 0, i;
+    WORD x0, x1, y;
+    for (c = 0; c < pm->cols; c++) {
+        if (idx >= pm->col_split[c] && idx < pm->col_split[c + 1]) break;
+    }
+    if (c >= pm->cols) c = pm->cols - 1;
+    x0 = (WORD)(PM_PAD_SIDE + c * pm->col_w);
+    x1 = (WORD)(x0 + pm->col_w - (c + 1 < pm->cols ? 4 : 1));
+    if (pm->cols == 1) {
+        x0 = PM_PAD_SIDE;
+        x1 = (WORD)(pm->win->Width - PM_PAD_SIDE - 1);
+    }
+    y = (WORD)(PM_PAD_TOP + pm->hdr_h + 2);
+    for (i = pm->col_split[c]; i < idx; i++) {
+        y = (WORD)(y + (pm->items[i].is_sep ? pm->sep_h : pm->row_h));
+    }
+    *ox0 = x0;
+    *oy0 = y;
+    *ox1 = x1;
+    *oy1 = (WORD)(y + (pm->items[idx].is_sep ? pm->sep_h : pm->row_h) - 1);
 }
 
 /* One selectable row. Moving the pointer only changes two rows, so only
  * those are repainted: repainting the whole menu made it flicker. */
-static void pm_draw_row(McPopupMenu *pm, int i, WORD y) {
+static void pm_draw_row(McPopupMenu *pm, int i) {
     struct RastPort *rp = pm->win->RPort;
-    WORD W = pm->win->Width;
     const McPopupEntry *e = &pm->items[i];
     BOOL hi = (i == pm->hover_idx);
-    WORD y1 = (WORD)(y + pm->row_h - 1);
-    WORD base_y = (WORD)(y + (pm->row_h - rp->TxHeight) / 2 + rp->TxBaseline);
+    WORD x0, y0, x1, y1, base_y, tx, avail_w;
     ULONG len = rt_strlen(e->label);
     ULONG fg = hi ? pm->pen_filltext : pm->pen_text;
 
+    pm_item_rect(pm, i, &x0, &y0, &x1, &y1);
+    base_y = (WORD)(y0 + (pm->row_h - rp->TxHeight) / 2 + rp->TxBaseline);
+    if (base_y > y1 - 1) base_y = (WORD)(y1 - 1);
+    tx = (WORD)(x0 + pm_text_off(pm));
+    avail_w = (WORD)(x1 - tx - 2);
+
     if (pm->glass_bg) {
-        pm_glass_rect(pm, hi ? pm->glass_hi : pm->glass_bg, PM_PAD_SIDE, y, (WORD)(W - PM_PAD_SIDE - 1), y1);
+        pm_glass_rect(pm, hi ? pm->glass_hi : pm->glass_bg, x0, y0, x1, y1);
     } else {
         SetAPen(rp, hi ? pm->pen_fill : pm->pen_bg);
-        RectFill(rp, PM_PAD_SIDE, y, (WORD)(W - PM_PAD_SIDE - 1), y1);
+        RectFill(rp, x0, y0, x1, y1);
     }
     if (hi) {
-        pm_bevel(rp, PM_PAD_SIDE, y, (WORD)(W - PM_PAD_SIDE - 1), y1,
-                 pm->pen_shine, pm->pen_shadow);
+        pm_bevel(rp, x0, y0, x1, y1, pm->pen_shine, pm->pen_shadow);
     }
     if (e->is_checkable) {
-        pm_draw_checkmark(rp, (WORD)(PM_PAD_SIDE + 2), y, pm->row_h,
+        pm_draw_checkmark(rp, (WORD)(x0 + 2), y0, pm->row_h,
                           e->checked, fg, pm->pen_shine, pm->pen_shadow);
     }
     SetAPen(rp, fg);
     SetDrMd(rp, JAM1);
-    Move(rp, pm_text_x(pm), base_y);
-    Text(rp, (CONST_STRPTR)e->label, len);
-}
-
-static WORD pm_row_y(const McPopupMenu *pm, int idx) {
-    WORD y = (WORD)(PM_PAD_TOP + pm->hdr_h + 2);
-    int i;
-    for (i = 0; i < idx; i++) y = (WORD)(y + (pm->items[i].is_sep ? pm->sep_h : pm->row_h));
-    return y;
+    if (avail_w > 4) {
+        while (len > 0 && TextLength(rp, (CONST_STRPTR)e->label, len) > avail_w) len--;
+        Move(rp, tx, base_y);
+        Text(rp, (CONST_STRPTR)e->label, len);
+    }
 }
 
 static void pm_set_hover(McPopupMenu *pm, int row) {
     int old = pm->hover_idx;
     if (old == row) return;
     pm->hover_idx = row;
-    if (old >= 0 && old < pm->count && !pm->items[old].is_sep) pm_draw_row(pm, old, pm_row_y(pm, old));
-    if (row >= 0 && row < pm->count && !pm->items[row].is_sep) pm_draw_row(pm, row, pm_row_y(pm, row));
+    if (old >= 0 && old < pm->count && !pm->items[old].is_sep) pm_draw_row(pm, old);
+    if (row >= 0 && row < pm->count && !pm->items[row].is_sep) pm_draw_row(pm, row);
 }
 
 static void pm_render(McPopupMenu *pm) {
     struct RastPort *rp;
-    WORD W, H, y;
-    int i;
+    WORD W, H;
+    int i, c;
 
     if (!pm->is_open || !pm->win) return;
     rp = pm->win->RPort;
@@ -238,34 +311,51 @@ static void pm_render(McPopupMenu *pm) {
     Move(rp, 1, (WORD)(3 + pm->hdr_h - 1));
     Draw(rp, (WORD)(W - 2), (WORD)(3 + pm->hdr_h - 1));
 
-    y = (WORD)(PM_PAD_TOP + pm->hdr_h + 2);
+    /* Vertical etched dividers between columns when compact multi-column mode is active */
+    for (c = 1; c < pm->cols; c++) {
+        WORD dx = (WORD)(PM_PAD_SIDE + c * pm->col_w - 2);
+        WORD dy0 = (WORD)(PM_PAD_TOP + pm->hdr_h + 2);
+        WORD dy1 = (WORD)(H - 5);
+        SetAPen(rp, pm->pen_shadow);
+        Move(rp, dx, dy0);
+        Draw(rp, dx, dy1);
+        SetAPen(rp, pm->pen_shine);
+        Move(rp, (WORD)(dx + 1), dy0);
+        Draw(rp, (WORD)(dx + 1), dy1);
+    }
+
     for (i = 0; i < pm->count; i++) {
+        WORD x0, y0, x1, y1;
+        pm_item_rect(pm, i, &x0, &y0, &x1, &y1);
         if (pm->items[i].is_sep) {
-            WORD sy = (WORD)(y + pm->sep_h / 2);
-            SetAPen(rp, pm->pen_shadow);
-            Move(rp, 5, sy);
-            Draw(rp, (WORD)(W - 6), sy);
-            SetAPen(rp, pm->pen_shine);
-            Move(rp, 5, (WORD)(sy + 1));
-            Draw(rp, (WORD)(W - 6), (WORD)(sy + 1));
-            y = (WORD)(y + pm->sep_h);
+            WORD sy = (WORD)(y0 + pm->sep_h / 2);
+            /* skip separator right at top or bottom of a column */
+            BOOL skip = FALSE;
+            for (c = 0; c <= pm->cols; c++) {
+                if (i == pm->col_split[c] || i + 1 == pm->col_split[c]) { skip = TRUE; break; }
+            }
+            if (!skip) {
+                SetAPen(rp, pm->pen_shadow);
+                Move(rp, (WORD)(x0 + 2), sy);
+                Draw(rp, (WORD)(x1 - 2), sy);
+                SetAPen(rp, pm->pen_shine);
+                Move(rp, (WORD)(x0 + 2), (WORD)(sy + 1));
+                Draw(rp, (WORD)(x1 - 2), (WORD)(sy + 1));
+            }
         } else {
-            pm_draw_row(pm, i, y);
-            y = (WORD)(y + pm->row_h);
+            pm_draw_row(pm, i);
         }
     }
 }
 
-static int pm_hit_row(McPopupMenu *pm, WORD my) {
-    WORD y = (WORD)(PM_PAD_TOP + pm->hdr_h + 2);
+static int pm_hit_row(McPopupMenu *pm, WORD mx, WORD my) {
     int i;
-    if (my < y || my >= pm->win->Height - 4) return -1;
+    if (my < PM_PAD_TOP + pm->hdr_h + 2 || my >= pm->win->Height - 2) return -1;
     for (i = 0; i < pm->count; i++) {
-        WORD h = pm->items[i].is_sep ? pm->sep_h : pm->row_h;
-        if (my >= y && my < y + h) {
-            return pm->items[i].is_sep ? -1 : i;
-        }
-        y = (WORD)(y + h);
+        WORD x0, y0, x1, y1;
+        if (pm->items[i].is_sep) continue;
+        pm_item_rect(pm, i, &x0, &y0, &x1, &y1);
+        if (mx >= x0 && mx <= x1 && my >= y0 && my <= y1) return i;
     }
     return -1;
 }
@@ -463,29 +553,88 @@ BOOL popup_menu_open(McPopupMenu *pm, struct Screen *scr, WORD sx, WORD sy,
     pm->row_h = (WORD)(tx_h + 6);
     if (pm->row_h < 17) pm->row_h = 17;
     pm->sep_h = 6;
+    pm_compute_splits(pm, 1);
 
-    for (i = 0; i < pm->count; i++) {
-        if (pm->items[i].is_checkable) any_checks = TRUE;
-    }
+    any_checks = pm_has_checks(pm);
 
     {
         WORD tw = (WORD)TextLength(&meas_rp, (CONST_STRPTR)pm->title, rt_strlen(pm->title));
         if (tw + 24 > max_w) max_w = (WORD)(tw + 24);
     }
-    mh = (WORD)(PM_PAD_TOP + pm->hdr_h + 6);
     for (i = 0; i < pm->count; i++) {
-        if (pm->items[i].is_sep) {
-            mh = (WORD)(mh + pm->sep_h);
-        } else {
+        if (!pm->items[i].is_sep) {
             WORD tw = (WORD)TextLength(&meas_rp, (CONST_STRPTR)pm->items[i].label,
                                        rt_strlen(pm->items[i].label));
             WORD extra = any_checks ? (PM_PAD_SIDE * 2 + PM_CHECK_COL + 14) : (PM_PAD_SIDE * 2 + 18);
             if (tw + extra > max_w) max_w = (WORD)(tw + extra);
-            mh = (WORD)(mh + pm->row_h);
         }
     }
-    mw = max_w;
-    if (mw > scr->Width - 16) mw = (WORD)(scr->Width - 16);
+
+    {
+        WORD max_h = (WORD)(scr->Height - 8);
+        WORD col_h = pm_col_height(pm, 0);
+        WORD base_chrome = (WORD)(PM_PAD_TOP + pm->hdr_h + 7);
+        mh = (WORD)(base_chrome + col_h);
+
+        /* Step 1: tighten row spacing on shorter screens before switching columns */
+        if (mh > max_h) {
+            pm->hdr_h = (WORD)(tx_h + 3);
+            if (pm->hdr_h < 12) pm->hdr_h = 12;
+            pm->row_h = (WORD)(tx_h + 3);
+            if (pm->row_h < 12) pm->row_h = 12;
+            pm->sep_h = 3;
+            base_chrome = (WORD)(PM_PAD_TOP + pm->hdr_h + 6);
+            mh = (WORD)(base_chrome + pm_col_height(pm, 0));
+        }
+
+        /* Step 2: if still taller than the screen (e.g. 640x256 / 640x200), use 2 columns */
+        if (mh > max_h && pm->count >= 6) {
+            int cols, c;
+            for (cols = 2; cols <= 3; cols++) {
+                WORD best_ch = 0;
+                pm_compute_splits(pm, cols);
+                for (c = 0; c < cols; c++) {
+                    WORD ch = pm_col_height(pm, c);
+                    if (ch > best_ch) best_ch = ch;
+                }
+                mh = (WORD)(base_chrome + best_ch);
+                if (mh <= max_h) break;
+            }
+            /* Step 3: last-resort ultra-tight rows so Quit always stays on screen */
+            if (mh > max_h) {
+                WORD best_ch = 0;
+                pm->row_h = (WORD)(tx_h + 1);
+                if (pm->row_h < 9) pm->row_h = 9;
+                pm->sep_h = 2;
+                pm->hdr_h = (WORD)(tx_h + 2);
+                if (pm->hdr_h < 10) pm->hdr_h = 10;
+                base_chrome = (WORD)(PM_PAD_TOP + pm->hdr_h + 5);
+                for (c = 0; c < pm->cols; c++) {
+                    WORD ch = pm_col_height(pm, c);
+                    if (ch > best_ch) best_ch = ch;
+                }
+                mh = (WORD)(base_chrome + best_ch);
+                if (mh > max_h) mh = max_h;
+            }
+        }
+    }
+
+    if (pm->cols == 1) {
+        pm->col_w = max_w;
+        mw = max_w;
+        if (mw > scr->Width - 8) {
+            mw = (WORD)(scr->Width - 8);
+            pm->col_w = mw;
+        }
+    } else {
+        WORD want_col = max_w;
+        WORD max_total = (WORD)(scr->Width - 8);
+        if (want_col * pm->cols + PM_PAD_SIDE * 2 > max_total) {
+            want_col = (WORD)((max_total - PM_PAD_SIDE * 2) / pm->cols);
+        }
+        pm->col_w = want_col;
+        mw = (WORD)(want_col * pm->cols + PM_PAD_SIDE * 2);
+    }
 
     wx = (WORD)(sx - 6);
     wy = (WORD)(sy - mh + 3);
@@ -569,11 +718,11 @@ UBYTE popup_menu_handle_events(McPopupMenu *pm, int *out_dock_idx) {
                 return PM_ACT_NONE;
             }
         } else if (cls == IDCMP_MOUSEMOVE) {
-            int row = (mx >= 0 && mx < pm->win->Width) ? pm_hit_row(pm, my) : -1;
+            int row = pm_hit_row(pm, mx, my);
             pm_set_hover(pm, row);
         } else if (cls == IDCMP_MOUSEBUTTONS) {
             if (code == SELECTDOWN || code == MENUDOWN) {
-                int row = (mx >= 0 && mx < pm->win->Width) ? pm_hit_row(pm, my) : -1;
+                int row = pm_hit_row(pm, mx, my);
                 if (code == SELECTDOWN && row >= 0 && row < pm->count && !pm->items[row].is_sep) {
                     chosen = pm->items[row].action;
                     if (out_dock_idx) *out_dock_idx = pm->target_dock_idx;

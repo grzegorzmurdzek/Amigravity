@@ -79,6 +79,9 @@ typedef struct McPopupMenu {
     WORD hdr_h;
     WORD row_h;
     WORD sep_h;
+    int cols;
+    int col_split[3];  /* start index of each column (col_split[0]=0, col_split[cols]=count) */
+    WORD col_w;
     UWORD pen_bg;
     UWORD pen_shine;
     UWORD pen_shadow;
