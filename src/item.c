@@ -6,11 +6,14 @@
 #include <dos/dosextens.h>
 #include <dos/dostags.h>
 #include <workbench/workbench.h>
+#include <workbench/icon.h>
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include <proto/wb.h>
+#include <proto/icon.h>
 
 extern struct Library *WorkbenchBase;
+extern struct Library *IconBase;
 
 #define LINE_MAX 1024
 #define DROP_MAX 8    /* files taken from one drop */
@@ -45,6 +48,75 @@ static void run_shell(const char *line) {
     }
 }
 
+static void add_quoted(char *line, const char *s);
+
+static const char *item_basename(const char *p) {
+    const char *b = p;
+    if (!p) return "";
+    while (*p) {
+        if (*p == '/' || *p == ':') b = p + 1;
+        p++;
+    }
+    return b;
+}
+
+/* True if the path refers to the system Shell/CLI project icon. */
+static BOOL is_shell_tool(const char *tool) {
+    const char *bn = item_basename(tool);
+    return (BOOL)(rt_stricmp(bn, "CLI") == 0 ||
+                  rt_stricmp(bn, "NewShell") == 0 ||
+                  rt_stricmp(bn, "NewCLI") == 0 ||
+                  rt_stricmp(bn, "Shell") == 0);
+}
+
+/* Fallback launcher for WBPROJECT icons (such as SYS:System/Shell) when
+ * OpenWorkbenchObjectA() returns FALSE (e.g. under DOpus5 or older OS). */
+static BOOL launch_project_icon(const char *path) {
+    struct DiskObject *dobj;
+    const char *def_tool;
+    char line[LINE_MAX];
+    BOOL handled = FALSE;
+
+    if (IconBase && (dobj = GetDiskObject((STRPTR)path)) != NULL) {
+        if (dobj->do_Type == WBPROJECT && dobj->do_DefaultTool && dobj->do_DefaultTool[0]) {
+            def_tool = (const char *)dobj->do_DefaultTool;
+            if (is_shell_tool(def_tool)) {
+                CONST_STRPTR win_spec = NULL;
+                CONST_STRPTR from_spec = NULL;
+                if (dobj->do_ToolTypes) {
+                    win_spec = FindToolType((CONST_STRPTR *)dobj->do_ToolTypes, (CONST_STRPTR)"WINDOW");
+                    from_spec = FindToolType((CONST_STRPTR *)dobj->do_ToolTypes, (CONST_STRPTR)"FROM");
+                }
+                rt_strncpy(line, "NewShell", sizeof(line));
+                if (win_spec && win_spec[0]) {
+                    add_quoted(line, (const char *)win_spec);
+                } else {
+                    add_quoted(line, "CON:0/50/640/200/AmigaShell/CLOSE");
+                }
+                if (from_spec && from_spec[0]) {
+                    rt_strcat_safe(line, " FROM", sizeof(line));
+                    add_quoted(line, (const char *)from_spec);
+                }
+                run_shell(line);
+                handled = TRUE;
+            } else {
+                line[0] = '\0';
+                add_quoted(line, def_tool);
+                add_quoted(line, path);
+                run_shell(line);
+                handled = TRUE;
+            }
+        }
+        FreeDiskObject(dobj);
+    }
+
+    if (!handled && rt_stricmp(path, "SYS:System/Shell") == 0) {
+        run_shell("NewShell \"CON:0/50/640/200/AmigaShell/CLOSE\"");
+        handled = TRUE;
+    }
+    return handled;
+}
+
 void item_launch(const char *path) {
     APTR old;
     BOOL ok = FALSE;
@@ -54,7 +126,11 @@ void item_launch(const char *path) {
     if (WorkbenchBase && WorkbenchBase->lib_Version >= 44) {
         ok = OpenWorkbenchObjectA((CONST_STRPTR)path, NULL);
     }
-    if (!ok) run_shell(path);
+    if (!ok) {
+        if (!launch_project_icon(path)) {
+            run_shell(path);
+        }
+    }
     quiet_off(old);
 }
 
