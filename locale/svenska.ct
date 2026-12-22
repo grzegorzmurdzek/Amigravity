@@ -827,3 +827,9 @@ Ta bort avdelare
 MC_MSG_PM_OPS_ICON
 Ops-ikon i Dock
 ;
+MC_MSG_DROP_FULL
+Allt får inte plats: %s av %s har lagts till (gräns: %s).
+;
+MC_MSG_DROP_HIDDEN
+Tillagt, men så många objekt får inte plats på skärmen: %s.\nGör ikonerna mindre eller ta bort några.
+;

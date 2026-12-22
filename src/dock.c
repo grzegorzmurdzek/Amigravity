@@ -6567,6 +6567,8 @@ BOOL dock_handle_events(McDock *dk, McDockActions *out_actions) {
     return dk->is_open;
 }
 
+static void add_program(McDock *dk);
+
 static void edit_item(McDock *dk, int idx) {
     McPinnedApp *p;
     McItemExtra x;
@@ -6792,16 +6794,9 @@ BOOL dock_handle_popup_events(McDock *dk, McDockActions *out_actions) {
             }
             break;
         }
-        case PM_ACT_ADD_PROGRAM: {
-            char picked[160];
-            if (dk->scr && prefs_mui_pick_file(dk->scr, mc_str(MC_MSG_REQ_PIN_PROGRAM),
-                                               "SYS:", TRUE, NULL, picked, sizeof(picked))) {
-                pinned_add_internal(dk, picked);
-                pinned_save(dk);
-                dock_items_changed(dk);
-            }
+        case PM_ACT_ADD_PROGRAM:
+            add_program(dk);
             break;
-        }
         case PM_ACT_RESTORE_DOCK:
             if (out_actions) out_actions->restore_dock = TRUE;
             break;
@@ -7034,10 +7029,108 @@ static void resize_and_render_subdock(McDock *dk) {
     render_subdock(dk);
 }
 
+/* The user's own icons that are saved but not drawn, for want of room. */
+static int hidden_pins(const McDock *dk) {
+    int i, k, n = 0;
+    if (!dk->is_open || !dk->win || dk->folded) return 0;
+    for (i = 0; i < dk->group_count; i++) {
+        if (!dk->groups[i].is_pinned || dk->groups[i].is_separator) continue;
+        for (k = 0; k < dk->num_dhits; k++) {
+            if (dk->dhits[k].kind == DHIT_WIN_ITEM && dk->dhits[k].index == i) break;
+        }
+        if (k == dk->num_dhits) n++;
+    }
+    return n;
+}
+
+static void tell(McStrId text, int a, int b, int c) {
+    struct EasyStruct es;
+    char nb[3][12];
+    ULONG args[3];
+
+    rt_fmt_s32(nb[0], a);
+    rt_fmt_s32(nb[1], b);
+    rt_fmt_s32(nb[2], c);
+    args[0] = (ULONG)nb[0];
+    args[1] = (ULONG)nb[1];
+    args[2] = (ULONG)nb[2];
+    es.es_StructSize = sizeof(es);
+    es.es_Flags = 0;
+    es.es_Title = (UBYTE *)"Amigravity";
+    es.es_TextFormat = (UBYTE *)mc_str(text);
+    es.es_GadgetFormat = (UBYTE *)mc_str(MC_MSG_BTN_OK);
+    EasyRequestArgs(NULL, &es, NULL, args);
+}
+
+/* After adding: says what found no place. */
+static void tell_no_room(const McDock *dk, int added, int refused, int limit, int hidden_before) {
+    int hidden = hidden_pins(dk);
+    if (refused > 0) tell(MC_MSG_DROP_FULL, added, added + refused, limit);
+    else if (hidden > hidden_before) tell(MC_MSG_DROP_HIDDEN, hidden, 0, 0);
+}
+
+/* An icon that is there already needs no room. */
+static BOOL pinned_has(const McDock *dk, const char *raw_path) {
+    char clean[160];
+    ULONG len;
+    int i;
+    rt_strncpy(clean, raw_path, sizeof(clean));
+    len = rt_strlen(clean);
+    if (len > 5 && rt_stricmp(clean + len - 5, ".info") == 0) clean[len - 5] = '\0';
+    for (i = 0; i < dk->pinned_count; i++) {
+        if (!dk->pinned[i].is_mc_icon && !dk->pinned[i].is_subdock &&
+            rt_stricmp(dk->pinned[i].path, clean) == 0) return TRUE;
+    }
+    return FALSE;
+}
+
+static BOOL subdock_has(const McSubDock *sd, const char *raw_path) {
+    char clean[160];
+    ULONG len;
+    int i;
+    rt_strncpy(clean, raw_path, sizeof(clean));
+    len = rt_strlen(clean);
+    if (len > 5 && rt_stricmp(clean + len - 5, ".info") == 0) clean[len - 5] = '\0';
+    for (i = 0; i < sd->count; i++) {
+        if (rt_stricmp(sd->items[i], clean) == 0) return TRUE;
+    }
+    return FALSE;
+}
+
+/* "Add program": pick it, then its settings, among them what a dropped file does. */
+static void add_program(McDock *dk) {
+    char picked[160];
+    McPinnedApp tmp;
+    int hidden = hidden_pins(dk);
+
+    if (!dk->scr) return;
+    if (dk->pinned_count >= MC_MAX_PINNED) {
+        tell(MC_MSG_DROP_FULL, 0, 1, MC_MAX_PINNED);
+        return;
+    }
+    if (!prefs_mui_pick_file(dk->scr, mc_str(MC_MSG_REQ_PIN_PROGRAM),
+                             "SYS:", TRUE, NULL, picked, sizeof(picked))) return;
+    memset(&tmp, 0, sizeof(tmp));
+    rt_strncpy(tmp.path, picked, sizeof(tmp.path));
+    if (!pinned_has(dk, picked)) {
+        int before = dk->pinned_count;
+        name_item(&tmp);
+        if (!prefs_mui_app_exists() &&
+            !prefs_mui_edit_item(dk->scr, tmp.name, picked, sizeof(picked), &tmp.x)) return;
+        pinned_add_internal(dk, picked);
+        if (dk->pinned_count == before + 1) dk->pinned[before].x = tmp.x;
+    }
+    pinned_save(dk);
+    dock_items_changed(dk);
+    tell_no_room(dk, 1, 0, MC_MAX_PINNED, hidden);
+}
+
 void dock_handle_app_messages(McDock *dk) {
     struct AppMessage *am;
     BOOL changed = FALSE;
     BOOL sub_changed = FALSE;
+    int added = 0, refused = 0, limit = MC_MAX_PINNED;
+    int hidden = hidden_pins(dk);
 
     if (!dk->app_port) return;
 
@@ -7087,10 +7180,19 @@ void dock_handle_app_messages(McDock *dk) {
                             AddPart((STRPTR)path, (CONST_STRPTR)arg->wa_Name, sizeof(path));
                         }
                         if (sd) {
-                            if (subdock_add_item(sd, path)) sub_changed = TRUE;
+                            if (subdock_add_item(sd, path)) {
+                                sub_changed = TRUE;
+                                added++;
+                            } else if (!subdock_has(sd, path)) {
+                                refused++;
+                                limit = MC_MAX_SUB_ITEMS;
+                            }
                         } else {
                             if (pinned_insert_at(dk, path, insert_at)) {
                                 insert_at++;
+                                added++;
+                            } else if (!pinned_has(dk, path)) {
+                                refused++;
                             }
                             changed = TRUE;
                         }
@@ -7114,4 +7216,5 @@ void dock_handle_app_messages(McDock *dk) {
             resize_and_render_subdock(dk);
         }
     }
+    if (added || refused) tell_no_room(dk, added, refused, limit, hidden);
 }

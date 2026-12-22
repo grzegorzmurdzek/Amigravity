@@ -827,3 +827,9 @@ Supprimer séparateur
 MC_MSG_PM_OPS_ICON
 Icône Ops au Dock
 ;
+MC_MSG_DROP_FULL
+Pas assez de place : %s ajoutés sur %s (limite : %s).
+;
+MC_MSG_DROP_HIDDEN
+Ajoutés, mais éléments qui ne tiennent pas à l'écran : %s.\nRéduisez les icônes ou retirez-en.
+;

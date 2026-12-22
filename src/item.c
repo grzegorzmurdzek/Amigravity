@@ -128,7 +128,17 @@ void item_launch(const char *path) {
     }
     if (!ok) {
         if (!launch_project_icon(path)) {
-            run_shell(path);
+            BPTR lock = Lock((CONST_STRPTR)path, ACCESS_READ);
+            if (lock) {
+                /* a volume, drawer or program name may hold spaces */
+                char line[LINE_MAX];
+                UnLock(lock);
+                line[0] = '\0';
+                add_quoted(line, path);
+                run_shell(line);
+            } else {
+                run_shell(path);
+            }
         }
     }
     quiet_off(old);

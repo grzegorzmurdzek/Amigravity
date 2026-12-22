@@ -827,3 +827,9 @@ Trenner entfernen
 MC_MSG_PM_OPS_ICON
 Ops-Icon im Dock
 ;
+MC_MSG_DROP_FULL
+Nicht genug Platz: %s von %s hinzugefügt (Limit: %s).
+;
+MC_MSG_DROP_HIDDEN
+Hinzugefügt, aber so viele Einträge passen nicht auf den Bildschirm: %s.\nSymbole verkleinern oder einige entfernen.
+;

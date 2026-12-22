@@ -827,3 +827,9 @@ Remover separador
 MC_MSG_PM_OPS_ICON
 Ícone Ops no Dock
 ;
+MC_MSG_DROP_FULL
+Não há espaço para tudo: adicionados %s de %s (limite: %s).
+;
+MC_MSG_DROP_HIDDEN
+Adicionados, mas itens que não cabem no ecrã: %s.\nReduza os ícones ou remova alguns.
+;

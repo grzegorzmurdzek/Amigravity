@@ -824,3 +824,9 @@ Remove separator
 MC_MSG_PM_OPS_ICON (274//)
 Ops icon in Dock
 ;
+MC_MSG_DROP_FULL (275//)
+No room for everything: added %s of %s (limit: %s).
+;
+MC_MSG_DROP_HIDDEN (276//)
+Added, but items that do not fit on the screen: %s.\nMake the icons smaller or remove some.
+;

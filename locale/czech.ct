@@ -827,3 +827,9 @@ Odstranit oddìlovaè
 MC_MSG_PM_OPS_ICON
 Ikona Ops v Docku
 ;
+MC_MSG_DROP_FULL
+Nevejde se v¹e: pøidáno %s z %s (limit: %s).
+;
+MC_MSG_DROP_HIDDEN
+Pøidáno, ale tolik polo¾ek se nevejde na obrazovku: %s.\nZmen¹ete ikony nebo nìkteré odeberte.
+;

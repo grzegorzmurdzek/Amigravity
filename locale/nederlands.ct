@@ -827,3 +827,9 @@ Verwijder scheider
 MC_MSG_PM_OPS_ICON
 Ops-icoon in Dock
 ;
+MC_MSG_DROP_FULL
+Niet genoeg plaats: %s van %s toegevoegd (limiet: %s).
+;
+MC_MSG_DROP_HIDDEN
+Toegevoegd, maar zoveel items passen niet op het scherm: %s.\nMaak de iconen kleiner of verwijder er enkele.
+;

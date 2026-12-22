@@ -321,6 +321,12 @@ static BOOL pick_asl_file(struct Window *win, struct Screen *scr, const char *ti
     return ok;
 }
 
+static BOOL g_app_exists;
+
+BOOL prefs_mui_app_exists(void) {
+    return g_app_exists;
+}
+
 BOOL prefs_mui_pick_file(struct Screen *scr, const char *title, const char *initial_path,
                          BOOL reject_icons, const char *pattern,
                          char *out_path, ULONG max_len) {
@@ -1642,6 +1648,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     }
 
     pm->is_open = TRUE;
+    g_app_exists = TRUE;
     pm->sig_mask = 0;
     {
         struct MUIP_Application_NewInput ni;
@@ -1669,6 +1676,7 @@ void prefs_mui_close(McPrefsMui *pm) {
     }
     while (g_left_count > 0) MUI_DisposeObject(g_left_out[--g_left_count]);
     pm->is_open = FALSE;
+    g_app_exists = FALSE;
     pm->sig_mask = 0;
     if (!pm->rebuilding) {
         pm->target = 0;

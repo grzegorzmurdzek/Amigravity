@@ -112,6 +112,8 @@ BOOL prefs_mui_edit_subdock_bg(struct Screen *scr, const char *group_name,
                                UBYTE *opacity, char *image_path, ULONG image_max);
 
 /* The settings window of one Dock item. TRUE if the user accepted it. */
+/* TRUE while the preferences exist: MUI then refuses a second application here. */
+BOOL prefs_mui_app_exists(void);
 BOOL prefs_mui_edit_item(struct Screen *scr, const char *name, char *path, ULONG path_max,
                          McItemExtra *x);
 

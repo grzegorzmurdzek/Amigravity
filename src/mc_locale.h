@@ -306,6 +306,8 @@ typedef enum McStrId {
     MC_MSG_PM_SEP_REMOVE,
     MC_MSG_PM_OPS_ICON,
 
+    MC_MSG_DROP_FULL,
+    MC_MSG_DROP_HIDDEN,
     MC_MSG_COUNT
 } McStrId;
 
