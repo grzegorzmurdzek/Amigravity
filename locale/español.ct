@@ -923,3 +923,18 @@ Licencia:
 MC_MSG_ABOUT_PAGE
 Página:
 ;
+MC_MSG_SEC_SYSTEM
+Sistema
+;
+MC_MSG_SYS_COPY
+Copiar
+;
+MC_MSG_SYS_HINT
+Útil al informar de un problema.
+;
+MC_MSG_SYS_COPIED
+Copiado al portapapeles.
+;
+MC_MSG_SYS_NOCOPY
+No se pudo usar el portapapeles.
+;

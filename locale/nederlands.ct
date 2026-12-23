@@ -923,3 +923,18 @@ Licentie:
 MC_MSG_ABOUT_PAGE
 Pagina:
 ;
+MC_MSG_SEC_SYSTEM
+Systeem
+;
+MC_MSG_SYS_COPY
+Kopiëren
+;
+MC_MSG_SYS_HINT
+Handig als u een probleem meldt.
+;
+MC_MSG_SYS_COPIED
+Naar het klembord gekopieerd.
+;
+MC_MSG_SYS_NOCOPY
+Het klembord kon niet worden gebruikt.
+;

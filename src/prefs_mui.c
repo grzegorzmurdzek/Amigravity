@@ -1,4 +1,5 @@
 #include "prefs_mui.h"
+#include "sysinfo.h"
 #include "version.h"
 #include "dock_plug.h"
 #include "docks.h"
@@ -46,6 +47,7 @@ enum {
     RET_PREFS_RESTORE,
     RET_PREFS_TEST,
     RET_PREFS_ABOUT,
+    RET_PREFS_COPY,
     RET_PREFS_PICK_BAR   /* and the two after it */
 };
 
@@ -1015,6 +1017,34 @@ static APTR make_menu(const char *title, APTR a, APTR b, APTR c) {
     return MUI_NewObjectA(MUIC_Menu, t);
 }
 
+/* "System": what this Amiga is and what it runs, to read and to copy. NULL where
+ * the MUI class for it is missing: the other sections must open all the same. */
+static APTR make_system_page(McPrefsMui *pm) {
+    struct TagItem t[7];
+    APTR a[2], lv;
+
+    t[0].ti_Tag = MUIA_Frame;          t[0].ti_Data = MUIV_Frame_ReadList;
+    t[1].ti_Tag = MUIA_Font;           t[1].ti_Data = MUIV_Font_Fixed;
+    t[2].ti_Tag = MUIA_Floattext_Text; t[2].ti_Data = (ULONG)sysinfo_text(pm->main_cfg);
+    t[3].ti_Tag = TAG_DONE;            t[3].ti_Data = 0;
+    pm->lst_sys = MUI_NewObjectA(MUIC_Floattext, t);
+    if (!pm->lst_sys) return NULL;
+    t[0].ti_Tag = MUIA_Listview_List;  t[0].ti_Data = (ULONG)pm->lst_sys;
+    t[1].ti_Tag = MUIA_Listview_Input; t[1].ti_Data = FALSE;
+    t[2].ti_Tag = MUIA_CycleChain;     t[2].ti_Data = 1;
+    lv = MUI_NewObjectA(MUIC_Listview, t);
+
+    pm->btn_sys = make_button(mc_str(MC_MSG_SYS_COPY));
+    set_mui_attr(pm->btn_sys, MUIA_Weight, 30);
+    t[0].ti_Tag = MUIA_Text_Contents;  t[0].ti_Data = (ULONG)mc_str(MC_MSG_SYS_HINT);
+    t[1].ti_Tag = TAG_DONE;            t[1].ti_Data = 0;
+    pm->txt_sys = MUI_NewObjectA(MUIC_Text, t);
+    a[0] = pm->btn_sys; a[1] = pm->txt_sys;
+    a[1] = make_plain_group(TRUE, FALSE, 0, a, 2);
+    a[0] = lv;
+    return make_plain_group(FALSE, FALSE, 100, a, 2);
+}
+
 /* One section of the settings: its groups from the top, NULL ones left out. */
 static APTR make_page(APTR g1, APTR g2, APTR g3) {
     struct TagItem t[6];
@@ -1031,8 +1061,8 @@ static APTR make_page(APTR g1, APTR g2, APTR g3) {
 BOOL prefs_mui_open(McPrefsMui *pm) {
     int bar_i;
     APTR mi_about, mi_hide, mi_quit, mi_defaults, mi_lastsaved, mi_restore, menustrip;
-    static const char *sec_titles[8];
-    APTR sec_pages[7];
+    static const char *sec_titles[9];
+    APTR sec_pages[8];
     int n_sec = 0;
     static const char *style_entries[3];
     static const char *pos_entries[4];
@@ -1590,6 +1620,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
         txt_hint = MUI_NewObjectA(MUIC_Text, tt);
     }
 
+    pm->btn_sys = NULL;
     /* The sections follow what is set, and the list on the left can name them in full. */
     sec_titles[n_sec] = mc_str(MC_MSG_TAB_GENERAL);
     sec_pages[n_sec++] = make_page(grp_layout, extra ? NULL : txt_hint, NULL);
@@ -1614,11 +1645,13 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
         sec_pages[n_sec++] = make_page(grp_mc, NULL, NULL);
         sec_titles[n_sec] = mc_str(MC_MSG_GRP_BAR);
         sec_pages[n_sec++] = make_page(grp_bar, NULL, NULL);
+        sec_pages[n_sec] = make_system_page(pm);
+        if (sec_pages[n_sec]) sec_titles[n_sec++] = mc_str(MC_MSG_SEC_SYSTEM);
     }
     sec_titles[n_sec] = NULL;
 
     {
-        struct TagItem t[10];
+        struct TagItem t[12];
         ULONG page = pm->rebuilding ? g_reg_page : 0UL;
         int k = 0, i;
         if (page >= (ULONG)n_sec) page = 0;
@@ -1746,6 +1779,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     if (pm->cyc_preset) mui_notify_retid(pm->cyc_preset, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PRESET);
     mui_notify_retid(pm->btn_pick_wall, MUIA_Pressed, FALSE, pm->app, RET_PREFS_PICK_WALL);
     mui_notify_retid(pm->btn_clear_wall, MUIA_Pressed, FALSE, pm->app, RET_PREFS_CLEAR_WALL);
+    if (pm->btn_sys) mui_notify_retid(pm->btn_sys, MUIA_Pressed, FALSE, pm->app, RET_PREFS_COPY);
     mui_notify_retid(pm->btn_save, MUIA_Pressed, FALSE, pm->app, RET_PREFS_SAVE);
     mui_notify_retid(pm->btn_use, MUIA_Pressed, FALSE, pm->app, RET_PREFS_USE);
     mui_notify_retid(pm->btn_test, MUIA_Pressed, FALSE, pm->app, RET_PREFS_TEST);
@@ -2208,6 +2242,12 @@ void prefs_mui_handle(McPrefsMui *pm, ULONG recvd_sigs, McPrefsResult *out_res) 
             need_preview = TRUE;
         } else if (ret == RET_PREFS_ABOUT) {
             prefs_mui_about();
+        } else if (ret == RET_PREFS_COPY) {
+            /* with the times up to now */
+            const char *text = sysinfo_text(pm->main_cfg);
+            set_mui_attr(pm->lst_sys, MUIA_Floattext_Text, (ULONG)text);
+            set_mui_attr(pm->txt_sys, MUIA_Text_Contents,
+                         (ULONG)mc_str(sysinfo_copy(text) ? MC_MSG_SYS_COPIED : MC_MSG_SYS_NOCOPY));
         } else if (ret == RET_PREFS_PREVIEW) {
             need_preview = TRUE;
         } else if (ret == RET_PREFS_TEST) {

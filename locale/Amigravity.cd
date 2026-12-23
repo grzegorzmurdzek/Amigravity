@@ -920,3 +920,18 @@ Licence:
 MC_MSG_ABOUT_PAGE (306//)
 Page:
 ;
+MC_MSG_SEC_SYSTEM (307//)
+System
+;
+MC_MSG_SYS_COPY (308//)
+Copy
+;
+MC_MSG_SYS_HINT (309//)
+Useful when you report a problem.
+;
+MC_MSG_SYS_COPIED (310//)
+Copied to the clipboard.
+;
+MC_MSG_SYS_NOCOPY (311//)
+The clipboard could not be used.
+;

@@ -923,3 +923,18 @@ Lizenz:
 MC_MSG_ABOUT_PAGE
 Seite:
 ;
+MC_MSG_SEC_SYSTEM
+System
+;
+MC_MSG_SYS_COPY
+Kopieren
+;
+MC_MSG_SYS_HINT
+Nützlich, wenn Sie ein Problem melden.
+;
+MC_MSG_SYS_COPIED
+In die Zwischenablage kopiert.
+;
+MC_MSG_SYS_NOCOPY
+Die Zwischenablage ist nicht verfügbar.
+;

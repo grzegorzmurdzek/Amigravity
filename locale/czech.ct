@@ -923,3 +923,18 @@ Licence:
 MC_MSG_ABOUT_PAGE
 Stránka:
 ;
+MC_MSG_SEC_SYSTEM
+Systém
+;
+MC_MSG_SYS_COPY
+Kopírovat
+;
+MC_MSG_SYS_HINT
+Hodí se pøi hlá¹ení problému.
+;
+MC_MSG_SYS_COPIED
+Zkopírováno do schránky.
+;
+MC_MSG_SYS_NOCOPY
+Schránku nelze pou¾ít.
+;

@@ -22,6 +22,7 @@ void perf_exit(void);
 ULONG perf_now(void);                   /* for perf_ms() and perf_end() */
 ULONG perf_ms(ULONG since);
 ULONG perf_end(int what, ULONG since);  /* notes the time and returns it in ms */
+void perf_times(char *out, ULONG size); /* adds a line for each kind of time */
 void perf_tick(void);                   /* writes the times now and then, if asked to */
 
 /* TRUE: leave out what is only nice to look at. Asked for in the Preferences, or

@@ -9,7 +9,7 @@ CFLAGS   = -m68020-60 -O2 -Wall -Wextra -Wno-unused-parameter -fomit-frame-point
            -I$(GCC_INC) -I$(NDK_INC) -Isrc
 LDFLAGS  = -m68020-60 -nostdlib -T amiga.ld -Wl,--emit-relocs
 
-SRCS     = src/main.c src/amiga_rt.c src/mc_locale.c src/config.c src/gfx_scale.c src/win_mgr.c src/icon_cache.c src/overlay.c src/popup_menu.c src/dock.c src/screenbar.c src/prefs_mui.c src/app_ctl.c src/rmb_trap.c src/item.c src/docks.c src/dock_plug.c src/wb_watch.c src/perf.c
+SRCS     = src/main.c src/amiga_rt.c src/mc_locale.c src/config.c src/gfx_scale.c src/win_mgr.c src/icon_cache.c src/overlay.c src/popup_menu.c src/dock.c src/screenbar.c src/prefs_mui.c src/app_ctl.c src/rmb_trap.c src/item.c src/docks.c src/dock_plug.c src/wb_watch.c src/perf.c src/sysinfo.c
 OBJS     = src/entry.o $(SRCS:.c=.o)
 DEPS     = $(SRCS:.c=.d)
 

@@ -326,10 +326,15 @@ static const char *const g_en_strings[MC_MSG_COUNT] = {
     "Author:", /* MC_MSG_ABOUT_AUTHOR */
     "Licence:", /* MC_MSG_ABOUT_LICENCE */
     "Page:", /* MC_MSG_ABOUT_PAGE */
+    "System", /* MC_MSG_SEC_SYSTEM */
+    "Copy", /* MC_MSG_SYS_COPY */
+    "Useful when you report a problem.", /* MC_MSG_SYS_HINT */
+    "Copied to the clipboard.", /* MC_MSG_SYS_COPIED */
+    "The clipboard could not be used.", /* MC_MSG_SYS_NOCOPY */
 };
 
 /* Small transcode pool if Polish AmigaPL locale is detected with ISO-8859-2 catalog */
-#define MC_APL_POOL_SZ 6144
+#define MC_APL_POOL_SZ 8192
 static char g_apl_pool[MC_APL_POOL_SZ];
 static const char *g_apl_ptrs[MC_MSG_COUNT];
 static BOOL g_apl_ready = FALSE;

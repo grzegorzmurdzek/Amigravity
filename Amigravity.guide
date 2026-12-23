@@ -1,12 +1,12 @@
 @database "Amigravity.guide"
 @author "Grzegorz Murdzek"
 @(c) "Copyright (c) 2026 Grzegorz Murdzek"
-@$VER: Amigravity.guide 1.3.2 (23.12.2026)
+@$VER: Amigravity.guide 1.3.3 (23.12.2026)
 @wordwrap
 
-@node Main "Amigravity 1.3.2 - User Manual"
+@node Main "Amigravity 1.3.3 - User Manual"
 
-    @{b}Amigravity 1.3.2@{ub}
+    @{b}Amigravity 1.3.3@{ub}
     Modern Dock, Ops Window Overview & Plugins for AmigaOS 3.x (68020+)
     -------------------------------------------------------------------
 
@@ -29,7 +29,7 @@
     @{" Configuration Files         " link Config}   ENV: / ENVARC: reference
     @{" Keyboard Shortcuts          " link Keys}   Quick reference table
     @{" Troubleshooting & FAQ       " link FAQ}   Common questions
-    @{" Latest Changes              " link News}   1.3.2 of 23.12.2026
+    @{" Latest Changes              " link News}   1.3.3 of 23.12.2026
     @{" Credits & Legal             " link Credits}   Author, history & notes
 
 @endnode
@@ -298,7 +298,14 @@ Choose a section in the list on the left (mouse or cursor keys):
     scaled to the height of the bar. An empty name brings the drawn symbol back.
     A ready set is in @{i}Presets/BarIcons/Color@{ui}.
 
+  * @{b}System:@{ub} this Amiga, the versions of the system and the libraries in
+    use, and how long drawing takes. @{b}Copy@{ub} puts it on the clipboard:
+    paste it when you report a problem.
+
 The settings of an extra Dock have the first four sections only.
+
+With MUI 3.8 the choice buttons open their list while the mouse button is
+held on them; a click on the arrow takes the next choice.
 
 Shortcuts: S/U/C (Save/Use/Cancel), Esc (Cancel), Amiga+H (Hide),
 Amiga+Q (Quit), Amiga+D (Defaults), Amiga+L (Last saved), Amiga+R (Restore),
@@ -449,7 +456,15 @@ DONOTWAIT), never copy the binary itself into SYS:WBStartup.
 @endnode
 
 @node News "Latest Changes"
-@{b}Amigravity 1.3.2 - 23.12.2026@{ub}
+@{b}Amigravity 1.3.3 - 23.12.2026@{ub}
+
+  * New section "System" in Preferences: processor, memory, versions of
+    the system and of the libraries, and the drawing times measured.
+    "Copy" puts it on the clipboard, for a report about a problem.
+  * Without labels in the Dock the SubDocks show none either.
+  * "No animation" now also stops the steps when the Dock grows or shrinks.
+
+@{b}Amigravity 1.3.2@{ub}
 
   * Much faster on the 68060: earlier versions used multiplications that
     this processor lacks and has to emulate. Menus open about three times
@@ -528,7 +543,7 @@ DONOTWAIT), never copy the binary itself into SYS:WBStartup.
 @endnode
 
 @node Credits "Credits & Legal"
-@{b}Amigravity 1.3.2@{ub}
+@{b}Amigravity 1.3.3@{ub}
 
   Author:   Grzegorz Murdzek
   Website:  https://amigravity.github.io/

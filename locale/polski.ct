@@ -923,3 +923,18 @@ Licencja:
 MC_MSG_ABOUT_PAGE
 Strona:
 ;
+MC_MSG_SEC_SYSTEM
+System
+;
+MC_MSG_SYS_COPY
+Kopiuj
+;
+MC_MSG_SYS_HINT
+Przyda siê przy zg³aszaniu problemu.
+;
+MC_MSG_SYS_COPIED
+Skopiowano do schowka.
+;
+MC_MSG_SYS_NOCOPY
+Nie uda³o siê u¿yæ schowka.
+;

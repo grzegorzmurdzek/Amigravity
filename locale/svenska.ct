@@ -923,3 +923,18 @@ Licens:
 MC_MSG_ABOUT_PAGE
 Sida:
 ;
+MC_MSG_SEC_SYSTEM
+System
+;
+MC_MSG_SYS_COPY
+Kopiera
+;
+MC_MSG_SYS_HINT
+Användbart när du rapporterar ett problem.
+;
+MC_MSG_SYS_COPIED
+Kopierat till urklipp.
+;
+MC_MSG_SYS_NOCOPY
+Urklipp kunde inte användas.
+;

@@ -87,6 +87,9 @@ typedef struct McPrefsMui {
     APTR sld_tile_pad;
     APTR sld_spacing;
     APTR chk_plug[6];       /* one per installed screen bar plugin */
+    APTR btn_sys;           /* "System": copies what the list shows */
+    APTR lst_sys;
+    APTR txt_sys;
     APTR btn_save;
     APTR btn_use;
     APTR btn_test;

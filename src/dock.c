@@ -4047,8 +4047,10 @@ static void render_subdock_into_rp(McDock *dk, const McSubDock *sd,
         } else {
             draw_fallback_win_icon(dk, rp, ix, iy, (WORD)isz);
         }
-        d_text_icon_label(dk, rp, (WORD)(tx0 + 2), (WORD)(ty1 - 2), bn[0] ? bn : sd->items[i],
-                          (WORD)(tile_w - 6), txt_pen);
+        if (dk->cfg->dock_show_labels) {
+            d_text_icon_label(dk, rp, (WORD)(tx0 + 2), (WORD)(ty1 - 2), bn[0] ? bn : sd->items[i],
+                              (WORD)(tile_w - 6), txt_pen);
+        }
         cur_x = (WORD)(cur_x + tile_w);
     }
 }
@@ -4113,7 +4115,7 @@ static void compute_subdock_geometry(McDock *dk, const McSubDock *sd,
     if (sw < title_min_w) sw = title_min_w;
     if (sd->count == 0 && sw < (WORD)(170 + 2 * pad)) sw = (WORD)(170 + 2 * pad);
     if (sw > dk->scr->Width - 16) sw = (WORD)(dk->scr->Width - 16);
-    sh = (WORD)(hdr_h + 10 + (WORD)isz + tx_h + 8 + 2 * pad);
+    sh = (WORD)(hdr_h + 10 + (WORD)isz + (dk->cfg->dock_show_labels ? tx_h + 8 : 4) + 2 * pad);
 
     if (dk->cfg->dock_pos == MC_DOCK_BOTTOM) {
         sx = (WORD)(anchor_sx - sw / 2);
@@ -4901,7 +4903,7 @@ static BOOL morph_dock(McDock *dk, const McMorphItem *old_it, int old_n, BOOL fr
     uw = (WORD)(((ox + ow > nx + nw) ? ox + ow : nx + nw) - ux);
     uh = (WORD)(((oy + oh > ny + nh) ? oy + oh : ny + nh) - uy);
     /* nothing moves, or no time for it: only the new Dock, without the steps */
-    quick = perf_quick() || (nx == ox && ny == oy && nw == ow && nh == oh &&
+    quick = perf_quick() || dk->cfg->dock_slide == MC_SLIDE_NONE || (nx == ox && ny == oy && nw == ow && nh == oh &&
                              !morph_items_differ(dk, old_it, old_n));
     if (quick) frames = 1;
     osize = (ULONG)ow * (ULONG)oh * 3UL;

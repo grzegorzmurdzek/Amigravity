@@ -923,3 +923,18 @@ Licenza:
 MC_MSG_ABOUT_PAGE
 Pagina:
 ;
+MC_MSG_SEC_SYSTEM
+Sistema
+;
+MC_MSG_SYS_COPY
+Copia
+;
+MC_MSG_SYS_HINT
+Utile quando segnali un problema.
+;
+MC_MSG_SYS_COPIED
+Copiato negli appunti.
+;
+MC_MSG_SYS_NOCOPY
+Impossibile usare gli appunti.
+;

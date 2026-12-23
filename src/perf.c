@@ -108,18 +108,29 @@ static void put(char *out, ULONG size, const char *name, ULONG v) {
     rt_strcat_safe(out, num, size);
 }
 
-static void write_times(void) {
+void perf_times(char *out, ULONG size) {
     static const char *const names[PERF_COUNT] = {
-        "Menu:            ", "  what is behind:", "Dock drawn:      ", "Dock changed:    ",
-        "  one step:      ", "Window picture:  ", "Timer tick:      "
+        "Menu:             ", "  what is behind: ", "Dock drawn:       ", "Dock changed:     ",
+        "  one step:       ", "Window picture:   ", "Timer tick:       "
     };
+    int i;
+
+    for (i = 0; i < PERF_COUNT; i++) {
+        put(out, size, names[i], g_t[i].n);
+        put(out, size, " times, average ", g_t[i].n ? g_t[i].sum / g_t[i].n : 0);
+        put(out, size, ", longest ", g_t[i].max);
+        put(out, size, ", last ", g_t[i].last);
+        rt_strcat_safe(out, "\n", size);
+    }
+}
+
+static void write_times(void) {
     static char out[1200];
     UWORD fl = SysBase->AttnFlags;
     WORD w = 0, h = 0;
     ULONG depth = 0, lock;
     struct Screen *scr;
     BPTR fh;
-    int i;
 
     lock = LockIBase(0);
     scr = IntuitionBase->FirstScreen;
@@ -144,13 +155,7 @@ static void write_times(void) {
         put(out, sizeof(out), "/", perf_quick_thumbs() ? 1 : 0);
     }
     rt_strcat_safe(out, "\n\n", sizeof(out));
-    for (i = 0; i < PERF_COUNT; i++) {
-        put(out, sizeof(out), names[i], g_t[i].n);
-        put(out, sizeof(out), " times, average ", g_t[i].n ? g_t[i].sum / g_t[i].n : 0);
-        put(out, sizeof(out), ", longest ", g_t[i].max);
-        put(out, sizeof(out), ", last ", g_t[i].last);
-        rt_strcat_safe(out, "\n", sizeof(out));
-    }
+    perf_times(out, sizeof(out));
     fh = Open((CONST_STRPTR)PERF_FILE, MODE_NEWFILE);
     if (!fh) return;
     Write(fh, out, (LONG)rt_strlen(out));

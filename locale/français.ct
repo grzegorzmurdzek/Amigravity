@@ -923,3 +923,18 @@ Licence :
 MC_MSG_ABOUT_PAGE
 Page :
 ;
+MC_MSG_SEC_SYSTEM
+Système
+;
+MC_MSG_SYS_COPY
+Copier
+;
+MC_MSG_SYS_HINT
+Utile pour signaler un problème.
+;
+MC_MSG_SYS_COPIED
+Copié dans le presse-papiers.
+;
+MC_MSG_SYS_NOCOPY
+Le presse-papiers n'a pas pu être utilisé.
+;

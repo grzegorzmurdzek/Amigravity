@@ -923,3 +923,18 @@ Licença:
 MC_MSG_ABOUT_PAGE
 Página:
 ;
+MC_MSG_SEC_SYSTEM
+Sistema
+;
+MC_MSG_SYS_COPY
+Copiar
+;
+MC_MSG_SYS_HINT
+Útil ao comunicar um problema.
+;
+MC_MSG_SYS_COPIED
+Copiado para a área de transferência.
+;
+MC_MSG_SYS_NOCOPY
+Não foi possível usar a área de transferência.
+;
