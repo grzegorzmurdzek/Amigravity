@@ -631,6 +631,21 @@ void docks_fast_hover(void) {
     }
 }
 
+BOOL docks_wants_live(void) {
+    int i;
+    for (i = 0; i < MC_MAX_EXTRA_DOCKS; i++) {
+        if (g_x[i] && dock_wants_live(&g_x[i]->dk)) return TRUE;
+    }
+    return FALSE;
+}
+
+void docks_live(ULONG ms) {
+    int i;
+    for (i = 0; i < MC_MAX_EXTRA_DOCKS; i++) {
+        if (g_x[i]) dock_live(&g_x[i]->dk, ms);
+    }
+}
+
 BOOL docks_wants_fast_poll(void) {
     int i;
     for (i = 0; i < MC_MAX_EXTRA_DOCKS; i++) {

@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://amigravity.github.io/"><strong>Website &amp; Live Demo Video (EN / PL)</strong></a> &middot;
-  <a href="https://github.com/grzegorzmurdzek/Amigravity/releases/download/v1.2.4/Amigravity-1.2.4.lha"><strong>Download v1.2.4 (.lha)</strong></a> &middot;
+  <a href="https://github.com/grzegorzmurdzek/Amigravity/releases/download/v1.3/Amigravity-1.3.lha"><strong>Download v1.3 (.lha)</strong></a> &middot;
   <a href="Amigravity.guide">AmigaGuide Manual</a> &middot;
   <a href="Amigravity.readme">Aminet .readme</a> &middot;
   <a href="LICENSE">MIT License</a>
@@ -32,10 +32,16 @@
 - **Separators & Extra Docks** — Draggable separators (7 styles incl. AmiDock, ToolManager & custom PNG) and up to 4 additional floating Docks.
 - **Native MUI 3.8+ Preferences** — a list of sections (`Dock`, `Style`, `Icons`, `Labels`, `Windows`, `Ops`, `Top bar`) with live preview, a **Test** button that tries settings without saving, `ENV:` / `ENVARC:` support and standard Commodity (`Exchange`) integration.
 - **Presets & 3D glass skins** — `Default`, `Clear Glass`, `Glass`, `Glass Table`, `Graphite`, `Midnight`, `Silver`, `Slate Blue`, and `Compact Bar`.
-- **Extensible C Plugin SDK** — Screenbar plugins (`*.mcbar`: clock, free RAM) and live Dock icon plugins (`*.mcdock`: Ops, analog clock, digital clock, calendar). See `sdk/` and `plugins/`.
+- **Extensible C Plugin SDK** — Screenbar plugins (`*.mcbar`: clock, free RAM) and live Dock icon plugins (`*.mcdock`: Ops, analog clock, digital clock, calendar, a live magnifier and a restart panel). See `sdk/` and `plugins/`.
 - **10 languages (`locale.library`)** — English built-in default + compiled catalogs for `polski` (ISO-8859-2 + AmigaPL), `deutsch`, `italiano`, `español`, `português`, `français`, `svenska`, `nederlands`, and `czech`.
 
-## Changes in 1.2.4 (23 December 2026)
+## Changes in 1.3 (23 December 2026)
+
+- New Dock plugin **Loupe**: a live magnifier in the icon. A click slides a cover over it; right-click for 2x, 4x or 8x.
+- New Dock plugin **Reboot**: a panel to restart the Dock or the Amiga, with or without `RAD:`, or to quit UAE. Nothing happens at once: a countdown lets you cancel.
+- Plugin API 2 (`sdk/mcdock.h`): moving pictures and own entries in the icon's menu. Older plugins work as before.
+
+## Changes in 1.2.4
 
 - Fixed: under Directory Opus or AmigaOS 3.0/3.1 the Dock itself could crash (error `80000008`) after you quit a program started from it, for example PrinterGfx. 1.2.1, 1.2.2 and 1.2.3 have this bug, so please update.
 
@@ -79,8 +85,8 @@
 
 ## Installation
 
-1. Download **`Amigravity-1.2.4.lha`** from [Releases](https://github.com/grzegorzmurdzek/Amigravity/releases).
-2. Unpack on your Amiga (`lha x Amigravity-1.2.4.lha`) and double-click **`Install-Amigravity`**.
+1. Download **`Amigravity-1.3.lha`** from [Releases](https://github.com/grzegorzmurdzek/Amigravity/releases).
+2. Unpack on your Amiga (`lha x Amigravity-1.3.lha`) and double-click **`Install-Amigravity`**.
 3. Choose your target drawer, catalogs, presets, clean system defaults, and **select which plugins** to install right away.
 4. Optionally let the Installer add a `SYS:WBStartup` project launcher (with `DONOTWAIT`).
 

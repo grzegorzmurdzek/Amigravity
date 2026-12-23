@@ -25,7 +25,7 @@
 #include "screenbar.h"
 #include "prefs_mui.h"
 
-const char ver_tag[] = "$VER: Amigravity 1.2.4 (23.12.2026)";
+const char ver_tag[] = "$VER: Amigravity 1.3 (23.12.2026)";
 
 struct ExecBase *SysBase = NULL;
 struct DosLibrary *DOSBase = NULL;
@@ -304,7 +304,7 @@ int amiga_main(void) {
     memset(&nb, 0, sizeof(nb));
     nb.nb_Version = NB_VERSION;
     nb.nb_Name    = (STRPTR)"Amigravity";
-    nb.nb_Title   = (STRPTR)"Amigravity 1.2.4";
+    nb.nb_Title   = (STRPTR)"Amigravity 1.3";
     nb.nb_Descr   = (STRPTR)mc_str(MC_MSG_CX_DESCR);
     nb.nb_Unique  = NBU_UNIQUE | NBU_NOTIFY;
     nb.nb_Flags   = COF_SHOW_HIDE;
@@ -659,6 +659,11 @@ int amiga_main(void) {
                     }
                 }
             }
+            if (running && cx_enabled && !wb_closed && !ov.is_open &&
+                (dock_wants_live(&dk) || docks_wants_live()) && !win_mgr_layers_busy()) {
+                dock_live(&dk, last_arm_ms);
+                docks_live(last_arm_ms);
+            }
             if (do_full) slow_due_ms = TICK_MS;
             if (do_full) item_reap();
             if (do_full && running && cx_enabled && ov.is_open) {
@@ -735,7 +740,8 @@ int amiga_main(void) {
              (cfg.dock_enabled && cfg.dock_visibility == MC_DOCK_VIS_AUTOHIDE))) {
             ULONG next_ms = (dk.is_open || sb.is_open || docks_any_open() ||
                              (cfg.dock_enabled && cfg.dock_visibility == MC_DOCK_VIS_AUTOHIDE)) ? TICK_MS : 1000;
-            if (!ov.is_open && (dock_wants_fast_poll(&dk) || docks_wants_fast_poll())) next_ms = FAST_MS;
+            if (!ov.is_open && (dock_wants_fast_poll(&dk) || docks_wants_fast_poll() ||
+                                dock_wants_live(&dk) || docks_wants_live())) next_ms = FAST_MS;
             arm_timer(timer_req, &timer_pending, next_ms);
             last_arm_ms = next_ms;
         }

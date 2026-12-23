@@ -428,6 +428,18 @@ BOOL popup_menu_open(McPopupMenu *pm, struct Screen *scr, WORD sx, WORD sy,
             pm_add(pm, PM_ACT_ITEM_PIN_UNPIN, mc_str(MC_MSG_PM_DEL_SUBDOCK));
             pm_add(pm, PM_ACT_ADD_SEPARATOR, mc_str(MC_MSG_PM_SEP_AFTER));
         } else {
+            if (ctx->item_plug && ctx->item_plug->count) {
+                int i;
+                for (i = 0; i < ctx->item_plug->count; i++) {
+                    if (ctx->item_plug->item[i].check) {
+                        pm_add_check(pm, (UBYTE)(PM_ACT_PLUG_FIRST + i), ctx->item_plug->item[i].checked,
+                                     ctx->item_plug->item[i].label);
+                    } else {
+                        pm_add(pm, (UBYTE)(PM_ACT_PLUG_FIRST + i), ctx->item_plug->item[i].label);
+                    }
+                }
+                pm_add_sep(pm);
+            }
             if (ctx->item_action) {
                 pm_add(pm, PM_ACT_ITEM_CUSTOM, ctx->item_action);
                 pm_add_sep(pm);

@@ -4,7 +4,9 @@
 #include <exec/execbase.h>
 #include <exec/libraries.h>
 #include <exec/nodes.h>
+#include <libraries/locale.h>
 #include <proto/exec.h>
+#include <proto/locale.h>
 
 struct ExecBase *SysBase;
 static ULONG g_seglist;
@@ -52,4 +54,39 @@ ULONG mcdock_libcore_close(struct Library *lib) {
         return mcdock_libcore_expunge(lib);
     }
     return 0;
+}
+
+struct LocaleBase *LocaleBase;
+
+BOOL mcdock_polish(void) {
+    struct Locale *loc;
+    BOOL pl = FALSE;
+
+    LocaleBase = (struct LocaleBase *)OpenLibrary((CONST_STRPTR)"locale.library", 38);
+    if (!LocaleBase) return FALSE;
+    loc = OpenLocale(NULL);
+    if (loc) {
+        const char *l = (const char *)loc->loc_PrefLanguages[0];
+        pl = (BOOL)(l && (l[0] | 32) == 'p' && (l[1] | 32) == 'o' && (l[2] | 32) == 'l');
+        CloseLocale(loc);
+    }
+    CloseLibrary((struct Library *)LocaleBase);
+    LocaleBase = NULL;
+    return pl;
+}
+
+/* GCC may call these on its own. */
+__attribute__((optimize("no-tree-loop-distribute-patterns")))
+void *memset(void *d, int c, unsigned long n) {
+    UBYTE *p = d;
+    while (n--) *p++ = (UBYTE)c;
+    return d;
+}
+
+__attribute__((optimize("no-tree-loop-distribute-patterns")))
+void *memcpy(void *d, const void *s, unsigned long n) {
+    UBYTE *p = d;
+    const UBYTE *q = s;
+    while (n--) *p++ = *q++;
+    return d;
 }

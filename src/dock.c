@@ -2277,6 +2277,41 @@ static void blend_rgba_onto_work(UBYTE *work, WORD W, WORD H, WORD dx, WORD dy,
     }
 }
 
+/* The plugin whose own picture this group shows, or NULL. */
+static McDockPlug *group_plug(McDock *dk, const McDockGroup *g) {
+    if (!g->is_pinned || !dk->pinned[g->pinned_idx].is_plugin || dk->pinned[g->pinned_idx].x.icon[0]) return NULL;
+    return dplug_get(&dk->plugs, dk->pinned[g->pinned_idx].path);
+}
+
+/* An icon of the Dock. For a plugin with a moving picture it first keeps what is
+ * behind it: draw_live_icon() then needs nothing else. */
+static void blend_group_icon(McDock *dk, const McDockGroup *g, WORD W, WORD H, WORD x, WORD y,
+                             const UBYTE *rgba, UWORD sz) {
+    McDockPlug *p = group_plug(dk, g);
+
+    if (p && p->api >= 2) {
+        ULONG need = (ULONG)sz * sz * 3UL;
+        if (p->under_cap < need) {
+            if (p->under) FreeVec(p->under);
+            p->under = (UBYTE *)AllocVec(need * 2UL, MEMF_PUBLIC);
+            p->under_cap = p->under ? need : 0;
+        }
+        p->live_x = x;
+        p->live_y = y;
+        p->live_sz = sz;
+        p->live_ok = (BOOL)(p->under && x >= 0 && y >= 0 && x + (WORD)sz <= W && y + (WORD)sz <= H);
+        if (p->live_ok) {
+            UWORD r;
+            for (r = 0; r < sz; r++) {
+                memcpy(p->under + (ULONG)r * sz * 3UL,
+                       dk->work_rgb + ((ULONG)(y + r) * (ULONG)W + (ULONG)x) * 3UL, (ULONG)sz * 3UL);
+            }
+        }
+        p->dirty = FALSE;
+    }
+    blend_rgba_onto_work(dk->work_rgb, W, H, x, y, rgba, sz, sz);
+}
+
 static void shade_rect_in_work(UBYTE *work, WORD W, WORD H,
                                WORD x0, WORD y0, WORD x1, WORD y1,
                                UBYTE tr, UBYTE tg, UBYTE tb, UBYTE alpha) {
@@ -2716,6 +2751,20 @@ static void blit_icon_bitmap(const McDock *dk, struct RastPort *rp,
     }
 }
 
+/* An icon that is not blended; notes where a plugin's moving picture goes. */
+static void blit_group_icon(McDock *dk, const McDockGroup *g, struct RastPort *rp,
+                            const McCachedIcon *ic, BOOL small_sz, WORD x, WORD y, UWORD sz) {
+    McDockPlug *p = group_plug(dk, g);
+    if (p && p->api >= 2) {
+        p->live_x = x;
+        p->live_y = y;
+        p->live_sz = sz;
+        p->live_flat = TRUE;
+        p->dirty = FALSE;
+    }
+    blit_icon_bitmap(dk, rp, ic, small_sz, x, y, sz);
+}
+
 static void fetch_group_icon(McDock *dk, McDockGroup *g, UWORD icon_sz, McCachedIcon *out) {
     BOOL selected = (BOOL)((dk->cfg->dock_run_icon == MC_RUNICON_RUNNING && (g->count > 0 || (g->is_mc_icon && g->cx_running))) ||
                            (dk->cfg->dock_run_icon == MC_RUNICON_ACTIVE && g->is_active));
@@ -3149,6 +3198,11 @@ static void render_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H)
     light_txt = text_should_be_light_p(dk, &bgp);
     txt_pen = light_txt ? (ULONG)dk->pen_shine : (ULONG)dk->pen_text;
 
+    for (i = 0; i < dk->plugs.count; i++) {   /* until it is drawn again */
+        dk->plugs.slot[i].live_ok = FALSE;
+        dk->plugs.slot[i].live_flat = FALSE;
+        dk->plugs.slot[i].live_sz = 0;
+    }
     clear_dhits(dk);
     memset(g_dock_cached, 0, sizeof(McCachedIcon) * (ULONG)(n > 0 ? n : 1));
 #define cached g_dock_cached
@@ -3242,8 +3296,7 @@ static void render_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H)
                                    g->is_pinned && dk->launching_active && g->pinned_idx == dk->launching_pinned_idx,
                                    g->is_active);
                         if (dk->cfg->dock_transparent_icons && cached[i].rgba_large) {
-                            blend_rgba_onto_work(dk->work_rgb, W, H, ix, iy,
-                                                 cached[i].rgba_large, isz, isz);
+                            blend_group_icon(dk, g, W, H, ix, iy, cached[i].rgba_large, isz);
                         }
                     }
                     cur_x = (WORD)(cur_x + tile_w);
@@ -3304,7 +3357,7 @@ static void render_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H)
                     if (use_rgb && dk->cfg->dock_transparent_icons && cached[i].rgba_large) {
                         /* alpha-composited into work_rgb in Pass 1 */
                     } else if (cached[i].bm_large) {
-                        blit_icon_bitmap(dk, rp, &cached[i], FALSE, ix, iy, isz);
+                        blit_group_icon(dk, g, rp, &cached[i], FALSE, ix, iy, isz);
                     } else if (g->is_mc_icon) {
                         draw_mc_mini_icon(dk, rp, ix, iy, (WORD)isz);
                     } else {
@@ -3370,8 +3423,7 @@ static void render_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H)
                     }
                     fetch_group_icon(dk, g, isz, &cached[i]);
                     if (dk->cfg->dock_transparent_icons && cached[i].rgba_small) {
-                        blend_rgba_onto_work(dk->work_rgb, W, H, (WORD)(px + 4), iy,
-                                             cached[i].rgba_small, MC_ICON_SMALL_SZ, MC_ICON_SMALL_SZ);
+                        blend_group_icon(dk, g, W, H, (WORD)(px + 4), iy, cached[i].rgba_small, MC_ICON_SMALL_SZ);
                     }
                     px = (WORD)(x1 + 4);
                 }
@@ -3424,7 +3476,7 @@ static void render_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H)
                     if (use_rgb && dk->cfg->dock_transparent_icons && cached[i].rgba_small) {
                         /* alpha-composited into work_rgb in Pass 1 */
                     } else if (cached[i].bm_small) {
-                        blit_icon_bitmap(dk, rp, &cached[i], TRUE, (WORD)(x + 4), iy, MC_ICON_SMALL_SZ);
+                        blit_group_icon(dk, g, rp, &cached[i], TRUE, (WORD)(x + 4), iy, MC_ICON_SMALL_SZ);
                     } else if (g->is_mc_icon) {
                         draw_mc_mini_icon(dk, rp, (WORD)(x + 4), iy, MC_ICON_SMALL_SZ);
                     } else {
@@ -3481,8 +3533,7 @@ static void render_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H)
                                g->is_pinned && dk->launching_active && g->pinned_idx == dk->launching_pinned_idx,
                                g->is_active);
                     if (dk->cfg->dock_transparent_icons && cached[i].rgba_large) {
-                        blend_rgba_onto_work(dk->work_rgb, W, H, ix, iy,
-                                             cached[i].rgba_large, isz, isz);
+                        blend_group_icon(dk, g, W, H, ix, iy, cached[i].rgba_large, isz);
                     }
                     cy = (WORD)(cy + tile_h);
                 }
@@ -3539,7 +3590,7 @@ static void render_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H)
                     if (use_rgb && dk->cfg->dock_transparent_icons && cached[i].rgba_large) {
                         /* alpha-composited into work_rgb in Pass 1 */
                     } else if (cached[i].bm_large) {
-                        blit_icon_bitmap(dk, rp, &cached[i], FALSE, ix, iy, isz);
+                        blit_group_icon(dk, g, rp, &cached[i], FALSE, ix, iy, isz);
                     } else if (g->is_mc_icon) {
                         draw_mc_mini_icon(dk, rp, ix, iy, (WORD)isz);
                     } else {
@@ -3594,8 +3645,7 @@ static void render_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H)
                     }
                     fetch_group_icon(dk, g, isz, &cached[i]);
                     if (dk->cfg->dock_transparent_icons && cached[i].rgba_small) {
-                        blend_rgba_onto_work(dk->work_rgb, W, H, (WORD)(x0 + 4), iy,
-                                             cached[i].rgba_small, MC_ICON_SMALL_SZ, MC_ICON_SMALL_SZ);
+                        blend_group_icon(dk, g, W, H, (WORD)(x0 + 4), iy, cached[i].rgba_small, MC_ICON_SMALL_SZ);
                     }
                     py = (WORD)(py + row_h + 4);
                 }
@@ -3644,7 +3694,7 @@ static void render_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H)
                     if (use_rgb && dk->cfg->dock_transparent_icons && cached[i].rgba_small) {
                         /* alpha-composited into work_rgb in Pass 1 */
                     } else if (cached[i].bm_small) {
-                        blit_icon_bitmap(dk, rp, &cached[i], TRUE, (WORD)(x0 + 4), iy, MC_ICON_SMALL_SZ);
+                        blit_group_icon(dk, g, rp, &cached[i], TRUE, (WORD)(x0 + 4), iy, MC_ICON_SMALL_SZ);
                     } else if (g->is_mc_icon) {
                         draw_mc_mini_icon(dk, rp, (WORD)(x0 + 4), iy, MC_ICON_SMALL_SZ);
                     } else {
@@ -5764,6 +5814,98 @@ void dock_tick(McDock *dk, struct Window *ov_win, struct Window *prefs_win) {
     }
 }
 
+static ULONG read_screen_rgb(struct Screen *scr, UBYTE *rgb, LONG x, LONG y, LONG w, LONG h) {
+    struct RastPort rp;
+    if (!scr || w <= 0 || h <= 0 || x < 0 || y < 0 || x + w > scr->Width || y + h > scr->Height) return FALSE;
+    if (!gfx_is_rtg_truecolor(scr->RastPort.BitMap)) return FALSE;
+    InitRastPort(&rp);
+    rp.BitMap = scr->RastPort.BitMap;
+    gfx_read_rgb(rgb, (UWORD)(w * 3), &rp, (UWORD)x, (UWORD)y, (UWORD)w, (UWORD)h);
+    return TRUE;
+}
+
+static void write_window_rgb(struct RastPort *rp, const UBYTE *rgb, LONG x, LONG y, LONG w, LONG h) {
+    gfx_write_rgb((APTR)rgb, (UWORD)(w * 3), rp, (UWORD)x, (UWORD)y, (UWORD)w, (UWORD)h);
+}
+
+/* Only the icon, over what was kept from behind it. FALSE: the whole Dock is needed. */
+static BOOL draw_live_icon(McDock *dk, McDockPlug *p) {
+    ULONG bytes = (ULONG)p->live_sz * p->live_sz * 3UL;
+    UWORD sz = p->live_sz;
+    const UBYTE *rgba;
+    UBYTE *out;
+
+    if (p->live_flat) {              /* an opaque icon needs nothing from behind it */
+        McCachedIcon ic;
+        struct BitMap *bm;
+        dplug_icon(p, p->size, TRUE, dk->scr, dk->pen_bg, &ic);
+        bm = (p->live_sz == p->size) ? ic.bm_large : ic.bm_small;
+        if (!bm) return FALSE;
+        if (dk->bf.ready && dk->bf.bm) {
+            BltBitMapRastPort(bm, 0, 0, &dk->bf.rp, p->live_x, p->live_y, sz, sz, 0xC0);
+        }
+        BltBitMapRastPort(bm, 0, 0, dk->win->RPort, p->live_x, p->live_y, sz, sz, 0xC0);
+        return TRUE;
+    }
+    if (!p->live_ok || !p->under || bytes > p->under_cap) return FALSE;
+    rgba = dplug_redraw(p);
+    if (!rgba) return FALSE;
+    out = p->under + p->under_cap;
+    memcpy(out, p->under, bytes);
+    blend_rgba_onto_work(out, (WORD)sz, (WORD)sz, 0, 0, rgba, sz, sz);
+    if (dk->bf.ready && dk->bf.bm) {
+        gfx_write_rgb(out, (UWORD)(sz * 3), &dk->bf.rp, (UWORD)p->live_x, (UWORD)p->live_y, sz, sz);
+        WaitBlit();
+        BltBitMapRastPort(dk->bf.bm, p->live_x, p->live_y, dk->win->RPort, p->live_x, p->live_y, sz, sz, 0xC0);
+    } else {
+        gfx_write_rgb(out, (UWORD)(sz * 3), dk->win->RPort, (UWORD)p->live_x, (UWORD)p->live_y, sz, sz);
+    }
+    return TRUE;
+}
+
+BOOL dock_wants_live(const McDock *dk) {
+    return dplug_awake(&dk->plugs);
+}
+
+/* The plugins with moving pictures. ms: since the last call. The caller has seen that
+ * the layers are free. */
+void dock_live(McDock *dk, ULONG ms) {
+    struct McDockFrame f;
+    BOOL shown = (BOOL)(dk->is_open && dk->win && dk->scr && !dk->folded);
+    BOOL whole = FALSE;
+    int i;
+
+    if (!dplug_awake(&dk->plugs)) return;
+    memset(&f, 0, sizeof(f));
+    f.read_rgb = read_screen_rgb;
+    f.write_rgb = write_window_rgb;
+    if (shown) {
+        ULONG lock = LockIBase(0);
+        f.screen = dk->scr;
+        f.in_front = (BOOL)(IntuitionBase->FirstScreen == dk->scr);
+        f.mouse_x = dk->scr->MouseX;
+        f.mouse_y = dk->scr->MouseY;
+        UnlockIBase(lock);
+    }
+    dplug_live(&dk->plugs, ms, &f, shown ? dk->win->LeftEdge : 0, shown ? dk->win->TopEdge : 0);
+    if (dk->live_ms < 1000) dk->live_ms = (UWORD)(dk->live_ms + ms);
+    /* the picture waits while the Dock is being changed */
+    if (!shown || dk->win_drag || dk->win_follow || dk->drag_active || dk->move_pick_active ||
+        dk->knob_down || dk->launching_active || dk->drop_mark_idx >= 0 || dk->drop_mark_drawn) return;
+    for (i = 0; i < dk->plugs.count; i++) {
+        McDockPlug *p = &dk->plugs.slot[i];
+        if (!p->dirty || !p->live_sz) continue;
+        if (draw_live_icon(dk, p)) p->dirty = FALSE;
+        else whole = TRUE;
+    }
+    /* no memory for it: the whole Dock, so not too often */
+    if (whole && dk->live_ms >= 400) {
+        dk->live_ms = 0;
+        render_dock(dk);
+        for (i = 0; i < dk->plugs.count; i++) dk->plugs.slot[i].dirty = FALSE;
+    }
+}
+
 BOOL dock_wants_fast_poll(const McDock *dk) {
     return dk->is_open && dk->win && !dk->tt_win &&
            (dk->cfg->dock_tooltip || dk->cfg->dock_hover_preview != MC_HOVER_OFF) &&
@@ -6319,6 +6461,7 @@ static void dock_middle_at(McDock *dk, WORD mx, WORD my) {
 
 /* Opens the context menu for the point (mx, my) inside the Dock window. */
 static void dock_menu_at(McDock *dk, WORD mx, WORD my) {
+    static struct McDockMenu plug_menu;
     const DockHit *hb;
     McPopupContext ctx;
 
@@ -6356,6 +6499,13 @@ static void dock_menu_at(McDock *dk, WORD mx, WORD my) {
             ctx.item_can_edit = TRUE;
             if (x->menu_cmd[0]) {
                 ctx.item_action = x->menu_label[0] ? x->menu_label : mc_str(MC_MSG_PM_ACTION);
+            }
+        }
+        if (g->is_pinned && dk->pinned[g->pinned_idx].is_plugin) {
+            McDockPlug *pl = dplug_get(&dk->plugs, dk->pinned[g->pinned_idx].path);
+            if (pl) {
+                dplug_menu(pl, &plug_menu);
+                ctx.item_plug = &plug_menu;
             }
         }
         dk->menu_port[0] = '\0';
@@ -6751,6 +6901,14 @@ BOOL dock_handle_popup_events(McDock *dk, McDockActions *out_actions) {
     act = popup_menu_handle_events(&dk->popup, &tidx);
     if (act == PM_ACT_NONE) return FALSE;
 
+    if (act >= PM_ACT_PLUG_FIRST && act <= PM_ACT_PLUG_LAST) {
+        if (tidx >= 0 && tidx < dk->group_count && dk->groups[tidx].is_pinned &&
+            dk->pinned[dk->groups[tidx].pinned_idx].is_plugin) {
+            McDockPlug *pl = dplug_get(&dk->plugs, dk->pinned[dk->groups[tidx].pinned_idx].path);
+            if (pl) dplug_pick(pl, (ULONG)(act - PM_ACT_PLUG_FIRST));
+        }
+        return TRUE;
+    }
     switch (act) {
         case PM_ACT_OPEN_MC:
             if (out_actions) out_actions->toggle_mc = TRUE;

@@ -32,13 +32,16 @@ static void load(McDockPlug *p) {
     if (!named) return;
     p->lib = OpenLibrary((CONST_STRPTR)full, 0);
     if (!p->lib) return;
-    if (plug_call(p->lib, MCDOCK_LVO_QUERY, 0, 0, 0) == MCDOCK_API_VERSION) {
+    p->api = (UWORD)plug_call(p->lib, MCDOCK_LVO_QUERY, 0, 0, 0);
+    if (p->api >= 1 && p->api <= MCDOCK_API_VERSION) {
         p->inst = plug_call(p->lib, MCDOCK_LVO_CREATE, 0, 0, 0);
     }
     if (!p->inst) {
         CloseLibrary(p->lib);
         p->lib = NULL;
+        return;
     }
+    p->wait_ms = (p->api >= 2) ? 1 : 0;
 }
 
 McDockPlug *dplug_get(McDockPlugs *t, const char *path) {
@@ -64,6 +67,10 @@ static void free_pictures(McDockPlug *p) {
     if (p->bm_small) FreeBitMap(p->bm_small);
     if (p->rgba) FreeVec(p->rgba);
     if (p->rgba_small) FreeVec(p->rgba_small);
+    if (p->under) FreeVec(p->under);
+    p->under = NULL;
+    p->under_cap = 0;
+    p->live_ok = FALSE;
     p->bm = p->bm_small = NULL;
     p->rgba = p->rgba_small = NULL;
     p->size = 0;
@@ -109,7 +116,55 @@ void dplug_icon(McDockPlug *p, UWORD size, BOOL flat, struct Screen *scr, ULONG 
 }
 
 ULONG dplug_click(McDockPlug *p) {
-    return plug_call(p->lib, MCDOCK_LVO_CLICK, p->inst, 0, 0);
+    ULONG r = plug_call(p->lib, MCDOCK_LVO_CLICK, p->inst, 0, 0);
+    if (p->api >= 2) p->wait_ms = 1;
+    return r;
+}
+
+void dplug_menu(McDockPlug *p, struct McDockMenu *menu) {
+    memset(menu, 0, sizeof(*menu));
+    if (p->api < 2) return;
+    plug_call(p->lib, MCDOCK_LVO_MENU, p->inst, (ULONG)menu, 0);
+    if (menu->count > MCDOCK_MENU_MAX) menu->count = MCDOCK_MENU_MAX;
+}
+
+void dplug_pick(McDockPlug *p, ULONG entry) {
+    if (p->api < 2) return;
+    plug_call(p->lib, MCDOCK_LVO_PICK, p->inst, 0, entry);
+    p->wait_ms = 1;
+}
+
+BOOL dplug_awake(const McDockPlugs *t) {
+    int i;
+    for (i = 0; i < t->count; i++) {
+        if (t->slot[i].lib && t->slot[i].wait_ms) return TRUE;
+    }
+    return FALSE;
+}
+
+void dplug_live(McDockPlugs *t, ULONG ms, struct McDockFrame *f, WORD win_x, WORD win_y) {
+    int i;
+    for (i = 0; i < t->count; i++) {
+        McDockPlug *p = &t->slot[i];
+        ULONG r;
+        if (!p->lib || !p->wait_ms) continue;
+        p->since_ms = (UWORD)(p->since_ms + ms);
+        if (p->since_ms < p->wait_ms) continue;
+        f->icon_x = (WORD)(win_x + p->live_x);
+        f->icon_y = (WORD)(win_y + p->live_y);
+        f->icon_size = (f->screen && p->live_sz) ? p->live_sz : 0;
+        f->ms = p->since_ms;
+        p->since_ms = 0;
+        r = plug_call(p->lib, MCDOCK_LVO_LIVE, p->inst, (ULONG)f, 0);
+        p->wait_ms = (UWORD)(r & 0xFFFFUL);
+        if (r & MCDOCK_LIVE_REDRAW) p->dirty = TRUE;
+    }
+}
+
+const UBYTE *dplug_redraw(McDockPlug *p) {
+    UBYTE *to = (p->live_sz == p->size) ? p->rgba : (p->live_sz == MC_ICON_SMALL_SZ) ? p->rgba_small : NULL;
+    if (to) draw(p, to, p->live_sz);
+    return to;
 }
 
 void dplug_text(McDockPlug *p, char *buf, ULONG size) {

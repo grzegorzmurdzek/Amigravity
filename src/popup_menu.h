@@ -4,6 +4,7 @@
 #include <exec/types.h>
 #include <intuition/intuition.h>
 #include "config.h"
+#include "../sdk/mcdock.h"
 
 #define MC_MAX_PM_ITEMS 28
 
@@ -55,6 +56,8 @@ typedef enum McPopupAction {
     PM_ACT_MOVE_DOCK,
     PM_ACT_REMOVE_DOCK,
     PM_ACT_RESTORE_DOCK,
+    PM_ACT_PLUG_FIRST,     /* a Dock plugin's own entries */
+    PM_ACT_PLUG_LAST = PM_ACT_PLUG_FIRST + 7,
     PM_ACT_SB_PLUGIN       /* + index of the plugin; keep last */
 } McPopupAction;
 
@@ -129,6 +132,7 @@ typedef struct McPopupContext {
     const char *item_name;
     const char *item_action;       /* the item's own entry, or NULL */
     BOOL item_can_edit;
+    const struct McDockMenu *item_plug;  /* a plugin's entries, or NULL */
     BOOL dock_extra;               /* the menu of an extra Dock's background */
     const char *dock_title;        /* its name */
 } McPopupContext;

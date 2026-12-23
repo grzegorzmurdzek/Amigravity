@@ -188,7 +188,7 @@ footer a { margin: 0 8px; }
     <h1>Amigravity</h1>
     <p class="lead" data-i18n="hero_lead">A modern Dock, live window overview (Ops), nested SubDocks, folder listing popups, MUI preferences, visual presets and plugins — built natively for AmigaOS 3.x.</p>
     <div class="cta">
-      <a class="btn primary" href="https://github.com/grzegorzmurdzek/Amigravity/releases/download/v1.2.4/Amigravity-1.2.4.lha" data-i18n="cta_download">Download v1.2.4</a>
+      <a class="btn primary" href="https://github.com/grzegorzmurdzek/Amigravity/releases/download/v1.3/Amigravity-1.3.lha" data-i18n="cta_download">Download v1.3</a>
       <a class="btn" href="https://github.com/grzegorzmurdzek/Amigravity" data-i18n="cta_github">View on GitHub</a>
     </div>
     <p class="meta" data-i18n="hero_meta">AmigaOS 3.x (68020+) &middot; MUI 3.8+ &middot; RTG &amp; AGA &middot; 10 languages</p>
@@ -246,7 +246,7 @@ footer a { margin: 0 8px; }
       <div class="card">
         <div class="ico" style="--c:#b04fd8"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 3"/></svg></div>
         <h3 data-i18n="f5_t">Plugins (*.mcbar &amp; *.mcdock)</h3>
-        <p data-i18n="f5_p">Add a screenbar clock and free RAM indicator, plus live Dock icon plugins: analog clock, digital clock, calendar and Ops. Open C SDK included.</p>
+        <p data-i18n="f5_p">Add a screenbar clock and free RAM indicator, plus live Dock icon plugins: analog clock, digital clock, calendar, Ops, a magnifier and a restart panel. Open C SDK included.</p>
       </div>
       <div class="card">
         <div class="ico" style="--c:#3892c9"><svg viewBox="0 0 24 24"><path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5l9 4.5 9-4.5"/></svg></div>
@@ -346,7 +346,7 @@ footer a { margin: 0 8px; }
 
   <section id="news" class="wrap">
     <h2 data-i18n="news_title">Latest changes</h2>
-    <p class="sub" data-i18n="news_sub">Version 1.2.4 of 23 December 2026 fixes crashes of the Dock and of some programs after you quit a program started under Directory Opus or AmigaOS 3.0/3.1. If you have 1.2.1, 1.2.2 or 1.2.3, please update. The other points came with 1.2.</p>
+    <p class="sub" data-i18n="news_sub">Version 1.3 of 23 December 2026 adds two Dock plugins: a live magnifier with a cover, and a restart panel with a countdown you can cancel. The points below came with 1.2.</p>
     <ol class="steps">
       <li data-i18n="n1"><strong>Under Directory Opus</strong> WHDLoad games and other project icons now start from the Dock with their own settings, and drawers open in a lister. Programs with spaces in their path work too.</li>
       <li data-i18n="n2"><strong>Open files by dropping them</strong> on a program in the Dock. Pick this right away in the settings that follow “Add program...”.</li>
@@ -397,7 +397,7 @@ footer a { margin: 0 8px; }
 <footer>
   <div class="wrap">
     <p>
-      <strong>Amigravity 1.2.4</strong> &middot; Grzegorz Murdzek &middot;
+      <strong>Amigravity 1.3</strong> &middot; Grzegorz Murdzek &middot;
       <a href="https://github.com/grzegorzmurdzek/Amigravity">GitHub</a> &middot;
       <a href="https://github.com/grzegorzmurdzek/Amigravity/releases">Releases</a> &middot;
       <a href="https://github.com/grzegorzmurdzek/Amigravity/blob/main/Amigravity.readme">Aminet .readme</a> &middot;
@@ -429,7 +429,7 @@ const I18N = {
     n7: '<strong>New top bar icons</strong> suit any palette and the system gadgets, and each can be replaced with your own picture with transparency. Preferences now have a list of sections instead of tabs, SubDocks have a settings window of their own, and the installer speaks ten languages.',
     nav_features: "Features", nav_shots: "Screenshots", nav_install: "Install", nav_locales: "Languages",
     hero_lead: "A modern Dock, live window overview (Ops), nested SubDocks, folder listing popups, MUI preferences, visual presets and plugins — built natively for AmigaOS 3.x.",
-    cta_download: "Download v1.2.4", cta_github: "View on GitHub",
+    cta_download: "Download v1.3", cta_github: "View on GitHub",
     hero_meta: "AmigaOS 3.x (68020+) · MUI 3.8+ · RTG & AGA · 10 languages",
     btn_play: "▶ Watch live demo", btn_pause: "⏸ Pause",
     feat_title: "Everything your Workbench was missing",
@@ -438,7 +438,7 @@ const I18N = {
     f2_t: "Ops overview & tiling", f2_p: "Press Left Amiga + Tab for live window thumbnails, interactive screen minimap, instant search filter and F5–F8 tiling.",
     f3_t: "SubDocks & Folder Lists", f3_p: "Group Workbench icons in frosted nested SubDocks, or turn any pinned drawer into a popup menu with mini AmigaOS icons (FOLDERLIST:).",
     f4_t: "Separators & Extra Docks", f4_p: "Insert draggable separators (7 styles incl. AmiDock, ToolManager & custom PNG) and create up to 4 additional floating Docks.",
-    f5_t: "Plugins (*.mcbar & *.mcdock)", f5_p: "Add a screenbar clock and free RAM indicator, plus live Dock icon plugins: analog clock, digital clock, calendar and Ops. Open C SDK included.",
+    f5_t: "Plugins (*.mcbar & *.mcdock)", f5_p: "Add a screenbar clock and free RAM indicator, plus live Dock icon plugins: analog clock, digital clock, calendar, Ops, a magnifier and a restart panel. Open C SDK included.",
     f6_t: "Presets & 3D Glass Skins", f6_p: "Switch between Default, Clear Glass, Glass, Glass Table (3D shelf), Graphite, Midnight, Silver, Slate Blue and Compact Bar — or save your own themes.",
     f7_t: "Native MUI Preferences", f7_p: "A list of clear sections (Dock, Style, Icons, Labels, Windows, Ops, Top bar) with live preview on screen, Save/Use/Test/Cancel buttons and Exchange Commodity integration.",
     f8_t: "10 Amiga locales", f8_p: "English built-in default plus compiled AmigaOS catalogs for Polish (with AmigaPL), German, Italian, Spanish, Portuguese, French, Swedish, Dutch and Czech.",
@@ -465,7 +465,7 @@ const I18N = {
     sep_t: "Separators",
     sep_p: "Seven styles in turn: 3D bevel, thin line, dotted, gap only, double bevel (AmiDock), 3D bar (ToolManager) and your own picture.",
     news_title: "Latest changes",
-    news_sub: "Version 1.2.4 of 23 December 2026 fixes crashes of the Dock and of some programs after you quit a program started under Directory Opus or AmigaOS 3.0/3.1. If you have 1.2.1, 1.2.2 or 1.2.3, please update. The other points came with 1.2.",
+    news_sub: "Version 1.3 of 23 December 2026 adds two Dock plugins: a live magnifier with a cover, and a restart panel with a countdown you can cancel. The points below came with 1.2.",
     n1: '<strong>Under Directory Opus</strong> WHDLoad games and other project icons now start from the Dock with their own settings, and drawers open in a lister. Programs with spaces in their path work too.',
     n2: '<strong>Open files by dropping them</strong> on a program in the Dock. Pick this right away in the settings that follow “Add program...”.',
     n3: '<strong>Clear drops:</strong> a bar shows where the icon will land, and a message tells you when icons do not fit.',
@@ -491,7 +491,7 @@ const I18N = {
     n7: '<strong>Nowe ikonki górnej belki</strong> pasują do każdej palety i gadżetów systemu, a każdą można zastąpić własnym obrazkiem z przezroczystością. Preferencje mają teraz listę działów zamiast kart, SubDocki mają własne okno ustawień, a instalator mówi w dziesięciu językach.',
     nav_features: "Funkcje", nav_shots: "Zrzuty ekranu", nav_install: "Instalacja", nav_locales: "Języki",
     hero_lead: "Nowoczesny Dock, podgląd okien (Ops), podrzędne SubDocki, listowanie katalogów, preferencje MUI, gotowe zestawy wyglądu i wtyczki — natywnie dla AmigaOS 3.x.",
-    cta_download: "Pobierz v1.2.4", cta_github: "Zobacz na GitHubie",
+    cta_download: "Pobierz v1.3", cta_github: "Zobacz na GitHubie",
     hero_meta: "AmigaOS 3.x (68020+) · MUI 3.8+ · RTG i AGA · 10 języków",
     btn_play: "▶ Obejrzyj film demo", btn_pause: "⏸ Pauza",
     feat_title: "Wszystko, czego brakowało w Workbenchu",
@@ -500,7 +500,7 @@ const I18N = {
     f2_t: "Ops i kafelkowanie okien", f2_p: "Left Amiga + Tab otwiera miniatury otwartych okien, mapę ekranu (minimapę), szybkie filtrowanie i kafelkowanie F5–F8.",
     f3_t: "SubDocki i listy katalogów", f3_p: "Grupuj ikony z Workbencha w półprzezroczystych poddockach lub zamień dowolny katalog w menu z mini-ikonami AmigaOS (FOLDERLIST:).",
     f4_t: "Separatory i dodatkowe Docki", f4_p: "Przeciągane separatory (7 stylów, m.in. AmiDock, ToolManager i własny PNG) oraz do 4 dodatkowych niezależnych Docków.",
-    f5_t: "Wtyczki (*.mcbar i *.mcdock)", f5_p: "Zegar i wskaźnik wolnego RAM na belce ekranu oraz żywe ikonki: zegar analogowy, cyfrowy, kalendarz i Ops. Otwarte SDK w C.",
+    f5_t: "Wtyczki (*.mcbar i *.mcdock)", f5_p: "Zegar i wskaźnik wolnego RAM na belce ekranu oraz żywe ikonki: zegar analogowy, cyfrowy, kalendarz, Ops, lupka i panel restartu. Otwarte SDK w C.",
     f6_t: "Presety i skórki 3D", f6_p: "Przełączaj Default, Clear Glass, Glass, Glass Table (szklany blat 3D), Graphite, Midnight, Silver, Slate Blue i Mały pasek — lub zapisuj własne.",
     f7_t: "Natywne Preferencje MUI", f7_p: "Lista czytelnych działów (Dock, Styl, Ikony, Podpisy, Okna, Ops, Górna belka) z podglądem na żywo, przyciskiem Testuj, obsługą ENV:/ENVARC: i Commodity (Exchange).",
     f8_t: "10 języków w paczce", f8_p: "Domyślny angielski oraz skompilowane katalogi: polski (z obsługą AmigaPL), niemiecki, włoski, hiszpański, portugalski, francuski, szwedzki, holenderski i czeski.",
@@ -527,7 +527,7 @@ const I18N = {
     sep_t: "Rowki między ikonami",
     sep_p: "Siedem stylów po kolei: wypukły 3D, cienka linia, kropki, sam odstęp, podwójny rowek (AmiDock), listwa 3D (ToolManager) i własny obrazek.",
     news_title: "Ostatnie zmiany",
-    news_sub: "Wersja 1.2.4 z 23 grudnia 2026 naprawia zawieszanie się Docka i niektórych programów po zamknięciu programu uruchomionego pod Directory Opusem lub w AmigaOS 3.0/3.1. Jeśli masz 1.2.1, 1.2.2 lub 1.2.3, zaktualizuj program. Pozostałe punkty pojawiły się w 1.2.",
+    news_sub: "Wersja 1.3 z 23 grudnia 2026 dodaje dwie wtyczki Docka: lupkę na żywo z pokrowcem oraz panel restartu z odliczaniem, które można anulować. Poniższe punkty pojawiły się w 1.2.",
     n1: '<strong>Pod Directory Opusem</strong> gry WHDLoad i inne ikony projektów uruchamiają się z Docka ze swoimi ustawieniami, a katalogi otwierają się w listerze. Działają też programy ze spacjami w ścieżce.',
     n2: '<strong>Otwieranie plików przez upuszczenie</strong> na program w Docku. Wybierzesz to od razu w ustawieniach po „Dodaj program...”.',
     n3: '<strong>Czytelne upuszczanie:</strong> kreska pokazuje, gdzie trafi ikona, a komunikat mówi, gdy ikony się nie mieszczą.',

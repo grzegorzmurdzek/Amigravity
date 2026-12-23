@@ -224,6 +224,7 @@ typedef struct McDock {
     WORD knob_ticks;            /* until it counts as held */
 
     McDockPlugs plugs;
+    UWORD live_ms;          /* since the whole Dock was drawn for a moving picture */
     McDockPlug ops_icon;    /* the built-in Ops picture */
 
     DockHit dhits[MAX_DOCK_HITS];
@@ -336,6 +337,9 @@ void dock_tick(McDock *dk, struct Window *ov_win, struct Window *prefs_win);
 /* Quick hover poll between ticks, so a tooltip shows up without waiting for the next tick. */
 BOOL dock_wants_fast_poll(const McDock *dk);
 void dock_fast_hover(McDock *dk);
+/* Plugins with moving pictures (API 2). */
+BOOL dock_wants_live(const McDock *dk);
+void dock_live(McDock *dk, ULONG ms);
 
 BOOL dock_handle_events(McDock *dk, McDockActions *out_actions);
 BOOL dock_handle_popup_events(McDock *dk, McDockActions *out_actions);

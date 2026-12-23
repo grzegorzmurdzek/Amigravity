@@ -2,7 +2,10 @@
 #define MCDOCK_H
 
 /*
- * Amigravity Dock plugins (*.mcdock), API 1: live, clickable Dock icons.
+ * Amigravity Dock plugins (*.mcdock), API 1 and 2: live, clickable Dock icons.
+ * API 2 (Amigravity 1.3) adds pictures that move and entries in the icon's menu:
+ * link with sdk/mcdock_entry.S assembled with -DMCDOCK_API=2 and write the three
+ * functions marked "API 2" as well. API 1 plugins work as before.
  *
  * A plugin is an ordinary Amiga shared library. It lives in PROGDIR:Plugins/
  * and is added to a Dock with "Dodaj wtyczke..." (or dropped on it). To write
@@ -18,7 +21,7 @@
 
 #include <exec/types.h>
 
-#define MCDOCK_API_VERSION 1
+#define MCDOCK_API_VERSION 2   /* the newest one; the Dock takes 1 as well */
 
 /* Library vector offsets (negated), after Open/Close/Expunge/Reserved. */
 #define MCDOCK_LVO_QUERY    30  /* D0 = API version */
@@ -29,6 +32,11 @@
 #define MCDOCK_LVO_CLICK    60  /* A0 = instance                -> D0 = MCDOCK_CLICK_* */
 #define MCDOCK_LVO_TEXT     66  /* A0 = instance, A1 = buffer, D0 = its size */
 
+/* API 2 only */
+#define MCDOCK_LVO_LIVE     72  /* A0 = instance, A1 = frame    -> D0 = MCDOCK_LIVE_* + ms */
+#define MCDOCK_LVO_MENU     78  /* A0 = instance, A1 = menu */
+#define MCDOCK_LVO_PICK     84  /* A0 = instance, D0 = entry */
+
 /* What a left click asks Amigravity to do. */
 #define MCDOCK_CLICK_NONE    0
 #define MCDOCK_CLICK_REDRAW  1  /* draw the icon again */
@@ -38,6 +46,38 @@
 struct McDockCanvas {
     UBYTE *rgba;   /* size*size pixels, bytes R G B A, premultiplied; all zero */
     UWORD size;    /* the Dock's icon size, about 18..64 */
+};
+
+/* API 2: what the Dock tells a plugin each time it asks for the next picture. */
+struct Screen;
+struct RastPort;
+struct McDockFrame {
+    struct Screen *screen;   /* the Dock's screen; NULL while the Dock is hidden */
+    BOOL  in_front;          /* it is the front screen: the mouse position counts */
+    WORD  mouse_x, mouse_y;  /* on that screen */
+    WORD  icon_x, icon_y;    /* where the icon is on it */
+    UWORD icon_size;         /* 0: the icon is not to be seen */
+    UWORD ms;                /* since the last call, roughly */
+    /* Pixels of the screen as bytes R G B. The rectangle must lie on the screen.
+     * Arguments on the stack, as GCC does it. FALSE if they cannot be read. */
+    ULONG (*read_rgb)(struct Screen *scr, UBYTE *rgb, LONG x, LONG y, LONG w, LONG h);
+    /* The same the other way, into a window the plugin has opened. */
+    void (*write_rgb)(struct RastPort *rp, const UBYTE *rgb, LONG x, LONG y, LONG w, LONG h);
+};
+
+/* mcdock_live() returns the time to the next call, at most 0xFFFF ms, plus this flag
+ * when the icon is to be drawn again. A time of 0 lets the plugin sleep until it is
+ * clicked or an entry of its menu is chosen; asleep it costs nothing. */
+#define MCDOCK_LIVE_REDRAW 0x10000UL
+
+#define MCDOCK_MENU_MAX 8
+struct McDockMenu {
+    UWORD count;
+    struct {
+        char  label[40];
+        BOOL  check;         /* shown with a tick box... */
+        BOOL  checked;       /* ...that is ticked */
+    } item[MCDOCK_MENU_MAX];
 };
 
 /* ---- implemented by each plugin ---------------------------------------- */
@@ -55,6 +95,16 @@ void  mcdock_draw(ULONG inst, struct McDockCanvas *canvas);
 ULONG mcdock_tick(ULONG inst);                      /* about once a second */
 ULONG mcdock_click(ULONG inst);
 void  mcdock_text(ULONG inst, char *buf, ULONG size);  /* for the hover bubble */
+
+/* API 2: */
+ULONG mcdock_live(ULONG inst, struct McDockFrame *frame);
+void  mcdock_menu(ULONG inst, struct McDockMenu *menu);   /* fill it in; it comes cleared */
+void  mcdock_pick(ULONG inst, ULONG entry);
+
+/* TRUE when the user's first language is Polish (mcdock_lib.c). */
+BOOL  mcdock_polish(void);
+void *memset(void *d, int c, unsigned long n);
+void *memcpy(void *d, const void *s, unsigned long n);
 
 /* ---- drawing (mcdock_draw.c) ------------------------------------------- */
 

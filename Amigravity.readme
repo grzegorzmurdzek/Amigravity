@@ -2,11 +2,11 @@ Short:        Dock with window control and overview
 Uploader:     grzegorzmurdzek (https://github.com/grzegorzmurdzek/Amigravity)
 Author:       Grzegorz Murdzek
 Type:         util/wb
-Version:      1.2.4
+Version:      1.3
 Architecture: m68k-amigaos >= 3.0.0
 Requires:     68020+, util/libs/mui38usr.lha (Preferences); RTG recommended
 
-Amigravity 1.2.4 - Modern Dock & Window Overview for AmigaOS 3.x
+Amigravity 1.3 - Modern Dock & Window Overview for AmigaOS 3.x
 ================================================================
 
 Amigravity brings a clean, responsive, customizable Dock, an interactive
@@ -41,14 +41,23 @@ Key Features
 * Extensible plugin system (Plugins/):
     - Screenbar plugins (*.mcbar): clock.mcbar, memory.mcbar
     - Live Dock icon plugins (*.mcdock): Ops, analog clock, digital clock,
-      calendar
+      calendar, magnifier (Loupe), restart panel (Reboot)
 * Multi-language support via locale.library (10 languages):
     - Built-in default: English
     - Included catalogs: polski (ISO-8859-2 + AmigaPL), deutsch, italiano,
       espanol, portugues, francais, svenska, nederlands, czech
 
-Changes in 1.2.4 (23.12.2026)
------------------------------
+Changes in 1.3 (23.12.2026)
+---------------------------
+* New Dock plugin: Loupe, a live magnifier in the icon. A click slides a
+  cover over it; right-click for 2x, 4x or 8x.
+* New Dock plugin: Reboot, a panel to restart the Dock or the Amiga, with
+  or without RAD:, or to quit UAE. A countdown lets you cancel.
+* Plugin API 2: moving pictures and own menu entries. Older plugins work
+  as before.
+
+Changes in 1.2.4
+----------------
 * Fixed: under Directory Opus or AmigaOS 3.0/3.1 the Dock itself could
   crash (error 80000008) after you quit a program started from it, for
   example PrinterGfx. 1.2.1, 1.2.2 and 1.2.3 have this bug, so please
