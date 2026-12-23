@@ -1,12 +1,12 @@
 @database "Amigravity.guide"
 @author "Grzegorz Murdzek"
 @(c) "Copyright (c) 2026 Grzegorz Murdzek"
-@$VER: Amigravity.guide 1.2.3 (23.12.2026)
+@$VER: Amigravity.guide 1.2.4 (23.12.2026)
 @wordwrap
 
-@node Main "Amigravity 1.2.3 - User Manual"
+@node Main "Amigravity 1.2.4 - User Manual"
 
-    @{b}Amigravity 1.2.3@{ub}
+    @{b}Amigravity 1.2.4@{ub}
     Modern Dock, Ops Window Overview & Plugins for AmigaOS 3.x (68020+)
     -------------------------------------------------------------------
 
@@ -29,7 +29,7 @@
     @{" Configuration Files         " link Config}   ENV: / ENVARC: reference
     @{" Keyboard Shortcuts          " link Keys}   Quick reference table
     @{" Troubleshooting & FAQ       " link FAQ}   Common questions
-    @{" Latest Changes              " link News}   1.2.3 of 23.12.2026
+    @{" Latest Changes              " link News}   1.2.4 of 23.12.2026
     @{" Credits & Legal             " link Credits}   Author, history & notes
 
 @endnode
@@ -420,7 +420,13 @@ DONOTWAIT), never copy the binary itself into SYS:WBStartup.
 @endnode
 
 @node News "Latest Changes"
-@{b}Amigravity 1.2.3 - 23.12.2026@{ub}
+@{b}Amigravity 1.2.4 - 23.12.2026@{ub}
+
+  * Fixed: under Directory Opus or AmigaOS 3.0/3.1 the Dock itself could
+    crash (error 80000008) after you quit a program started from it, for
+    example PrinterGfx. 1.2.1, 1.2.2 and 1.2.3 have this bug.
+
+@{b}Amigravity 1.2.3@{ub}
 
   * Fixed: under Directory Opus or AmigaOS 3.0/3.1 some programs started
     from a project icon crashed when they quit (error 8700000E). This bug
@@ -466,7 +472,7 @@ DONOTWAIT), never copy the binary itself into SYS:WBStartup.
 @endnode
 
 @node Credits "Credits & Legal"
-@{b}Amigravity 1.2.3@{ub}
+@{b}Amigravity 1.2.4@{ub}
 
   Author:   Grzegorz Murdzek
   GitHub:   https://github.com/grzegorzmurdzek/Amigravity

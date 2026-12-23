@@ -2,11 +2,11 @@ Short:        Dock with window control and overview
 Uploader:     grzegorzmurdzek (https://github.com/grzegorzmurdzek/Amigravity)
 Author:       Grzegorz Murdzek
 Type:         util/wb
-Version:      1.2.3
+Version:      1.2.4
 Architecture: m68k-amigaos >= 3.0.0
 Requires:     68020+, util/libs/mui38usr.lha (Preferences); RTG recommended
 
-Amigravity 1.2.3 - Modern Dock & Window Overview for AmigaOS 3.x
+Amigravity 1.2.4 - Modern Dock & Window Overview for AmigaOS 3.x
 ================================================================
 
 Amigravity brings a clean, responsive, customizable Dock, an interactive
@@ -47,8 +47,15 @@ Key Features
     - Included catalogs: polski (ISO-8859-2 + AmigaPL), deutsch, italiano,
       espanol, portugues, francais, svenska, nederlands, czech
 
-Changes in 1.2.3 (23.12.2026)
+Changes in 1.2.4 (23.12.2026)
 -----------------------------
+* Fixed: under Directory Opus or AmigaOS 3.0/3.1 the Dock itself could
+  crash (error 80000008) after you quit a program started from it, for
+  example PrinterGfx. 1.2.1, 1.2.2 and 1.2.3 have this bug, so please
+  update.
+
+Changes in 1.2.3
+----------------
 * Fixed: under Directory Opus or AmigaOS 3.0/3.1 some programs started from
   a project icon crashed when they quit (error 8700000E). This bug came
   with 1.2.1, so please update from 1.2.1 and 1.2.2.

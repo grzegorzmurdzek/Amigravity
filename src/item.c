@@ -79,6 +79,7 @@ typedef struct WbRun {
     struct WBStartup msg;
     struct WBArg arg[1 + DROP_MAX];      /* the program, then what it opens */
     char name[1 + DROP_MAX][108];
+    BPTR cd;                  /* the current directory it starts in */
 } WbRun;
 
 static struct MsgPort *run_port;
@@ -88,6 +89,7 @@ static void wb_free(WbRun *r) {
     int i;
     if (r->msg.sm_Segment) UnLoadSeg(r->msg.sm_Segment);
     for (i = 0; i <= DROP_MAX; i++) if (r->arg[i].wa_Lock) UnLock(r->arg[i].wa_Lock);
+    if (r->cd) UnLock(r->cd);
     FreeVec(r);
 }
 
@@ -209,7 +211,7 @@ static BOOL wb_start(const char *tool, const char *project, const struct WBArg *
     t[3].ti_Tag = NP_StackSize;   t[3].ti_Data = (ULONG)stack;
     t[4].ti_Tag = NP_WindowPtr;   t[4].ti_Data = 0;    /* ours is silenced just now */
     t[5].ti_Tag = NP_HomeDir;     t[5].ti_Data = (ULONG)DupLock(r->arg[0].wa_Lock);
-    t[6].ti_Tag = NP_CurrentDir;  t[6].ti_Data = (ULONG)DupLock(r->arg[project ? 1 : 0].wa_Lock);
+    t[6].ti_Tag = NP_CurrentDir;  t[6].ti_Data = (ULONG)(r->cd = DupLock(r->arg[project ? 1 : 0].wa_Lock));
     t[7].ti_Tag = NP_Priority;    t[7].ti_Data = (ULONG)pri;
     /* No files at all, as from Workbench. With the default NIL: ones the C startup
      * code of some programs closes them, then DOS does it again: alert 0700000E. */
@@ -223,10 +225,13 @@ static BOOL wb_start(const char *tool, const char *project, const struct WBArg *
     pr = CreateNewProc(t);
     if (!pr) {
         if (t[5].ti_Data) UnLock((BPTR)t[5].ti_Data);
-        if (t[6].ti_Data) UnLock((BPTR)t[6].ti_Data);
         wb_free(r);
         return FALSE;
     }
+    /* DOS would free whatever directory the program is in when it ends. Many go to a
+     * drawer from our message and stay there, so that lock would be freed twice and
+     * crash us. wb_free() frees both. The program still waits for the message. */
+    if (r->cd) pr->pr_Flags &= ~PRF_FREECURRDIR;
     r->msg.sm_Message.mn_Node.ln_Type = NT_MESSAGE;
     r->msg.sm_Message.mn_ReplyPort = run_port;
     r->msg.sm_Message.mn_Length = sizeof(struct WBStartup);
