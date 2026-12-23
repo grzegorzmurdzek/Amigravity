@@ -905,3 +905,21 @@ Cierre primero la ventana de Preferencias.
 MC_MSG_GRP_GROUP_BG
 Fondo
 ;
+MC_MSG_LBL_FAST
+Dibujo rápido:
+;
+MC_MSG_ABOUT
+Acerca de Amigravity...
+;
+MC_MSG_ABOUT_WHAT
+Dock y vista general de ventanas para AmigaOS 3.x
+;
+MC_MSG_ABOUT_AUTHOR
+Autor:
+;
+MC_MSG_ABOUT_LICENCE
+Licencia:
+;
+MC_MSG_ABOUT_PAGE
+Página:
+;

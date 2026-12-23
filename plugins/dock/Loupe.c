@@ -9,6 +9,12 @@
 #include <proto/dos.h>
 #include <proto/exec.h>
 
+/* v / 255 for v up to 65789, without a division. */
+static __inline__ ULONG div255(ULONG v) {
+    v++;
+    return (v + (v >> 8)) >> 8;
+}
+
 struct DosLibrary *DOSBase;
 
 const char mcdock_name[] = "Loupe.mcdock";
@@ -174,9 +180,9 @@ void mcdock_draw(ULONG inst, struct McDockCanvas *c) {
                 q = l->src + ((ULONG)sy * l->n + sx) * 3;
             }
             inv = 255 - a;
-            d[0] = (UBYTE)((q[0] * a + d[0] * inv) / 255);
-            d[1] = (UBYTE)((q[1] * a + d[1] * inv) / 255);
-            d[2] = (UBYTE)((q[2] * a + d[2] * inv) / 255);
+            d[0] = (UBYTE)div255(q[0] * a + d[0] * inv);
+            d[1] = (UBYTE)div255(q[1] * a + d[1] * inv);
+            d[2] = (UBYTE)div255(q[2] * a + d[2] * inv);
             d[3] = 255;
         }
     }

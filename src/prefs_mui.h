@@ -38,6 +38,7 @@ typedef struct McPrefsMui {
     APTR chk_labels;
     APTR chk_tooltip;
     APTR chk_fold;
+    APTR chk_fast;
     APTR chk_clock;
     APTR sld_lift;          /* icons higher or lower on a skin */
     APTR chk_ops_refresh;
@@ -115,6 +116,8 @@ BOOL prefs_mui_pick_file(struct Screen *scr, const char *title, const char *init
 BOOL prefs_mui_edit_group(struct Screen *scr, McSubDock *sd);
 
 /* The settings window of one Dock item. TRUE if the user accepted it. */
+/* Version, author, licence and page. Returns when the user has closed it. */
+void prefs_mui_about(void);
 /* TRUE while the preferences exist: MUI then refuses a second application here. */
 BOOL prefs_mui_app_exists(void);
 /* Like EasyRequestArgs(), which needs a free signal, and MUI leaves the task none:

@@ -902,3 +902,21 @@ Close the Preferences window first.
 MC_MSG_GRP_GROUP_BG (300//)
 Background
 ;
+MC_MSG_LBL_FAST (301//)
+Fast drawing:
+;
+MC_MSG_ABOUT (302//)
+About Amigravity...
+;
+MC_MSG_ABOUT_WHAT (303//)
+Dock and window overview for AmigaOS 3.x
+;
+MC_MSG_ABOUT_AUTHOR (304//)
+Author:
+;
+MC_MSG_ABOUT_LICENCE (305//)
+Licence:
+;
+MC_MSG_ABOUT_PAGE (306//)
+Page:
+;

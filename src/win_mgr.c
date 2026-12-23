@@ -7,6 +7,7 @@
 #include "gfx_scale.h"
 #include "amiga_rt.h"
 #include "rmb_trap.h"
+#include "perf.h"
 
 #include <proto/exec.h>
 #include <proto/dos.h>
@@ -49,6 +50,7 @@ static struct Window *g_bg_last_win = NULL;
 static WORD g_bg_last_w = 0;
 static WORD g_bg_last_h = 0;
 static int g_bg_cooldown = 0;
+static ULONG g_thumb_ms;        /* how long the last picture took */
 static struct Window *g_own_ov_win = NULL;
 static struct Window *g_own_dock_win = NULL;
 static struct Task *g_own_task = NULL;
@@ -486,7 +488,13 @@ static void capture_window_internal(struct Window *target_win) {
         }
     }
 
-    gfx_scale_bitmap(g_scratch_bm, (UWORD)clip_w, (UWORD)clip_h, entry->bm, thumb_w, thumb_h);
+    {
+        ULONG t0 = perf_now();
+        gfx_quick_scale = perf_quick_thumbs();
+        gfx_scale_bitmap(g_scratch_bm, (UWORD)clip_w, (UWORD)clip_h, entry->bm, thumb_w, thumb_h);
+        gfx_quick_scale = FALSE;
+        g_thumb_ms = perf_end(PERF_THUMB, t0);
+    }
 
     entry->used = TRUE;
     entry->win = win;
@@ -540,10 +548,19 @@ void win_mgr_capture_active(void) {
             return;
         }
     }
+    if (perf_quick_thumbs() && (aw != g_bg_last_win || aw_w != g_bg_last_w || aw_h != g_bg_last_h)) {
+        /* someone going through windows: wait until one stays */
+        g_bg_last_win = aw;
+        g_bg_last_w = aw_w;
+        g_bg_last_h = aw_h;
+        g_bg_cooldown = 1;
+        return;
+    }
     g_bg_last_win = aw;
     g_bg_last_w = aw_w;
     g_bg_last_h = aw_h;
-    g_bg_cooldown = 4;
+    /* the longer it takes, the more seldom: about a hundredth of the time at most */
+    g_bg_cooldown = (g_thumb_ms > 40) ? (g_thumb_ms < 1200 ? (int)(g_thumb_ms / 10) : 120) : 4;
 
     prune_closed_windows();
     capture_window_internal(NULL);

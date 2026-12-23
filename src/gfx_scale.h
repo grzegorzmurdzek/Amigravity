@@ -30,4 +30,7 @@ BOOL gfx_build_rgba_from_bw(struct BitMap *bm_black, struct BitMap *bm_white,
                             UWORD src_w, UWORD src_h,
                             UBYTE *dst_rgba, UWORD dst_w, UWORD dst_h);
 
+/* TRUE: pictures are made smaller from a part of their pixels, much faster. */
+extern BOOL gfx_quick_scale;
+
 #endif

@@ -905,3 +905,21 @@ Najpierw zamknij okno Preferencji.
 MC_MSG_GRP_GROUP_BG
 T³o
 ;
+MC_MSG_LBL_FAST
+Szybkie rysowanie:
+;
+MC_MSG_ABOUT
+O programie...
+;
+MC_MSG_ABOUT_WHAT
+Dock i przegl±d okien dla AmigaOS 3.x
+;
+MC_MSG_ABOUT_AUTHOR
+Autor:
+;
+MC_MSG_ABOUT_LICENCE
+Licencja:
+;
+MC_MSG_ABOUT_PAGE
+Strona:
+;

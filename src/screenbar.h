@@ -63,6 +63,7 @@ typedef struct McScreenBarActions {
     BYTE force_mode; /* -1 = use cfg->mode, 0 = Expose, 1 = Overview */
     BOOL toggle_dock;
     BOOL open_prefs;
+    BOOL about;
     BOOL quit_app;
     BOOL toggle_bar;     /* hide the screen bar icons */
     BYTE toggle_plugin;  /* -1 = none */

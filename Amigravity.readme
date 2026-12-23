@@ -2,11 +2,11 @@ Short:        Dock with window control and overview
 Uploader:     grzegorzmurdzek (https://github.com/grzegorzmurdzek/Amigravity)
 Author:       Grzegorz Murdzek
 Type:         util/wb
-Version:      1.3.1
+Version:      1.3.2
 Architecture: m68k-amigaos >= 3.0.0
 Requires:     68020+, util/libs/mui38usr.lha (Preferences); RTG recommended
 
-Amigravity 1.3.1 - Modern Dock & Window Overview for AmigaOS 3.x
+Amigravity 1.3.2 - Modern Dock & Window Overview for AmigaOS 3.x
 ================================================================
 
 Amigravity brings a clean, responsive, customizable Dock, an interactive
@@ -47,8 +47,18 @@ Key Features
     - Included catalogs: polski (ISO-8859-2 + AmigaPL), deutsch, italiano,
       espanol, portugues, francais, svenska, nederlands, czech
 
-Changes in 1.3.1 (23.12.2026)
+Changes in 1.3.2 (23.12.2026)
 -----------------------------
+* Much faster on the 68060: earlier versions used multiplications that this
+  processor lacks and has to emulate. Menus open about three times faster
+  there (measured on an emulated 68060). The 68040 gains a little too.
+* Window pictures in Ops are drawn several times faster on AGA
+* On a slow Amiga the Dock leaves out the steps of its animations by itself.
+  "Fast drawing" in Preferences does it always.
+* New: "About Amigravity..." in the menus, with version, author and page
+
+Changes in 1.3.1
+----------------
 * Reboot: the panel is now an ordinary MUI window, as the preferences are,
   and no longer flickers under the mouse. Without MUI: a system requester.
 * The Dock no longer adds an icon for a window of its own plugin.
@@ -134,5 +144,6 @@ The source code is on GitHub (not included in this archive).
 
 Support & Source
 ----------------
-Project page & updates: https://github.com/grzegorzmurdzek/Amigravity
+Website:          https://amigravity.github.io/
+Source & updates: https://github.com/grzegorzmurdzek/Amigravity
 

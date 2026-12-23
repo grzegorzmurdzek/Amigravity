@@ -24,8 +24,10 @@
 #include "rmb_trap.h"
 #include "screenbar.h"
 #include "prefs_mui.h"
+#include "version.h"
+#include "perf.h"
 
-const char ver_tag[] = "$VER: Amigravity 1.3.1 (23.12.2026)";
+const char ver_tag[] = MC_VERTAG;
 
 struct ExecBase *SysBase = NULL;
 struct DosLibrary *DOSBase = NULL;
@@ -141,6 +143,7 @@ static void handle_dock_actions(const McDockActions *act,
         prefs_mui_show_dock(&g_prefs, act->edit_dock_id);
         prefs_mui_open(&g_prefs);
     }
+    if (act->about) prefs_mui_about();
     if (act->open_prefs) {
         prefs_mui_open(&g_prefs);
     }
@@ -189,6 +192,7 @@ static void handle_screenbar_actions(const McScreenBarActions *act,
         }
         win_mgr_set_own_windows(g_ov.win, g_dock.win);
     }
+    if (act->about) prefs_mui_about();
     if (act->open_prefs) {
         prefs_mui_open(&g_prefs);
     }
@@ -298,13 +302,14 @@ int amiga_main(void) {
     if (timer_req) {
         if (OpenDevice((CONST_STRPTR)TIMERNAME, UNIT_VBLANK, (struct IORequest *)timer_req, 0) == 0) {
             timer_open = TRUE;
+            perf_init(timer_req->tr_node.io_Device, &cfg);
         }
     }
 
     memset(&nb, 0, sizeof(nb));
     nb.nb_Version = NB_VERSION;
     nb.nb_Name    = (STRPTR)"Amigravity";
-    nb.nb_Title   = (STRPTR)"Amigravity 1.3.1";
+    nb.nb_Title   = (STRPTR)"Amigravity " MC_VERSION;
     nb.nb_Descr   = (STRPTR)mc_str(MC_MSG_CX_DESCR);
     nb.nb_Unique  = NBU_UNIQUE | NBU_NOTIFY;
     nb.nb_Flags   = COF_SHOW_HIDE;
@@ -646,6 +651,7 @@ int amiga_main(void) {
 
         if (timer_pending && (sigs & (1UL << timer_port->mp_SigBit))) {
             BOOL do_full = TRUE;
+            ULONG t0 = perf_now();
             GetMsg(timer_port);
             timer_pending = FALSE;
             if (last_arm_ms == FAST_MS) {
@@ -729,6 +735,10 @@ int amiga_main(void) {
                     }
                 }
             }
+            if (do_full) {
+                perf_end(PERF_TICK, t0);
+                perf_tick();
+            }
         }
 
         if (running && timer_open && cx_enabled && wb_closed && !timer_pending) {
@@ -762,6 +772,7 @@ cleanup:
     mc_locale_shutdown();
 
     if (timer_open) {
+        perf_exit();
         stop_timer(timer_req, &timer_pending);
         CloseDevice((struct IORequest *)timer_req);
     }

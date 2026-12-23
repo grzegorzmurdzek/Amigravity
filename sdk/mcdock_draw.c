@@ -1,6 +1,12 @@
 /* Smoothed shapes for *.mcdock plugins: each pixel is sampled 4 x 4 times. */
 #include "mcdock.h"
 
+/* v / 255 for v up to 65789, without a division. */
+static __inline__ ULONG div255(ULONG v) {
+    v++;
+    return (v + (v >> 8)) >> 8;
+}
+
 /* Inside this file a unit is 1/16 of the public one: 4096 across the icon. */
 typedef struct Shape Shape;
 struct Shape {
@@ -9,6 +15,7 @@ struct Shape {
     LONG r;
     const char *text;
     LONG cell, len;
+    BOOL solid;            /* no holes or dents: the corners tell about the inside */
 };
 
 static void paint(struct McDockCanvas *c, const Shape *s,
@@ -18,30 +25,46 @@ static void paint(struct McDockCanvas *c, const Shape *s,
     LONG px0 = bx0 * size / 4096, px1 = bx1 * size / 4096;
     LONG py0 = by0 * size / 4096, py1 = by1 * size / 4096;
     LONG px, py, i, j;
+    LONG xs[4 * 64], ys[4];
+    BOOL table = (BOOL)(size <= 64);
 
     if (px0 < 0) px0 = 0;
     if (py0 < 0) py0 = 0;
     if (px1 > size - 1) px1 = size - 1;
     if (py1 > size - 1) py1 = size - 1;
+    if (table) {
+        for (px = px0; px <= px1; px++) {
+            for (i = 0; i < 4; i++) xs[px * 4 + i] = ((px * 8 + 2 * i + 1) * 512) / size;
+        }
+    }
     for (py = py0; py <= py1; py++) {
+        for (j = 0; j < 4; j++) ys[j] = ((py * 8 + 2 * j + 1) * 512) / size;
         for (px = px0; px <= px1; px++) {
             ULONG n = 0, a, inv;
             UBYTE *d;
-            for (j = 0; j < 4; j++) {
-                LONG y = ((py * 8 + 2 * j + 1) * 512) / size;
-                for (i = 0; i < 4; i++) {
-                    LONG x = ((px * 8 + 2 * i + 1) * 512) / size;
-                    if (s->hit(s, x, y)) n++;
+            LONG own[4];
+            const LONG *x = own;
+
+            if (table) x = xs + px * 4;
+            else for (i = 0; i < 4; i++) own[i] = ((px * 8 + 2 * i + 1) * 512) / size;
+            if (s->solid && s->hit(s, x[0], ys[0]) && s->hit(s, x[3], ys[0]) &&
+                s->hit(s, x[0], ys[3]) && s->hit(s, x[3], ys[3])) {
+                n = 16;
+            } else {
+                for (j = 0; j < 4; j++) {
+                    for (i = 0; i < 4; i++) {
+                        if (s->hit(s, x[i], ys[j])) n++;
+                    }
                 }
             }
             if (!n) continue;
             a = alpha * n / 16;
             inv = 255 - a;
             d = c->rgba + ((ULONG)py * size + px) * 4;
-            d[0] = (UBYTE)((((argb >> 16) & 255) * a + d[0] * inv) / 255);
-            d[1] = (UBYTE)((((argb >> 8) & 255) * a + d[1] * inv) / 255);
-            d[2] = (UBYTE)(((argb & 255) * a + d[2] * inv) / 255);
-            d[3] = (UBYTE)(a + d[3] * inv / 255);
+            d[0] = (UBYTE)div255(((argb >> 16) & 255) * a + d[0] * inv);
+            d[1] = (UBYTE)div255(((argb >> 8) & 255) * a + d[1] * inv);
+            d[2] = (UBYTE)div255((argb & 255) * a + d[2] * inv);
+            d[3] = (UBYTE)(a + div255(d[3] * inv));
         }
     }
 }
@@ -62,6 +85,12 @@ static BOOL hit_capsule(const Shape *s, LONG x, LONG y) {
     LONG len2 = dx * dx + dy * dy;
     LONG t = 0, ex, ey;
 
+    if (len2 < 1024) {      /* a circle */
+        ex = x - s->x0;
+        ey = y - s->y0;
+        return (BOOL)(ex * ex + ey * ey <= s->r * s->r);
+    }
+
     if (len2 >= 1024) {
         t = clamp(((x - s->x0) * dx + (y - s->y0) * dy) / (len2 >> 10), 0, 1024);
     }
@@ -74,6 +103,7 @@ void md_round_rect(struct McDockCanvas *c, LONG x0, LONG y0, LONG x1, LONG y1,
                    LONG r, ULONG argb) {
     Shape s;
     s.hit = hit_round_rect;
+    s.solid = TRUE;
     s.x0 = x0 * 16; s.y0 = y0 * 16; s.x1 = x1 * 16; s.y1 = y1 * 16;
     s.r = r * 16;
     paint(c, &s, s.x0, s.y0, s.x1, s.y1, argb);
@@ -83,6 +113,7 @@ void md_line(struct McDockCanvas *c, LONG x0, LONG y0, LONG x1, LONG y1,
              LONG width, ULONG argb) {
     Shape s;
     s.hit = hit_capsule;
+    s.solid = TRUE;
     s.x0 = x0 * 16; s.y0 = y0 * 16; s.x1 = x1 * 16; s.y1 = y1 * 16;
     s.r = width * 8;
     paint(c, &s,
@@ -134,6 +165,7 @@ void md_text(struct McDockCanvas *c, LONG cx, LONG cy, LONG height, const char *
     LONG w;
 
     s.hit = hit_text;
+    s.solid = FALSE;
     s.text = text;
     for (s.len = 0; text[s.len]; s.len++) { }
     if (!s.len) return;

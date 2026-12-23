@@ -74,6 +74,12 @@ static void free_pictures(McDockPlug *p) {
     p->bm = p->bm_small = NULL;
     p->rgba = p->rgba_small = NULL;
     p->size = 0;
+    p->drawn = p->drawn_small = FALSE;
+}
+
+/* The plugin may look different from now on. */
+static void changed(McDockPlug *p) {
+    p->drawn = p->drawn_small = FALSE;
 }
 
 static void draw(McDockPlug *p, UBYTE *rgba, UWORD size) {
@@ -98,8 +104,11 @@ void dplug_icon(McDockPlug *p, UWORD size, BOOL flat, struct Screen *scr, ULONG 
         p->size = size;
     }
     if (!p->rgba || !p->rgba_small) return;
-    draw(p, p->rgba, size);
-    draw(p, p->rgba_small, MC_ICON_SMALL_SZ);
+    if (p->builtin_ops && p->selected != p->drawn_selected) changed(p);
+    p->drawn_selected = p->selected;
+    if (!p->drawn) draw(p, p->rgba, size);
+    if (!p->drawn_small) draw(p, p->rgba_small, MC_ICON_SMALL_SZ);
+    p->drawn = p->drawn_small = TRUE;
     out->rgba_large = p->rgba;
     out->rgba_small = p->rgba_small;
     out->large_sz = size;
@@ -117,6 +126,7 @@ void dplug_icon(McDockPlug *p, UWORD size, BOOL flat, struct Screen *scr, ULONG 
 
 ULONG dplug_click(McDockPlug *p) {
     ULONG r = plug_call(p->lib, MCDOCK_LVO_CLICK, p->inst, 0, 0);
+    changed(p);
     if (p->api >= 2) p->wait_ms = 1;
     return r;
 }
@@ -131,6 +141,7 @@ void dplug_menu(McDockPlug *p, struct McDockMenu *menu) {
 void dplug_pick(McDockPlug *p, ULONG entry) {
     if (p->api < 2) return;
     plug_call(p->lib, MCDOCK_LVO_PICK, p->inst, 0, entry);
+    changed(p);
     p->wait_ms = 1;
 }
 
@@ -157,13 +168,19 @@ void dplug_live(McDockPlugs *t, ULONG ms, struct McDockFrame *f, WORD win_x, WOR
         p->since_ms = 0;
         r = plug_call(p->lib, MCDOCK_LVO_LIVE, p->inst, (ULONG)f, 0);
         p->wait_ms = (UWORD)(r & 0xFFFFUL);
-        if (r & MCDOCK_LIVE_REDRAW) p->dirty = TRUE;
+        if (r & MCDOCK_LIVE_REDRAW) {
+            p->dirty = TRUE;
+            changed(p);
+        }
     }
 }
 
 const UBYTE *dplug_redraw(McDockPlug *p) {
     UBYTE *to = (p->live_sz == p->size) ? p->rgba : (p->live_sz == MC_ICON_SMALL_SZ) ? p->rgba_small : NULL;
     if (to) draw(p, to, p->live_sz);
+    changed(p);
+    if (to && to == p->rgba) p->drawn = TRUE;
+    else if (to) p->drawn_small = TRUE;
     return to;
 }
 
@@ -184,7 +201,10 @@ BOOL dplug_tick(McDockPlugs *t) {
     t->last_sec = sec;
     for (i = 0; i < t->count; i++) {
         McDockPlug *p = &t->slot[i];
-        if (p->lib && plug_call(p->lib, MCDOCK_LVO_TICK, p->inst, 0, 0)) redraw = TRUE;
+        if (p->lib && plug_call(p->lib, MCDOCK_LVO_TICK, p->inst, 0, 0)) {
+            changed(p);
+            redraw = TRUE;
+        }
     }
     return redraw;
 }

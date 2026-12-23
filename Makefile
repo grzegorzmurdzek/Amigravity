@@ -3,12 +3,13 @@ ELF2HUNK ?= elf2hunk
 GCC_INC  ?= ./include
 NDK_INC  ?= ./ndk/Include_H
 
-CFLAGS   = -m68020 -O2 -Wall -Wextra -Wno-unused-parameter -fomit-frame-pointer -ffixed-a6 \
+# -m68020-60 and not -m68020: the 68060 has no 64-bit multiply and emulates it, slowly
+CFLAGS   = -m68020-60 -O2 -Wall -Wextra -Wno-unused-parameter -fomit-frame-pointer -ffixed-a6 \
            -nostdlib -ffreestanding -fno-builtin -MMD -MP \
            -I$(GCC_INC) -I$(NDK_INC) -Isrc
-LDFLAGS  = -m68020 -nostdlib -T amiga.ld -Wl,--emit-relocs
+LDFLAGS  = -m68020-60 -nostdlib -T amiga.ld -Wl,--emit-relocs
 
-SRCS     = src/main.c src/amiga_rt.c src/mc_locale.c src/config.c src/gfx_scale.c src/win_mgr.c src/icon_cache.c src/overlay.c src/popup_menu.c src/dock.c src/screenbar.c src/prefs_mui.c src/app_ctl.c src/rmb_trap.c src/item.c src/docks.c src/dock_plug.c src/wb_watch.c
+SRCS     = src/main.c src/amiga_rt.c src/mc_locale.c src/config.c src/gfx_scale.c src/win_mgr.c src/icon_cache.c src/overlay.c src/popup_menu.c src/dock.c src/screenbar.c src/prefs_mui.c src/app_ctl.c src/rmb_trap.c src/item.c src/docks.c src/dock_plug.c src/wb_watch.c src/perf.c
 OBJS     = src/entry.o $(SRCS:.c=.o)
 DEPS     = $(SRCS:.c=.d)
 
@@ -26,7 +27,7 @@ PLUGINS2 = Loupe Reboot
 all: $(TARGET) $(PLUGINS)
 
 build/sdk_entry.o: sdk/mcbar_entry.S | build
-	$(CC) -m68020 -c $< -o $@
+	$(CC) -m68020-60 -c $< -o $@
 
 build/sdk_lib.o: sdk/mcbar_lib.c sdk/mcbar.h | build
 	$(CC) $(CFLAGS) -MF build/sdk_lib.d -Isdk -c $< -o $@
@@ -40,10 +41,10 @@ dist/Plugins/%.mcbar: build/sdk_entry.o build/sdk_lib.o build/plugin_%.o amiga.l
 	$(ELF2HUNK) build/$*.elf $@ -s
 
 build/dk_entry.o: sdk/mcdock_entry.S | build
-	$(CC) -m68020 -c $< -o $@
+	$(CC) -m68020-60 -c $< -o $@
 
 build/dk_entry2.o: sdk/mcdock_entry.S | build
-	$(CC) -m68020 -DMCDOCK_API=2 -c $< -o $@
+	$(CC) -m68020-60 -DMCDOCK_API=2 -c $< -o $@
 
 build/dk_%.o: sdk/mcdock_%.c sdk/mcdock.h | build
 	$(CC) $(CFLAGS) -MF build/dk_$*.d -Isdk -c $< -o $@
@@ -65,7 +66,7 @@ build:
 	mkdir -p build
 
 src/entry.o: src/entry.S
-	$(CC) -m68020 -c $< -o $@
+	$(CC) -m68020-60 -c $< -o $@
 
 src/%.o: src/%.c
 	$(CC) $(CFLAGS) -c $< -o $@

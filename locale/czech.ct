@@ -905,3 +905,21 @@ Nejprve zavøete okno Nastavení.
 MC_MSG_GRP_GROUP_BG
 Pozadí
 ;
+MC_MSG_LBL_FAST
+Rychlé kreslení:
+;
+MC_MSG_ABOUT
+O programu...
+;
+MC_MSG_ABOUT_WHAT
+Dock a pøehled oken pro AmigaOS 3.x
+;
+MC_MSG_ABOUT_AUTHOR
+Autor:
+;
+MC_MSG_ABOUT_LICENCE
+Licence:
+;
+MC_MSG_ABOUT_PAGE
+Stránka:
+;

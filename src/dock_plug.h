@@ -15,6 +15,7 @@ typedef struct McDockPlug {
     struct Library *lib;     /* NULL: it could not be loaded, or the built-in Ops */
     BOOL builtin_ops;        /* the Dock's own Ops icon, drawn like a plugin's */
     BOOL selected;           /* its picture for "Ops is open" */
+    BOOL drawn_selected;     /* which of the two rgba holds */
     ULONG inst;
     UWORD api;
     /* API 2: the moving picture. under: the Dock behind the icon, without it, so that
@@ -29,6 +30,7 @@ typedef struct McDockPlug {
     UBYTE *under;            /* two pictures of live_cap pixels: behind, and the result */
     ULONG under_cap;
     UBYTE *rgba, *rgba_small;
+    BOOL drawn, drawn_small; /* the two pictures are as the plugin looks now */
     UWORD size;
     struct BitMap *bm, *bm_small;  /* for icons that are not blended */
 } McDockPlug;

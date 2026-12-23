@@ -320,6 +320,12 @@ static const char *const g_en_strings[MC_MSG_COUNT] = {
     "Down", /* MC_MSG_BTN_DOWN */
     "Close the Preferences window first.", /* MC_MSG_CLOSE_PREFS */
     "Background", /* MC_MSG_GRP_GROUP_BG */
+    "Fast drawing:", /* MC_MSG_LBL_FAST */
+    "About Amigravity...", /* MC_MSG_ABOUT */
+    "Dock and window overview for AmigaOS 3.x", /* MC_MSG_ABOUT_WHAT */
+    "Author:", /* MC_MSG_ABOUT_AUTHOR */
+    "Licence:", /* MC_MSG_ABOUT_LICENCE */
+    "Page:", /* MC_MSG_ABOUT_PAGE */
 };
 
 /* Small transcode pool if Polish AmigaPL locale is detected with ISO-8859-2 catalog */

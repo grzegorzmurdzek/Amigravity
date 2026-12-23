@@ -905,3 +905,21 @@ Sluit eerst het venster Voorkeuren.
 MC_MSG_GRP_GROUP_BG
 Achtergrond
 ;
+MC_MSG_LBL_FAST
+Snel tekenen:
+;
+MC_MSG_ABOUT
+Over Amigravity...
+;
+MC_MSG_ABOUT_WHAT
+Dock en vensteroverzicht voor AmigaOS 3.x
+;
+MC_MSG_ABOUT_AUTHOR
+Auteur:
+;
+MC_MSG_ABOUT_LICENCE
+Licentie:
+;
+MC_MSG_ABOUT_PAGE
+Pagina:
+;

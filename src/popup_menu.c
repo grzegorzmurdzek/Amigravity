@@ -2,6 +2,7 @@
 #include "mc_locale.h"
 #include "gfx_scale.h"
 #include "amiga_rt.h"
+#include "perf.h"
 
 #include <proto/exec.h>
 #include <proto/intuition.h>
@@ -105,6 +106,7 @@ static void pm_free_glass(McPopupMenu *pm) {
 
 static void pm_mix(UBYTE *out, const UBYTE *under, ULONG pixels, struct Screen *scr,
                    ULONG pen, ULONG opacity) {
+    static UBYTE mix[3][256];    /* every value a colour can have, mixed once */
     ULONG table[3];
     ULONG rest = 100 - opacity, i;
     ULONG r, g, b;
@@ -113,10 +115,15 @@ static void pm_mix(UBYTE *out, const UBYTE *under, ULONG pixels, struct Screen *
     r = (table[0] >> 24) * opacity;
     g = (table[1] >> 24) * opacity;
     b = (table[2] >> 24) * opacity;
+    for (i = 0; i < 256; i++) {
+        mix[0][i] = (UBYTE)((i * rest + r) / 100);
+        mix[1][i] = (UBYTE)((i * rest + g) / 100);
+        mix[2][i] = (UBYTE)((i * rest + b) / 100);
+    }
     for (i = 0; i < pixels; i++, out += 3, under += 3) {
-        out[0] = (UBYTE)((under[0] * rest + r) / 100);
-        out[1] = (UBYTE)((under[1] * rest + g) / 100);
-        out[2] = (UBYTE)((under[2] * rest + b) / 100);
+        out[0] = mix[0][under[0]];
+        out[1] = mix[1][under[1]];
+        out[2] = mix[2][under[2]];
     }
 }
 
@@ -493,6 +500,7 @@ BOOL popup_menu_open(McPopupMenu *pm, struct Screen *scr, WORD sx, WORD sy,
         if (ctx->dock_extra) pm_add(pm, PM_ACT_EDIT_DOCK, mc_str(MC_MSG_PM_EDIT_DOCK));
         pm_add(pm, PM_ACT_REFRESH_BG, mc_str(MC_MSG_PM_REFRESH_BG));
         pm_add(pm, PM_ACT_OPEN_PREFS, mc_str(MC_MSG_PM_PREFS));
+        if (ctx->is_mc_icon) pm_add(pm, PM_ACT_ABOUT, mc_str(MC_MSG_ABOUT));
     } else if (ctx && ctx->is_screenbar) {
         pm_add(pm, PM_ACT_OPEN_MC, mc_str(MC_MSG_PM_OPEN_MC));
         pm_add_check(pm, PM_ACT_SB_EXPOSE, (ctx->active_mode == MC_MODE_THUMBNAILS), mc_str(MC_MSG_PM_SB_EXPOSE));
@@ -514,6 +522,7 @@ BOOL popup_menu_open(McPopupMenu *pm, struct Screen *scr, WORD sx, WORD sy,
         pm_add_sep(pm);
         pm_add_check(pm, PM_ACT_SB_TOGGLE_DOCK, ctx->dock_enabled, mc_str(MC_MSG_PM_SHOW_DOCK));
         pm_add(pm, PM_ACT_OPEN_PREFS, mc_str(MC_MSG_PM_PREFS));
+        pm_add(pm, PM_ACT_ABOUT, mc_str(MC_MSG_ABOUT));
         pm_add(pm, PM_ACT_QUIT_APP, mc_str(MC_MSG_PM_QUIT));
     } else if (ctx && ctx->dock_extra) {
         pm_add(pm, PM_ACT_ADD_PROGRAM, mc_str(MC_MSG_PM_ADD_PROGRAM));
@@ -529,6 +538,7 @@ BOOL popup_menu_open(McPopupMenu *pm, struct Screen *scr, WORD sx, WORD sy,
         pm_add_sep(pm);
         pm_add(pm, PM_ACT_REFRESH_BG, mc_str(MC_MSG_PM_REFRESH_BG));
         pm_add(pm, PM_ACT_OPEN_PREFS, mc_str(MC_MSG_PM_PREFS));
+        pm_add(pm, PM_ACT_ABOUT, mc_str(MC_MSG_ABOUT));
         pm_add(pm, PM_ACT_QUIT_APP, mc_str(MC_MSG_PM_QUIT));
     } else {
         pm_add(pm, PM_ACT_OPEN_MC, mc_str(MC_MSG_PM_OPEN_MC));
@@ -558,6 +568,7 @@ BOOL popup_menu_open(McPopupMenu *pm, struct Screen *scr, WORD sx, WORD sy,
         pm_add_sep(pm);
         pm_add(pm, PM_ACT_REFRESH_BG, mc_str(MC_MSG_PM_REFRESH_BG));
         pm_add(pm, PM_ACT_OPEN_PREFS, mc_str(MC_MSG_PM_PREFS));
+        pm_add(pm, PM_ACT_ABOUT, mc_str(MC_MSG_ABOUT));
         pm_add(pm, PM_ACT_HIDE_DOCK, mc_str(MC_MSG_PM_HIDE_DOCK));
         pm_add(pm, PM_ACT_QUIT_APP, mc_str(MC_MSG_PM_QUIT));
     }
@@ -678,7 +689,11 @@ BOOL popup_menu_open(McPopupMenu *pm, struct Screen *scr, WORD sx, WORD sy,
     tags[11].ti_Tag = WA_BackFill;      tags[11].ti_Data = (ULONG)LAYERS_NOBACKFILL;
     tags[12].ti_Tag = TAG_DONE;         tags[12].ti_Data = 0;
 
-    pm_make_glass(pm, scr, wx, wy, mw, mh, cfg->menu_opacity);
+    {
+        ULONG t0 = perf_now();
+        pm_make_glass(pm, scr, wx, wy, mw, mh, cfg->menu_opacity);
+        perf_end(PERF_MENU_GLASS, t0);
+    }
     pm->win = rt_open_window(tags);
     if (!pm->win) {
         pm_free_glass(pm);

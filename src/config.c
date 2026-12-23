@@ -374,6 +374,8 @@ static void apply_kv(McConfig *cfg, const char *key, const char *val) {
         rt_strncpy(cfg->bar_image[2], val, sizeof(cfg->bar_image[2]));
     } else if (rt_stricmp(key, "SCREENBAR_HIDE") == 0) {
         rt_strncpy(cfg->screenbar_hide, val, sizeof(cfg->screenbar_hide));
+    } else if (rt_stricmp(key, "FAST_DRAWING") == 0) {
+        cfg->fast_draw = parse_bool((CONST_STRPTR)val, cfg->fast_draw);
     } else if (rt_stricmp(key, "DOCK_LAUNCH_CLOCK") == 0) {
         cfg->dock_launch_clock = parse_bool((CONST_STRPTR)val, cfg->dock_launch_clock);
     } else if (rt_stricmp(key, "DOCK_FOLD") == 0) {
@@ -967,6 +969,7 @@ static const char *format_prefs(const McConfig *cfg) {
     append_kv_num(out, sizeof(out), "DOCK_SPACING", (LONG)cfg->dock_spacing);
     append_kv_num(out, sizeof(out), "DOCK_SKIN_LIFT", (LONG)cfg->dock_skin_lift);
     append_kv_str(out, sizeof(out), "DOCK_FOLD", cfg->dock_fold ? "YES" : "NO");
+    append_kv_str(out, sizeof(out), "FAST_DRAWING", cfg->fast_draw ? "YES" : "NO");
     append_kv_str(out, sizeof(out), "DOCK_LAUNCH_CLOCK", cfg->dock_launch_clock ? "YES" : "NO");
     append_kv_str(out, sizeof(out), "DOCK_HIGHLIGHT", hilite_names[cfg->dock_highlight < 3 ? cfg->dock_highlight : 0]);
     append_kv_str(out, sizeof(out), "DOCK_SEP_STYLE", sep_names[cfg->dock_sep_style < MC_SEP_COUNT ? cfg->dock_sep_style : 0]);

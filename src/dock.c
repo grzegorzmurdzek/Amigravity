@@ -9,6 +9,7 @@
 #include "prefs_mui.h"
 #include "amiga_rt.h"
 #include "docks.h"
+#include "perf.h"
 
 #include <proto/exec.h>
 #include <proto/dos.h>
@@ -1677,6 +1678,8 @@ static void ensure_sep_image(McDock *dk) {
 static void free_skin(McDock *dk) {
     if (dk->skin_argb) FreeVec(dk->skin_argb);
     dk->skin_argb = NULL;
+    if (dk->skin_strip) FreeVec(dk->skin_strip);
+    dk->skin_strip = NULL;
     dk->skin_path[0] = '\0';
 }
 
@@ -1926,14 +1929,24 @@ static void ensure_work_rgb(McDock *dk, WORD w, WORD h) {
     }
 }
 
+/* The tint over every value a colour can have: two table look-ups less than a
+ * multiplication and a division for each pixel. */
+static UBYTE g_tint[3][256];
+
+static void make_tint(const McBgParams *bp, ULONG a) {
+    ULONG inv_a = 255UL - a, v;
+
+    for (v = 0; v < 256; v++) {
+        g_tint[0][v] = (UBYTE)rt_div255((ULONG)bp->tint_r * a + v * inv_a);
+        g_tint[1][v] = (UBYTE)rt_div255((ULONG)bp->tint_g * a + v * inv_a);
+        g_tint[2][v] = (UBYTE)rt_div255((ULONG)bp->tint_b * a + v * inv_a);
+    }
+}
+
 static void render_wallpaper_cover_into_work_p(McDock *dk, const McBgParams *bp, WORD W, WORD H) {
     UWORD sw = bp->wall_w;
     UWORD sh = bp->wall_h;
     ULONG a = ((ULONG)bp->opacity * 255UL) / 100UL;
-    ULONG inv_a = 255UL - a;
-    ULONG tr_a = (ULONG)bp->tint_r * a;
-    ULONG tg_a = (ULONG)bp->tint_g * a;
-    ULONG tb_a = (ULONG)bp->tint_b * a;
     ULONG src_x0 = 0, src_y0 = 0, crop_w = sw, crop_h = sh;
     WORD x, y;
 
@@ -1952,21 +1965,26 @@ static void render_wallpaper_cover_into_work_p(McDock *dk, const McBgParams *bp,
         src_y0 = (sh - crop_h) / 2;
     }
 
+    make_tint(bp, a);
     for (y = 0; y < H; y++) {
+        ULONG step = crop_w / (ULONG)W, rest = crop_w % (ULONG)W, err = 0;
         UWORD sy = (UWORD)(src_y0 + ((ULONG)y * crop_h) / (ULONG)H);
         const UBYTE *srow = bp->wall_rgb + (ULONG)sy * (ULONG)sw * 3UL;
         UBYTE *drow = dk->work_rgb + (ULONG)y * (ULONG)W * 3UL;
+        const UBYTE *sp = srow + src_x0 * 3UL;
+        step *= 3UL;
         for (x = 0; x < W; x++) {
-            UWORD sx = (UWORD)(src_x0 + ((ULONG)x * crop_w) / (ULONG)W);
-            const UBYTE *sp = srow + (ULONG)sx * 3UL;
             if (a == 0) {
                 drow[0] = sp[0]; drow[1] = sp[1]; drow[2] = sp[2];
             } else {
-                drow[0] = (UBYTE)((tr_a + (ULONG)sp[0] * inv_a) / 255UL);
-                drow[1] = (UBYTE)((tg_a + (ULONG)sp[1] * inv_a) / 255UL);
-                drow[2] = (UBYTE)((tb_a + (ULONG)sp[2] * inv_a) / 255UL);
+                drow[0] = g_tint[0][sp[0]];
+                drow[1] = g_tint[1][sp[1]];
+                drow[2] = g_tint[2][sp[2]];
             }
             drow += 3;
+            sp += step;     /* x * crop_w / W, without dividing for each pixel */
+            err += rest;
+            if (err >= (ULONG)W) { err -= (ULONG)W; sp += 3; }
         }
     }
 }
@@ -1990,16 +2008,16 @@ static ULONG isqrt_u32(ULONG n) {
 
 static void blend_px_rgb(UBYTE *dp, UBYTE r, UBYTE g, UBYTE b, ULONG alpha) {
     ULONG inv = 255UL - alpha;
-    dp[0] = (UBYTE)(((ULONG)r * alpha + (ULONG)dp[0] * inv) / 255UL);
-    dp[1] = (UBYTE)(((ULONG)g * alpha + (ULONG)dp[1] * inv) / 255UL);
-    dp[2] = (UBYTE)(((ULONG)b * alpha + (ULONG)dp[2] * inv) / 255UL);
+    dp[0] = (UBYTE)rt_div255((ULONG)r * alpha + (ULONG)dp[0] * inv);
+    dp[1] = (UBYTE)rt_div255((ULONG)g * alpha + (ULONG)dp[1] * inv);
+    dp[2] = (UBYTE)rt_div255((ULONG)b * alpha + (ULONG)dp[2] * inv);
 }
 
 static void apply_frame_and_corners_p(McDock *dk, const McBgParams *bp, WORD W, WORD H) {
     UBYTE style = bp->frame_style;
     BOOL have_bg = (bp->bg_valid && bp->bg_raw_rgb && bp->bg_w == W && bp->bg_h == H);
     WORD R = 0;
-    WORD x, y;
+    WORD x, y, in_x0, in_x1;
     LONG r_fp;
 
     if (style == MC_FRAME_MACOS) R = 12;
@@ -2059,6 +2077,10 @@ static void apply_frame_and_corners_p(McDock *dk, const McBgParams *bp, WORD W, 
         return;
     }
 
+    /* nothing changes between these two columns, except in the rows of the rim */
+    in_x0 = (WORD)(R > 2 ? R : 2);
+    in_x1 = (WORD)(W - in_x0);
+
     /* Rounded corners + border rim with sub-pixel anti-aliasing */
     for (y = 0; y < H; y++) {
         BOOL in_top = (y < R);
@@ -2070,9 +2092,13 @@ static void apply_frame_and_corners_p(McDock *dk, const McBgParams *bp, WORD W, 
         const UBYTE *brow = have_bg ? (bp->bg_raw_rgb + (ULONG)y * (ULONG)W * 3UL) : NULL;
 
         for (x = 0; x < W; x++) {
-            BOOL in_lft = (x < R);
-            BOOL in_rgt = (x >= W - R);
-            UBYTE *dp = drow + (ULONG)x * 3UL;
+            BOOL in_lft, in_rgt;
+            UBYTE *dp;
+
+            if (x == in_x0 && x < in_x1 && y >= 2 && y < H - 2) x = in_x1;
+            in_lft = (x < R);
+            in_rgt = (x >= W - R);
+            dp = drow + (ULONG)x * 3UL;
 
             if (in_y_band && (in_lft || in_rgt)) {
                 LONG rx = in_lft ? ((LONG)x * 16L + 8L - (LONG)R * 16L)
@@ -2112,9 +2138,9 @@ static void apply_frame_and_corners_p(McDock *dk, const McBgParams *bp, WORD W, 
                     if (brow) {
                         const UBYTE *bp_px = brow + (ULONG)x * 3UL;
                         ULONG inv = 255UL - cov;
-                        dp[0] = (UBYTE)(((ULONG)dp[0] * cov + (ULONG)bp_px[0] * inv) / 255UL);
-                        dp[1] = (UBYTE)(((ULONG)dp[1] * cov + (ULONG)bp_px[1] * inv) / 255UL);
-                        dp[2] = (UBYTE)(((ULONG)dp[2] * cov + (ULONG)bp_px[2] * inv) / 255UL);
+                        dp[0] = (UBYTE)rt_div255((ULONG)dp[0] * cov + (ULONG)bp_px[0] * inv);
+                        dp[1] = (UBYTE)rt_div255((ULONG)dp[1] * cov + (ULONG)bp_px[1] * inv);
+                        dp[2] = (UBYTE)rt_div255((ULONG)dp[2] * cov + (ULONG)bp_px[2] * inv);
                     }
                 }
             } else if (style != MC_FRAME_NONE) {
@@ -2146,57 +2172,97 @@ static void apply_frame_and_corners_p(McDock *dk, const McBgParams *bp, WORD W, 
     }
 }
 
+/* What the pixels sx0..sx1 of the skin add to a pixel in row y of a Dock H high:
+ * the colours, already multiplied, and how much of what is behind stays. */
+static void skin_px(const McBgParams *bp, ULONG sx0, ULONG sx1, ULONG y, ULONG H, UWORD *out) {
+    ULONG sw = bp->skin_w, sh = bp->skin_h;
+    ULONG sy0 = y * sh / H, sy1 = (y + 1) * sh / H;
+    ULONG r = 0, g = 0, b = 0, a = 0, n, sx, sy;
+
+    if (sx1 <= sx0) sx1 = sx0 + 1;
+    if (sy1 <= sy0) sy1 = sy0 + 1;
+    n = (sx1 - sx0) * (sy1 - sy0);
+    for (sy = sy0; sy < sy1; sy++) {
+        const UBYTE *s = bp->skin_argb + (sy * sw + sx0) * 4UL;
+        for (sx = sx0; sx < sx1; sx++, s += 4) {
+            ULONG sa = s[0];
+            a += sa;
+            r += s[1] * sa;
+            g += s[2] * sa;
+            b += s[3] * sa;
+        }
+    }
+    out[0] = (UWORD)(r / n);
+    out[1] = (UWORD)(g / n);
+    out[2] = (UWORD)(b / n);
+    out[3] = (UWORD)(255UL - a / n);
+}
+
+/* Column c of the skin at the height of the Dock: its left end, the middle, the right end. */
+static void skin_col(const McBgParams *bp, ULONG c, ULONG cap_d, ULONG mid_d, ULONG y, ULONG H, UWORD *out) {
+    ULONG sw = bp->skin_w, cap = sw / 3, mid = sw - 2 * cap;
+    ULONG base = 0, at = c, from = cap, to = cap_d;
+
+    if (c >= cap_d + mid_d) { base = sw - cap; at = c - cap_d - mid_d; }
+    else if (c >= cap_d) { base = cap; at = c - cap_d; from = mid; to = mid_d; }
+    skin_px(bp, base + at * from / to, base + (at + 1) * from / to, y, H, out);
+}
+
 /* The skin over what is behind the Dock: its ends at the ends, its middle tiled in
- * between, all scaled to the height of the Dock. */
+ * between, all scaled to the height of the Dock. The scaled skin is kept, for the Dock
+ * is drawn many times at the same height. */
 static void render_skin_into_work(McDock *dk, const McBgParams *bp, WORD W, WORD H) {
     ULONG sw = bp->skin_w, sh = bp->skin_h;
     ULONG cap = sw / 3, mid = sw - 2 * cap;
     LONG cap_d = (LONG)(cap * (ULONG)H / sh), mid_d = (LONG)(mid * (ULONG)H / sh);
+    LONG cols, c;
     WORD x, y;
 
     if (cap_d < 1) cap_d = 1;
     if (mid_d < 1) mid_d = 1;
     if (2 * cap_d > W) cap_d = W / 2;
-    for (x = 0; x < W; x++) {
-        ULONG sx0, sx1;
-        if (x < cap_d || x >= W - cap_d) {
-            ULONG at = (ULONG)(x < cap_d ? x : x - (W - cap_d));
-            ULONG base = x < cap_d ? 0 : sw - cap;
-            sx0 = base + at * cap / (ULONG)cap_d;
-            sx1 = base + (at + 1) * cap / (ULONG)cap_d;
-        } else {
-            ULONG at = (ULONG)((x - cap_d) % mid_d);
-            sx0 = cap + at * mid / (ULONG)mid_d;
-            sx1 = cap + (at + 1) * mid / (ULONG)mid_d;
-        }
-        if (sx1 <= sx0) sx1 = sx0 + 1;
-        for (y = 0; y < H; y++) {
-            ULONG sy0 = (ULONG)y * sh / (ULONG)H, sy1 = (ULONG)(y + 1) * sh / (ULONG)H;
-            ULONG r = 0, g = 0, b = 0, a = 0, n, sx, sy, inv;
-            UBYTE *dp = dk->work_rgb + ((ULONG)y * (ULONG)W + (ULONG)x) * 3UL;
-            if (sy1 <= sy0) sy1 = sy0 + 1;
-            n = (sx1 - sx0) * (sy1 - sy0);
-            for (sy = sy0; sy < sy1; sy++) {
-                const UBYTE *s = bp->skin_argb + (sy * sw + sx0) * 4UL;
-                for (sx = sx0; sx < sx1; sx++, s += 4) {
-                    ULONG sa = s[0];
-                    a += sa;
-                    r += s[1] * sa;
-                    g += s[2] * sa;
-                    b += s[3] * sa;
-                }
+    if (cap_d < 1) return;
+    cols = 2 * cap_d + mid_d;
+
+    if (dk->skin_strip && (dk->strip_h != H || dk->strip_cap != cap_d || dk->strip_mid != mid_d)) {
+        FreeVec(dk->skin_strip);
+        dk->skin_strip = NULL;
+    }
+    if (!dk->skin_strip) {
+        dk->skin_strip = (UWORD *)AllocVec((ULONG)cols * (ULONG)H * 8UL, MEMF_PUBLIC);
+        if (dk->skin_strip) {
+            UWORD *out = dk->skin_strip;
+            for (y = 0; y < H; y++) {
+                for (c = 0; c < cols; c++, out += 4) skin_col(bp, (ULONG)c, (ULONG)cap_d, (ULONG)mid_d, (ULONG)y, (ULONG)H, out);
             }
-            if (!a) continue;
-            inv = 255UL - a / n;
-            dp[0] = (UBYTE)((r / n + (ULONG)dp[0] * inv) / 255UL);
-            dp[1] = (UBYTE)((g / n + (ULONG)dp[1] * inv) / 255UL);
-            dp[2] = (UBYTE)((b / n + (ULONG)dp[2] * inv) / 255UL);
+            dk->strip_h = H;
+            dk->strip_cap = cap_d;
+            dk->strip_mid = mid_d;
+        }
+    }
+
+    for (y = 0; y < H; y++) {
+        UBYTE *dp = dk->work_rgb + (ULONG)y * (ULONG)W * 3UL;
+        const UWORD *row = dk->skin_strip ? dk->skin_strip + (ULONG)y * (ULONG)cols * 4UL : NULL;
+        c = 0;
+        for (x = 0; x < W; x++, dp += 3) {
+            UWORD px[4];
+            const UWORD *s = px;
+            if (x == W - cap_d) c = cap_d + mid_d;
+            else if (x > cap_d && x < W - cap_d && c == cap_d + mid_d) c = cap_d;
+            if (row) s = row + c * 4;
+            else skin_col(bp, (ULONG)c, (ULONG)cap_d, (ULONG)mid_d, (ULONG)y, (ULONG)H, px);
+            c++;
+            if (s[3] == 255 && !(s[0] | s[1] | s[2])) continue;
+            dp[0] = (UBYTE)rt_div255(s[0] + (ULONG)dp[0] * s[3]);
+            dp[1] = (UBYTE)rt_div255(s[1] + (ULONG)dp[1] * s[3]);
+            dp[2] = (UBYTE)rt_div255(s[2] + (ULONG)dp[2] * s[3]);
         }
     }
 }
 
 static void build_bg_into_work_p(McDock *dk, const McBgParams *bp, WORD W, WORD H) {
-    ULONG a, inv_a;
+    ULONG a;
     ULONG pixels = (ULONG)W * (ULONG)H;
     ULONG i;
     UBYTE op = bp->opacity;
@@ -2217,18 +2283,15 @@ static void build_bg_into_work_p(McDock *dk, const McBgParams *bp, WORD W, WORD 
     } else {
         if (!have_bg) op = 100;
         a = ((ULONG)op * 255UL) / 100UL;
-        inv_a = 255UL - a;
 
         if (have_bg && a < 255) {
             const UBYTE *src = bp->bg_raw_rgb;
             UBYTE *dst = dk->work_rgb;
-            ULONG tr_a = (ULONG)bp->tint_r * a;
-            ULONG tg_a = (ULONG)bp->tint_g * a;
-            ULONG tb_a = (ULONG)bp->tint_b * a;
+            make_tint(bp, a);
             for (i = 0; i < pixels; i++) {
-                dst[0] = (UBYTE)((tr_a + (ULONG)src[0] * inv_a) / 255UL);
-                dst[1] = (UBYTE)((tg_a + (ULONG)src[1] * inv_a) / 255UL);
-                dst[2] = (UBYTE)((tb_a + (ULONG)src[2] * inv_a) / 255UL);
+                dst[0] = g_tint[0][src[0]];
+                dst[1] = g_tint[1][src[1]];
+                dst[2] = g_tint[2][src[2]];
                 src += 3;
                 dst += 3;
             }
@@ -2266,9 +2329,9 @@ static void blend_rgba_onto_work(UBYTE *work, WORD W, WORD H, WORD dx, WORD dy,
                 dp[0] = sp[0]; dp[1] = sp[1]; dp[2] = sp[2];
             } else {
                 inv = 255UL - a;
-                r = (ULONG)sp[0] + ((ULONG)dp[0] * inv) / 255UL;
-                g = (ULONG)sp[1] + ((ULONG)dp[1] * inv) / 255UL;
-                b = (ULONG)sp[2] + ((ULONG)dp[2] * inv) / 255UL;
+                r = (ULONG)sp[0] + rt_div255((ULONG)dp[0] * inv);
+                g = (ULONG)sp[1] + rt_div255((ULONG)dp[1] * inv);
+                b = (ULONG)sp[2] + rt_div255((ULONG)dp[2] * inv);
                 dp[0] = (UBYTE)((r > 255UL) ? 255UL : r);
                 dp[1] = (UBYTE)((g > 255UL) ? 255UL : g);
                 dp[2] = (UBYTE)((b > 255UL) ? 255UL : b);
@@ -2325,9 +2388,9 @@ static void shade_rect_in_work(UBYTE *work, WORD W, WORD H,
     for (y = y0; y <= y1; y++) {
         UBYTE *dp = work + ((ULONG)y * (ULONG)W + (ULONG)x0) * 3UL;
         for (x = x0; x <= x1; x++) {
-            dp[0] = (UBYTE)(((ULONG)tr * alpha + (ULONG)dp[0] * inv) / 255UL);
-            dp[1] = (UBYTE)(((ULONG)tg * alpha + (ULONG)dp[1] * inv) / 255UL);
-            dp[2] = (UBYTE)(((ULONG)tb * alpha + (ULONG)dp[2] * inv) / 255UL);
+            dp[0] = (UBYTE)rt_div255((ULONG)tr * alpha + (ULONG)dp[0] * inv);
+            dp[1] = (UBYTE)rt_div255((ULONG)tg * alpha + (ULONG)dp[1] * inv);
+            dp[2] = (UBYTE)rt_div255((ULONG)tb * alpha + (ULONG)dp[2] * inv);
             dp += 3;
         }
     }
@@ -2544,17 +2607,17 @@ static void draw_sep_image(McDock *dk, struct RastPort *rp, BOOL vertical, WORD 
                 for (i = t0; i < t1; i++) {
                     const UBYTE *p = dk->sep_argb + (vertical ? j * dk->sep_w + i : i * dk->sep_w + j) * 4;
                     sa += p[0];
-                    sr += (ULONG)p[1] * p[0] / 255;
-                    sg += (ULONG)p[2] * p[0] / 255;
-                    sb += (ULONG)p[3] * p[0] / 255;
+                    sr += rt_div255((ULONG)p[1] * p[0]);
+                    sg += rt_div255((ULONG)p[2] * p[0]);
+                    sb += rt_div255((ULONG)p[3] * p[0]);
                     n++;
                 }
             }
             if (!n) continue;
             sa /= n;
-            d[0] = (UBYTE)(sr / n + (ULONG)d[0] * (255 - sa) / 255);
-            d[1] = (UBYTE)(sg / n + (ULONG)d[1] * (255 - sa) / 255);
-            d[2] = (UBYTE)(sb / n + (ULONG)d[2] * (255 - sa) / 255);
+            d[0] = (UBYTE)(sr / n + rt_div255((ULONG)d[0] * (255 - sa)));
+            d[1] = (UBYTE)(sg / n + rt_div255((ULONG)d[1] * (255 - sa)));
+            d[2] = (UBYTE)(sb / n + rt_div255((ULONG)d[2] * (255 - sa)));
         }
     }
     gfx_write_rgb(rgb, (UWORD)(rw * 3), rp, (UWORD)x, (UWORD)y, (UWORD)rw, (UWORD)rh);
@@ -3174,7 +3237,7 @@ static void draw_knob(McDock *dk, struct RastPort *rp, WORD W, WORD H, ULONG pen
     add_dhit(dk, x0, y0, x1, y1, DHIT_FOLD, 0);
 }
 
-static void render_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
+static void draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
     int i, n;
     int pin_vis;
     UWORD isz;
@@ -3715,6 +3778,12 @@ static void render_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H)
     }
     if (has_knob(dk)) draw_knob(dk, rp, W, H, txt_pen);
 #undef cached
+}
+
+static void render_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
+    ULONG t0 = perf_now();
+    draw_dock_into_rp(dk, rp, W, H);
+    perf_end(PERF_DOCK, t0);
 }
 
 #define DROP_MARK_HALF 5
@@ -4278,6 +4347,7 @@ static void dock_slide(McDock *dk, BOOL in) {
     static const UBYTE speed_frames[4] = { 18, 8, 4, 0 };
     WORD frames = speed_frames[dk->cfg->dock_slide & 3];
 
+    if (dk->cfg->fast_draw) return;
     if (!frames || !dk->win || !dk->under_bm || !dk->bf.bm) return;
     W = dk->win->Width;
     H = dk->win->Height;
@@ -4304,6 +4374,7 @@ static void dock_slide(McDock *dk, BOOL in) {
         /* eases out on the way in, speeds up on the way out */
         LONG rest = in ? frames - f : f;
         WORD off = (WORD)((LONG)len * rest * rest / ((LONG)frames * frames));
+        ULONG t0 = perf_now(), late;
         WORD sx = 0, sy = 0;
 
         if (dk->cfg->dock_pos == MC_DOCK_BOTTOM) sy = off;
@@ -4323,6 +4394,9 @@ static void dock_slide(McDock *dk, BOOL in) {
             }
             BltBitMapRastPort(tmp, 0, 0, dk->win->RPort, 0, 0, (UWORD)W, (UWORD)H, 0xC0);
         }
+        /* on a slow Amiga fewer steps, so that it takes no longer than elsewhere */
+        late = perf_ms(t0) / 20;
+        if (late && f < frames) f = (f + (LONG)late < frames) ? (WORD)(f + late) : (WORD)(frames - 1);
         Delay(1);
     }
 
@@ -4767,7 +4841,7 @@ static void morph_set_bg(McDock *dk, UBYTE *buf, WORD x, WORD y, WORD w, WORD h)
 /* Brings the open Dock to dk->groups. `fresh` takes the background anew, for when a
  * window behind the Dock has changed; that needs the old Dock gone for two frames.
  * FALSE means nothing was done and the caller has to reopen it. */
-static BOOL dock_morph(McDock *dk, const McMorphItem *old_it, int old_n, BOOL fresh) {
+static BOOL morph_dock(McDock *dk, const McMorphItem *old_it, int old_n, BOOL fresh) {
     WORD ox, oy, ow, oh, nx, ny, nw, nh, ux, uy, uw, uh;
     UBYTE *under = NULL, *out = NULL, *oldimg = NULL, *newimg = NULL, *newbg = NULL;
     UBYTE *oldpanel = NULL, *newpanel = NULL, *crop = NULL;
@@ -4778,6 +4852,7 @@ static BOOL dock_morph(McDock *dk, const McMorphItem *old_it, int old_n, BOOL fr
     struct TagItem tags[9];
     ULONG osize, nsize, usize, lock;
     int new_n, k, i, j, frames = MC_MORPH_FRAMES;
+    BOOL quick;
     BOOL used[MAX_DOCK_HITS];
     BOOL done = FALSE;
 
@@ -4825,6 +4900,10 @@ static BOOL dock_morph(McDock *dk, const McMorphItem *old_it, int old_n, BOOL fr
     uy = (oy < ny) ? oy : ny;
     uw = (WORD)(((ox + ow > nx + nw) ? ox + ow : nx + nw) - ux);
     uh = (WORD)(((oy + oh > ny + nh) ? oy + oh : ny + nh) - uy);
+    /* nothing moves, or no time for it: only the new Dock, without the steps */
+    quick = perf_quick() || (nx == ox && ny == oy && nw == ow && nh == oh &&
+                             !morph_items_differ(dk, old_it, old_n));
+    if (quick) frames = 1;
     osize = (ULONG)ow * (ULONG)oh * 3UL;
     usize = (ULONG)uw * (ULONG)uh * 3UL;
     under    = (UBYTE *)AllocVec(usize, MEMF_PUBLIC);
@@ -4840,10 +4919,12 @@ static BOOL dock_morph(McDock *dk, const McMorphItem *old_it, int old_n, BOOL fr
     trp.BitMap = tmp;
 
     /* the empty old panel, read back through a screen bitmap like the Dock itself */
-    morph_panel(dk, dk->bg_raw_rgb, ow, oh);
-    if (!dk->work_rgb) goto cleanup;
-    gfx_write_rgb(dk->work_rgb, (UWORD)((ULONG)ow * 3UL), &trp, 0, 0, (UWORD)ow, (UWORD)oh);
-    morph_read(dk, tmp, oldpanel, 0, 0, ow, oh);
+    if (!quick) {
+        morph_panel(dk, dk->bg_raw_rgb, ow, oh);
+        if (!dk->work_rgb) goto cleanup;
+        gfx_write_rgb(dk->work_rgb, (UWORD)((ULONG)ow * 3UL), &trp, 0, 0, (UWORD)ow, (UWORD)oh);
+        morph_read(dk, tmp, oldpanel, 0, 0, ow, oh);
+    }
 
     morph_read(dk, NULL, oldimg, ox, oy, ow, oh);
     if (fresh) {
@@ -4884,9 +4965,11 @@ static BOOL dock_morph(McDock *dk, const McMorphItem *old_it, int old_n, BOOL fr
     WaitBlit();
     morph_read(dk, dk->bf.bm, newimg, 0, 0, nw, nh);
     new_n = morph_snapshot(dk, g_morph_new);
-    morph_panel(dk, dk->bg_raw_rgb, nw, nh);
-    gfx_write_rgb(dk->work_rgb, (UWORD)((ULONG)nw * 3UL), &trp, 0, 0, (UWORD)nw, (UWORD)nh);
-    morph_read(dk, tmp, newpanel, 0, 0, nw, nh);
+    if (!quick) {
+        morph_panel(dk, dk->bg_raw_rgb, nw, nh);
+        gfx_write_rgb(dk->work_rgb, (UWORD)((ULONG)nw * 3UL), &trp, 0, 0, (UWORD)nw, (UWORD)nh);
+        morph_read(dk, tmp, newpanel, 0, 0, nw, nh);
+    }
 
     if (nx == ox && ny == oy && nw == ow && nh == oh && old_n == new_n) {
         for (i = 0; i < new_n && g_morph_new[i].id == old_it[i].id; i++) { }
@@ -4894,6 +4977,7 @@ static BOOL dock_morph(McDock *dk, const McMorphItem *old_it, int old_n, BOOL fr
     }
 
     for (k = 1; cover && k <= frames; k++) {
+        ULONG t0 = perf_now();
         LONG e = 256L - ((LONG)(frames - k) * (frames - k) * 256L) / ((LONG)frames * frames);
         CopyMem(under, out, usize);
         if (k == frames) {
@@ -4931,6 +5015,7 @@ static BOOL dock_morph(McDock *dk, const McMorphItem *old_it, int old_n, BOOL fr
             }
         }
         gfx_write_rgb(out, (UWORD)((ULONG)uw * 3UL), cover->RPort, 0, 0, (UWORD)uw, (UWORD)uh);
+        if (perf_end(PERF_STEP, t0) > 60 && k < frames - 1) k = frames - 1;   /* too slow to look like moving */
         if (k < frames) Delay(1);
     }
 
@@ -4986,6 +5071,13 @@ cleanup:
     if (newimg) FreeVec(newimg);
     if (newpanel) FreeVec(newpanel);
     if (newbg) FreeVec(newbg);
+    return done;
+}
+
+static BOOL dock_morph(McDock *dk, const McMorphItem *old_it, int old_n, BOOL fresh) {
+    ULONG t0 = perf_now();
+    BOOL done = morph_dock(dk, old_it, old_n, fresh);
+    perf_end(PERF_CHANGE, t0);
     return done;
 }
 
@@ -6464,6 +6556,7 @@ static void dock_menu_at(McDock *dk, WORD mx, WORD my) {
     static struct McDockMenu plug_menu;
     const DockHit *hb;
     McPopupContext ctx;
+    ULONG t0 = perf_now();
 
     if (dk->move_pick_active) {
         dk->move_pick_active = FALSE;
@@ -6549,6 +6642,7 @@ static void dock_menu_at(McDock *dk, WORD mx, WORD my) {
                     (WORD)(dk->win->LeftEdge + mx),
                     (WORD)(dk->win->TopEdge + my),
                     dk->cfg, &ctx);
+    perf_end(PERF_MENU, t0);
 }
 
 static void subdock_menu_xy(McDock *dk, WORD mx, WORD my);
@@ -6968,6 +7062,9 @@ BOOL dock_handle_popup_events(McDock *dk, McDockActions *out_actions) {
             break;
         case PM_ACT_REFRESH_BG:
             dock_reopen_fresh_bg(dk);
+            break;
+        case PM_ACT_ABOUT:
+            if (out_actions) out_actions->about = TRUE;
             break;
         case PM_ACT_OPEN_PREFS:
             if (out_actions) out_actions->open_prefs = TRUE;

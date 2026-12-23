@@ -5,6 +5,12 @@
 #include <exec/lists.h>
 #include <exec/nodes.h>
 
+/* v / 255 for v up to 65789, without a division. */
+static __inline__ ULONG rt_div255(ULONG v) {
+    v++;
+    return (v + (v >> 8)) >> 8;
+}
+
 struct TagItem;
 struct Window;
 struct MsgPort;

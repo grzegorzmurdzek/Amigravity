@@ -580,7 +580,7 @@ static BOOL draw_picture(McScreenBar *sb, struct RastPort *rp, int bit, WORD x, 
                     s = ic.rgba_large + ((ULONG)(yy - oy) * sz + (xx - ox)) * 4;
                 }
                 for (c = 0; c < 3; c++) {
-                    ULONG v = s ? s[c] + bg[c] * (255UL - s[3]) / 255UL : bg[c];
+                    ULONG v = s ? s[c] + rt_div255(bg[c] * (255UL - s[3])) : bg[c];
                     d[c] = (UBYTE)(v > 255UL ? 255UL : v);
                 }
             }
@@ -937,6 +937,9 @@ void screenbar_handle_popup_events(McScreenBar *sb, McScreenBarActions *out_act)
             break;
         case PM_ACT_SB_TOGGLE_DOCK:
             out_act->toggle_dock = TRUE;
+            break;
+        case PM_ACT_ABOUT:
+            out_act->about = TRUE;
             break;
         case PM_ACT_OPEN_PREFS:
             out_act->open_prefs = TRUE;

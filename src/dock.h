@@ -169,6 +169,9 @@ typedef struct McDock {
     char skin_path[160];        /* the skin picture, as ARGB */
     UBYTE *skin_argb;
     UWORD skin_w, skin_h;
+    UWORD *skin_strip;          /* the skin at the height of the Dock, see skin_px() */
+    WORD strip_h;
+    LONG strip_cap, strip_mid;
     UBYTE skin_lum;             /* how light it is, for the labels */
 
     char sep_loaded_path[160];  /* the separator picture, as ARGB */
@@ -305,6 +308,7 @@ typedef struct McDock {
 typedef struct McDockActions {
     BOOL toggle_mc;
     BOOL open_prefs;
+    BOOL about;
     BOOL quit_app;
     BOOL toggle_bar;   /* screen bar icons on or off */
     BOOL toggle_mc_icon; /* the Ops icon in the main Dock on or off */

@@ -557,6 +557,7 @@ static void collect(McDockActions *out, const McDockActions *act, int id) {
     if (act->remove_dock) out->remove_dock_id = (UBYTE)id;
     if (act->toggle_mc) out->toggle_mc = TRUE;
     if (act->open_prefs) out->open_prefs = TRUE;
+    if (act->about) out->about = TRUE;
     if (act->quit_app) out->quit_app = TRUE;
     if (act->toggle_bar) out->toggle_bar = TRUE;
 }

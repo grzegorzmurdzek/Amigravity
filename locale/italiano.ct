@@ -905,3 +905,21 @@ Chiudere prima la finestra delle Preferenze.
 MC_MSG_GRP_GROUP_BG
 Sfondo
 ;
+MC_MSG_LBL_FAST
+Disegno veloce:
+;
+MC_MSG_ABOUT
+Informazioni su Amigravity...
+;
+MC_MSG_ABOUT_WHAT
+Dock e panoramica delle finestre per AmigaOS 3.x
+;
+MC_MSG_ABOUT_AUTHOR
+Autore:
+;
+MC_MSG_ABOUT_LICENCE
+Licenza:
+;
+MC_MSG_ABOUT_PAGE
+Pagina:
+;

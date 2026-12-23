@@ -905,3 +905,21 @@ Stäng fönstret Inställningar först.
 MC_MSG_GRP_GROUP_BG
 Bakgrund
 ;
+MC_MSG_LBL_FAST
+Snabb ritning:
+;
+MC_MSG_ABOUT
+Om Amigravity...
+;
+MC_MSG_ABOUT_WHAT
+Dock och fönsteröversikt för AmigaOS 3.x
+;
+MC_MSG_ABOUT_AUTHOR
+Upphovsman:
+;
+MC_MSG_ABOUT_LICENCE
+Licens:
+;
+MC_MSG_ABOUT_PAGE
+Sida:
+;

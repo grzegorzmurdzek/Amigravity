@@ -1,4 +1,5 @@
 #include "prefs_mui.h"
+#include "version.h"
 #include "dock_plug.h"
 #include "docks.h"
 #include "mc_locale.h"
@@ -44,6 +45,7 @@ enum {
     RET_PREFS_LASTSAVED,
     RET_PREFS_RESTORE,
     RET_PREFS_TEST,
+    RET_PREFS_ABOUT,
     RET_PREFS_PICK_BAR   /* and the two after it */
 };
 
@@ -452,6 +454,90 @@ static APTR make_plain_group(BOOL horiz, BOOL same, UWORD weight, const APTR *ki
     for (i = 0; i < n && k < 13; i++) { t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)kids[i]; }
     t[k].ti_Tag = TAG_DONE; t[k].ti_Data = 0;
     return MUI_NewObjectA(MUIC_Group, t);
+}
+
+/* "About": over the open preferences, or a window of its own, or without MUI
+ * the system's requester. */
+void prefs_mui_about(void) {
+    char text[420];
+    BOOL mui;
+    APTR a[2], btn, win, app = NULL;
+
+    if (!UtilityBase) UtilityBase = OpenLibrary((CONST_STRPTR)"utility.library", 37);
+    if (!MUIMasterBase) MUIMasterBase = OpenLibrary((CONST_STRPTR)MUIMASTER_NAME, MUIMASTER_VMIN);
+    mui = (BOOL)(MUIMasterBase && UtilityBase);
+
+    rt_strncpy(text, mui ? "\033c\033b" : "", sizeof(text));
+    rt_strcat_safe(text, "Amigravity " MC_VERSION, sizeof(text));
+    rt_strcat_safe(text, mui ? "\033n\n" : "\n", sizeof(text));
+    rt_strcat_safe(text, MC_DATE "\n\n", sizeof(text));
+    rt_strcat_safe(text, mc_str(MC_MSG_ABOUT_WHAT), sizeof(text));
+    rt_strcat_safe(text, "\n\n", sizeof(text));
+    rt_strcat_safe(text, mc_str(MC_MSG_ABOUT_AUTHOR), sizeof(text));
+    rt_strcat_safe(text, " " MC_AUTHOR "\n", sizeof(text));
+    rt_strcat_safe(text, mc_str(MC_MSG_ABOUT_LICENCE), sizeof(text));
+    rt_strcat_safe(text, " MIT\n", sizeof(text));
+    rt_strcat_safe(text, mc_str(MC_MSG_ABOUT_PAGE), sizeof(text));
+    rt_strcat_safe(text, " " MC_PAGE, sizeof(text));
+
+    if (mui && !g_app_exists) {
+        struct TagItem t[6];
+        t[0].ti_Tag = MUIA_Frame;         t[0].ti_Data = MUIV_Frame_Text;
+        t[1].ti_Tag = MUIA_Background;    t[1].ti_Data = MUII_TextBack;
+        t[2].ti_Tag = MUIA_InnerLeft;     t[2].ti_Data = 16;
+        t[3].ti_Tag = MUIA_InnerRight;    t[3].ti_Data = 16;
+        t[4].ti_Tag = MUIA_Text_Contents; t[4].ti_Data = (ULONG)text;
+        t[5].ti_Tag = TAG_DONE;           t[5].ti_Data = 0;
+        a[0] = MUI_NewObjectA(MUIC_Text, t);
+        btn = make_button(mc_str(MC_MSG_BTN_OK));
+        a[1] = btn;
+        t[0].ti_Tag = MUIA_Window_Title;      t[0].ti_Data = (ULONG)"Amigravity";
+        t[1].ti_Tag = MUIA_Window_ID;         t[1].ti_Data = 0x4D434142UL;
+        t[2].ti_Tag = MUIA_Window_RootObject; t[2].ti_Data = (ULONG)make_plain_group(FALSE, FALSE, 100, a, 2);
+        t[3].ti_Tag = TAG_DONE;               t[3].ti_Data = 0;
+        win = MUI_NewObjectA(MUIC_Window, t);
+        t[0].ti_Tag = MUIA_Application_Title;  t[0].ti_Data = (ULONG)"Amigravity Prefs";
+        t[1].ti_Tag = MUIA_Application_Base;   t[1].ti_Data = (ULONG)"MCABOUT";
+        t[2].ti_Tag = MUIA_Application_Window; t[2].ti_Data = (ULONG)win;
+        app = MUI_NewObjectA(MUIC_Application, t);
+        if (app && win) {
+            mui_notify_retid(win, MUIA_Window_CloseRequest, TRUE, app, RET_PREFS_CANCEL);
+            mui_notify_retid(btn, MUIA_Pressed, FALSE, app, RET_PREFS_CANCEL);
+            set_mui_attr(win, MUIA_Window_ActiveObject, (ULONG)btn);
+            set_mui_attr(win, MUIA_Window_Open, TRUE);
+        }
+        if (app && win && get_mui_attr(win, MUIA_Window_Open)) {
+            ULONG sigs = 0;
+            struct MUIP_Application_NewInput ni;
+            ni.MethodID = MUIM_Application_NewInput;
+            ni.signal = (LONGBITS *)&sigs;
+            for (;;) {
+                ULONG ret = CallHookPkt(&OCLASS(app)->cl_Dispatcher, app, &ni);
+                if (ret == RET_PREFS_CANCEL || ret == (ULONG)MUIV_Application_ReturnID_Quit) break;
+                if (ret) {
+                    sigs = 0;
+                } else if (sigs) {
+                    sigs = Wait(sigs | SIGBREAKF_CTRL_C);
+                    if (sigs & SIGBREAKF_CTRL_C) {
+                        SetSignal(SIGBREAKF_CTRL_C, SIGBREAKF_CTRL_C);   /* it was for the Dock */
+                        break;
+                    }
+                } else {
+                    Delay(1);
+                }
+            }
+            set_mui_attr(win, MUIA_Window_Open, FALSE);
+        }
+        if (app) MUI_DisposeObject(app);
+    } else {
+        struct EasyStruct es;
+        es.es_StructSize = sizeof(es);
+        es.es_Flags = 0;
+        es.es_Title = (UBYTE *)"Amigravity";
+        es.es_TextFormat = (UBYTE *)text;
+        es.es_GadgetFormat = (UBYTE *)mc_str(MC_MSG_BTN_OK);
+        mc_easy_request(&es, NULL);
+    }
 }
 
 BOOL prefs_mui_edit_group(struct Screen *scr, McSubDock *sd) {
@@ -944,7 +1030,7 @@ static APTR make_page(APTR g1, APTR g2, APTR g3) {
 
 BOOL prefs_mui_open(McPrefsMui *pm) {
     int bar_i;
-    APTR mi_hide, mi_quit, mi_defaults, mi_lastsaved, mi_restore, menustrip;
+    APTR mi_about, mi_hide, mi_quit, mi_defaults, mi_lastsaved, mi_restore, menustrip;
     static const char *sec_titles[8];
     APTR sec_pages[7];
     int n_sec = 0;
@@ -1135,6 +1221,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     pm->chk_labels      = make_check(pm->live_cfg->dock_show_labels);
     pm->chk_tooltip     = make_check(pm->live_cfg->dock_tooltip);
     pm->chk_fold        = make_check(pm->live_cfg->dock_fold);
+    pm->chk_fast        = make_check(pm->live_cfg->fast_draw);
     pm->chk_clock       = make_check(pm->live_cfg->dock_launch_clock);
     pm->sld_lift        = make_slider(-16, 16, pm->live_cfg->dock_skin_lift);
     pm->chk_ops_refresh = make_check(pm->live_cfg->ops_refresh);
@@ -1230,6 +1317,8 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
         add_child(t, &k, pm->cyc_vis, !extra);
         add_child(t, &k, make_label2(mc_str(MC_MSG_LBL_SLIDE)), !extra);
         add_child(t, &k, pm->cyc_slide, !extra);
+        add_child(t, &k, make_label(mc_str(MC_MSG_LBL_FAST)), !extra);
+        add_child(t, &k, make_left_row(pm->chk_fast), !extra);
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_FOLD));
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pm->chk_fold);
         t[k].ti_Tag = TAG_DONE;                t[k++].ti_Data = 0;
@@ -1604,6 +1693,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     }
 
     /* The menus and keys the Amiga style guide gives a commodity's settings window. */
+    mi_about     = make_menu_item(mc_str(MC_MSG_ABOUT), "?");
     mi_hide      = make_menu_item(mc_str(MC_MSG_MENU_HIDE), "H");
     mi_quit      = make_menu_item(mc_str(MC_MSG_MENU_QUIT), "Q");
     mi_defaults  = make_menu_item(mc_str(MC_MSG_MENU_DEFAULTS), "D");
@@ -1612,7 +1702,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     {
         struct TagItem t[3];
         t[0].ti_Tag = MUIA_Family_Child;
-        t[0].ti_Data = (ULONG)make_menu(mc_str(MC_MSG_MENU_PROJECT), mi_hide, mi_quit, NULL);
+        t[0].ti_Data = (ULONG)make_menu(mc_str(MC_MSG_MENU_PROJECT), mi_about, mi_hide, mi_quit);
         t[1].ti_Tag = MUIA_Family_Child;
         t[1].ti_Data = (ULONG)make_menu(mc_str(MC_MSG_MENU_EDIT), mi_defaults, mi_lastsaved, mi_restore);
         t[2].ti_Tag = TAG_DONE; t[2].ti_Data = 0;
@@ -1622,8 +1712,8 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     {
         struct TagItem at[8];
         at[0].ti_Tag = MUIA_Application_Title;   at[0].ti_Data = (ULONG)"Amigravity Prefs";
-        at[1].ti_Tag = MUIA_Application_Version; at[1].ti_Data = (ULONG)"$VER: Amigravity 1.3.1 (23.12.2026)";
-        at[2].ti_Tag = MUIA_Application_Author;  at[2].ti_Data = (ULONG)"Amigravity";
+        at[1].ti_Tag = MUIA_Application_Version; at[1].ti_Data = (ULONG)MC_VERTAG;
+        at[2].ti_Tag = MUIA_Application_Author;  at[2].ti_Data = (ULONG)MC_AUTHOR;
         at[3].ti_Tag = MUIA_Application_Base;    at[3].ti_Data = (ULONG)"AMIGRAVITY";
         at[4].ti_Tag = MUIA_Application_Window;  at[4].ti_Data = (ULONG)pm->win;
         at[5].ti_Tag = menustrip ? MUIA_Application_Menustrip : TAG_IGNORE;
@@ -1640,6 +1730,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
 
     mui_notify_retid(pm->win, MUIA_Window_CloseRequest, TRUE, pm->app, RET_PREFS_CANCEL);
     if (menustrip) {
+        mui_notify_retid(mi_about, MUIA_Menuitem_Trigger, MUIV_EveryTime, pm->app, RET_PREFS_ABOUT);
         mui_notify_retid(mi_hide, MUIA_Menuitem_Trigger, MUIV_EveryTime, pm->app, RET_PREFS_CANCEL);
         mui_notify_retid(mi_quit, MUIA_Menuitem_Trigger, MUIV_EveryTime, pm->app, RET_PREFS_QUIT);
         mui_notify_retid(mi_defaults, MUIA_Menuitem_Trigger, MUIV_EveryTime, pm->app, RET_PREFS_DEFAULTS);
@@ -1672,6 +1763,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     mui_notify_retid(pm->chk_labels, MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
     mui_notify_retid(pm->chk_tooltip, MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
     mui_notify_retid(pm->chk_fold, MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->chk_fast, MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
     mui_notify_retid(pm->chk_clock, MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
     mui_notify_retid(pm->sld_lift, MUIA_Slider_Level, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
     mui_notify_retid(pm->chk_ops_refresh, MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
@@ -1845,6 +1937,7 @@ static void read_widgets_to_cfg(McPrefsMui *pm, McConfig *cfg, BOOL *popkey_chan
     cfg->dock_show_labels        = (BOOL)get_mui_attr(pm->chk_labels, MUIA_Selected);
     cfg->dock_tooltip            = (BOOL)get_mui_attr(pm->chk_tooltip, MUIA_Selected);
     cfg->dock_fold               = (BOOL)get_mui_attr(pm->chk_fold, MUIA_Selected);
+    cfg->fast_draw               = (BOOL)get_mui_attr(pm->chk_fast, MUIA_Selected);
     cfg->dock_launch_clock       = (BOOL)get_mui_attr(pm->chk_clock, MUIA_Selected);
     cfg->dock_skin_lift          = (BYTE)(LONG)get_mui_attr(pm->sld_lift, MUIA_Slider_Level);
     cfg->ops_refresh             = (BOOL)get_mui_attr(pm->chk_ops_refresh, MUIA_Selected);
@@ -2113,6 +2206,8 @@ void prefs_mui_handle(McPrefsMui *pm, ULONG recvd_sigs, McPrefsResult *out_res) 
         } else if (ret == RET_PREFS_PICK_SEP) {
             pick_separator_file(pm);
             need_preview = TRUE;
+        } else if (ret == RET_PREFS_ABOUT) {
+            prefs_mui_about();
         } else if (ret == RET_PREFS_PREVIEW) {
             need_preview = TRUE;
         } else if (ret == RET_PREFS_TEST) {

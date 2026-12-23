@@ -905,3 +905,21 @@ Bitte zuerst das Fenster Einstellungen schließen.
 MC_MSG_GRP_GROUP_BG
 Hintergrund
 ;
+MC_MSG_LBL_FAST
+Schnelles Zeichnen:
+;
+MC_MSG_ABOUT
+Über Amigravity...
+;
+MC_MSG_ABOUT_WHAT
+Dock und Fensterübersicht für AmigaOS 3.x
+;
+MC_MSG_ABOUT_AUTHOR
+Autor:
+;
+MC_MSG_ABOUT_LICENCE
+Lizenz:
+;
+MC_MSG_ABOUT_PAGE
+Seite:
+;

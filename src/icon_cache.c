@@ -794,9 +794,9 @@ static UBYTE *scale_to_rgba(const UBYTE *argb, UWORD w, UWORD h, UWORD sz) {
                     b += s[3] * sa;
                 }
             }
-            d[0] = (UBYTE)(r / count / 255UL);
-            d[1] = (UBYTE)(g / count / 255UL);
-            d[2] = (UBYTE)(b / count / 255UL);
+            d[0] = (UBYTE)rt_div255(r / count);
+            d[1] = (UBYTE)rt_div255(g / count);
+            d[2] = (UBYTE)rt_div255(b / count);
             d[3] = (UBYTE)(a / count);
         }
     }
@@ -821,7 +821,7 @@ static struct BitMap *flatten_rgba(const UBYTE *rgba, UWORD sz, struct Screen *s
             ULONG inv = 255UL - s[3];
             int c;
             for (c = 0; c < 3; c++) {
-                ULONG v = s[c] + (bg[c] >> 24) * inv / 255UL;
+                ULONG v = s[c] + rt_div255((bg[c] >> 24) * inv);
                 d[c] = (UBYTE)(v > 255UL ? 255UL : v);
             }
         }

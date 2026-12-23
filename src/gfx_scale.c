@@ -83,6 +83,8 @@ static __inline__ LONG cgx_WritePixelArray(void *base, APTR srcRect, UWORD srcX,
     return (LONG)_r_d0;
 }
 
+BOOL gfx_quick_scale;
+
 static BOOL scale_rtg_box_filter(struct BitMap *src_bm, UWORD src_w, UWORD src_h,
                                  struct BitMap *dst_bm, UWORD dst_w, UWORD dst_h) {
     struct RastPort src_rp, dst_rp;
@@ -122,6 +124,10 @@ static BOOL scale_rtg_box_filter(struct BitMap *src_bm, UWORD src_w, UWORD src_h
         UWORD s1 = (UWORD)(((ULONG)(dx + 1) * (ULONG)src_w) / (ULONG)dst_w);
         if (s1 <= s0) s1 = (UWORD)(s0 + 1);
         if (s1 > src_w) s1 = src_w;
+        if (gfx_quick_scale && s1 - s0 > 2) {
+            s0 = (UWORD)((s0 + s1) / 2 - 1);
+            s1 = (UWORD)(s0 + 2);
+        }
         sx0_tab[dx] = s0;
         sx1_tab[dx] = s1;
     }
@@ -139,6 +145,10 @@ static BOOL scale_rtg_box_filter(struct BitMap *src_bm, UWORD src_w, UWORD src_h
 
         if (sy1 <= sy0) sy1 = (UWORD)(sy0 + 1);
         if (sy1 > src_h) sy1 = src_h;
+        if (gfx_quick_scale) {      /* one line and two pixels of it stand for all */
+            sy0 = (UWORD)((sy0 + sy1) / 2);
+            sy1 = (UWORD)(sy0 + 1);
+        }
         strip_h = (UWORD)(sy1 - sy0);
         if (strip_h > max_strip_rows) strip_h = max_strip_rows;
 
@@ -335,6 +345,86 @@ BOOL gfx_build_rgba_from_bw(struct BitMap *bm_black, struct BitMap *bm_white,
     return TRUE;
 }
 
+/* One line of one bitplane: every pixel of the result is one of the source. */
+static void planar_line(const ULONG *src, ULONG *dst, const UWORD *at, const UBYTE *bit, UWORD dst_w) {
+    const UBYTE *s = (const UBYTE *)src;
+    UWORD left = dst_w;
+
+    while (left) {
+        UWORD n = (left > 32) ? 32 : left, k;
+        ULONG v = 0;
+        for (k = n; k; k--) {
+            v += v;
+            if (s[*at++] & *bit++) v++;
+        }
+        *dst++ = v << (32 - n);
+        left = (UWORD)(left - n);
+    }
+}
+
+#define PLANAR_MAX_LONGS 128
+
+/* words of 16 pixels; the lines of a bitplane need not end at a longword */
+static void copy_words(ULONG *to, const ULONG *from, UWORD words) {
+    UWORD k;
+    for (k = words >> 1; k; k--) *to++ = *from++;
+    if (words & 1) *(UWORD *)to = *(const UWORD *)from;
+}
+
+static ULONG plane_bytes(const struct BitMap *bm, ULONG flags) {
+    return (flags & BMF_INTERLEAVED) ? (ULONG)bm->BytesPerRow / bm->Depth : bm->BytesPerRow;
+}
+
+/* Smaller, for the Amiga's own bitplanes: BitMapScale() needs up to a second there. */
+static BOOL scale_planar(struct BitMap *src_bm, UWORD src_w, UWORD src_h,
+                         struct BitMap *dst_bm, UWORD dst_w, UWORD dst_h) {
+    ULONG line[PLANAR_MAX_LONGS], res[PLANAR_MAX_LONGS];
+    ULONG src_fl = GetBitMapAttr(src_bm, BMA_FLAGS), dst_fl = GetBitMapAttr(dst_bm, BMA_FLAGS);
+    UWORD words = (UWORD)(((ULONG)src_w + 15) / 16), dst_words = (UWORD)(((ULONG)dst_w + 15) / 16);
+    UWORD longs = (UWORD)((words + 1) / 2);
+    UWORD *at;
+    UBYTE *bit;
+    UWORD x, y;
+    int p;
+
+    if (!(src_fl & BMF_STANDARD) || !(dst_fl & BMF_STANDARD)) return FALSE;
+    if (src_bm->Depth != dst_bm->Depth || src_bm->Depth > 8 || longs > PLANAR_MAX_LONGS ||
+        dst_w > src_w || src_h > src_bm->Rows || dst_h > dst_bm->Rows ||
+        (ULONG)words * 2 > plane_bytes(src_bm, src_fl) ||
+        (ULONG)dst_words * 2 > plane_bytes(dst_bm, dst_fl)) return FALSE;
+    at = (UWORD *)AllocVec((ULONG)dst_w * 3, MEMF_PUBLIC);
+    if (!at) return FALSE;
+    bit = (UBYTE *)(at + dst_w);
+    for (x = 0; x < dst_w; x++) {
+        ULONG sx = ((ULONG)x * src_w + src_w / 2) / dst_w;
+        at[x] = (UWORD)(sx >> 3);
+        bit[x] = (UBYTE)(0x80 >> (sx & 7));
+    }
+    WaitBlit();
+    for (y = 0; y < dst_h; y++) {
+        ULONG sy = ((ULONG)y * src_h + src_h / 2) / dst_h;
+        for (p = 0; p < src_bm->Depth; p++) {
+            const ULONG *s = (const ULONG *)(src_bm->Planes[p] + sy * src_bm->BytesPerRow);
+            ULONG *d = (ULONG *)(dst_bm->Planes[p] + (ULONG)y * dst_bm->BytesPerRow);
+            ULONG first, other = 0;
+            UWORD k;
+            /* chip memory is slow: read it once */
+            copy_words(line, s, words);
+            first = line[0];
+            if (words & 1) line[words >> 1] = (line[words >> 1] & 0xFFFF0000UL) | (first & 0xFFFFUL);
+            for (k = 1; k < longs; k++) other |= line[k] ^ first;
+            if (!other && words > 1 && (first == 0 || first == 0xFFFFFFFFUL)) {
+                for (k = 0; k < (UWORD)((dst_words + 1) / 2); k++) res[k] = first;
+            } else {
+                planar_line(line, res, at, bit, dst_w);
+            }
+            copy_words(d, res, dst_words);
+        }
+    }
+    FreeVec(at);
+    return TRUE;
+}
+
 void gfx_scale_bitmap(struct BitMap *src_bm, UWORD src_w, UWORD src_h,
                       struct BitMap *dst_bm, UWORD dst_w, UWORD dst_h) {
     if (!src_bm || !dst_bm || src_w == 0 || src_h == 0 || dst_w == 0 || dst_h == 0) return;
@@ -346,7 +436,8 @@ void gfx_scale_bitmap(struct BitMap *src_bm, UWORD src_w, UWORD src_h,
     }
 
     if (dst_w <= src_w && dst_h <= src_h &&
-        scale_rtg_box_filter(src_bm, src_w, src_h, dst_bm, dst_w, dst_h)) {
+        (scale_rtg_box_filter(src_bm, src_w, src_h, dst_bm, dst_w, dst_h) ||
+         scale_planar(src_bm, src_w, src_h, dst_bm, dst_w, dst_h))) {
         return;
     }
 

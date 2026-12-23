@@ -1,4 +1,5 @@
 #include "overlay.h"
+#include "version.h"
 #include "mc_locale.h"
 #include "gfx_scale.h"
 #include "amiga_rt.h"
@@ -1023,7 +1024,7 @@ BOOL overlay_open(McOverlay *ov) {
     tags[6].ti_Tag  = WA_MinHeight;     tags[6].ti_Data  = 240;
     tags[7].ti_Tag  = WA_MaxWidth;      tags[7].ti_Data  = (ULONG)scr->Width;
     tags[8].ti_Tag  = WA_MaxHeight;     tags[8].ti_Data  = (ULONG)scr->Height;
-    tags[9].ti_Tag  = WA_Title;         tags[9].ti_Data  = (ULONG)"Amigravity 1.3.1";
+    tags[9].ti_Tag  = WA_Title;         tags[9].ti_Data  = (ULONG)"Amigravity " MC_VERSION;
     tags[10].ti_Tag = WA_DragBar;       tags[10].ti_Data = TRUE;
     tags[11].ti_Tag = WA_CloseGadget;   tags[11].ti_Data = TRUE;
     tags[12].ti_Tag = WA_DepthGadget;   tags[12].ti_Data = TRUE;
