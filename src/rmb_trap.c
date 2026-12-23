@@ -18,7 +18,8 @@ static struct {
     struct Window *win; /* only compared by the input handler */
     struct Screen *scr;
     WORD x0, y0, x1, y1;
-} g_zones[2 + 4];   /* the main Dock, the screen bar, extra Docks */
+} g_zones[2 + 4 + 5];   /* the main Dock, the screen bar, extra Docks, their open groups */
+#define ZONE_SUB 6
 #define ZONES ((int)(sizeof(g_zones) / sizeof(g_zones[0])))
 
 static struct Task *g_task;
@@ -69,7 +70,7 @@ static BOOL takes_event(const struct InputEvent *ie) {
         for (i = 0; i < ZONES; i++) {
             const __typeof__(g_zones[0]) *z = &g_zones[i];
             if (!z->win || scr != z->scr || IntuitionBase->ActiveWindow == z->win) continue;
-            if (middle && i == 1) continue; /* the screen bar has no middle action */
+            if (middle && (i == 1 || i >= ZONE_SUB)) continue; /* no middle action there */
             x = scr->MouseX;
             y = scr->MouseY;
             if (x < z->x0 || x >= z->x1 || y < z->y0 || y >= z->y1) continue;
@@ -232,6 +233,10 @@ static void watch_zone(int slot, struct Window *win) {
 
 void rmb_trap_watch(int dock_id, struct Window *win) {
     watch_zone(dock_id ? 1 + dock_id : 0, win);
+}
+
+void rmb_trap_watch_sub(int dock_id, struct Window *win) {
+    watch_zone(ZONE_SUB + dock_id, win);
 }
 
 void rmb_trap_watch_bar(struct Window *win) {

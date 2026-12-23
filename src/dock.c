@@ -3954,6 +3954,7 @@ static void render_subdock(McDock *dk) {
 
 static void close_subdock(McDock *dk) {
     if (!dk->sub_open) return;
+    rmb_trap_watch_sub(dk->dock_id, NULL);
     dk->sub_bf.ready = FALSE;
     if (dk->sub_app_win && WorkbenchBase) {
         RemoveAppWindow(dk->sub_app_win);
@@ -4077,6 +4078,7 @@ static void open_subdock_at(McDock *dk, UBYTE id, WORD anchor_sx, WORD anchor_sy
     }
     dk->sub_open = TRUE;
     dk->sub_open_id = id;
+    rmb_trap_watch_sub(dk->dock_id, dk->sub_win);
     dk->sub_anchor_x = anchor_sx;
     dk->sub_anchor_y = anchor_sy;
     if (!pre_rendered || dk->sub_win->Width != sw || dk->sub_win->Height != sh) {
@@ -5493,6 +5495,7 @@ void dock_tick(McDock *dk, struct Window *ov_win, struct Window *prefs_win) {
     }
     if (layers_free) {
         rmb_trap_watch(dk->dock_id, dk->is_open ? dk->win : NULL);
+        rmb_trap_watch_sub(dk->dock_id, dk->sub_open ? dk->sub_win : NULL);
     }
     if (dk->knob_down) {
         if (dk->dock_id && --dk->knob_ticks <= 0) begin_knob_move(dk);
@@ -6398,9 +6401,15 @@ static void dock_menu_at(McDock *dk, WORD mx, WORD my) {
                     dk->cfg, &ctx);
 }
 
+static void subdock_menu_xy(McDock *dk, WORD mx, WORD my);
+
 void dock_handle_rmb(McDock *dk) {
     WORD mx, my;
     BOOL middle;
+    if (dk->sub_open && dk->sub_win && rmb_trap_take(dk->sub_win, &mx, &my, &middle)) {
+        subdock_menu_xy(dk, mx, my);
+        return;
+    }
     if (!dk->is_open || !rmb_trap_take(dk->win, &mx, &my, &middle)) return;
     if (middle) dock_middle_at(dk, mx, my);
     else dock_menu_at(dk, mx, my);
@@ -6655,12 +6664,18 @@ BOOL dock_handle_events(McDock *dk, McDockActions *out_actions) {
 
 static void add_program(McDock *dk);
 
+static void tell(McStrId text, int a, int b, int c);
+
 static void edit_item(McDock *dk, int idx) {
     McPinnedApp *p;
     McItemExtra x;
     char path[160];
 
     if (idx < 0 || idx >= dk->pinned_count) return;
+    if (prefs_mui_app_exists()) {
+        tell(MC_MSG_CLOSE_PREFS, 0, 0, 0);
+        return;
+    }
     p = &dk->pinned[idx];
     x = p->x;
     /* show what a click really opens */
@@ -6674,6 +6689,57 @@ static void edit_item(McDock *dk, int idx) {
     }
     pinned_save(dk);
     dock_reapply_layout_and_bg(dk, TRUE);
+}
+
+static void resize_and_render_subdock(McDock *dk);
+
+/* The settings window of a group; what it changes is seen at once. */
+static void edit_group(McDock *dk, UBYTE id) {
+    McSubDock *sd = find_subdock(dk, id);
+    int i;
+
+    if (!sd) return;
+    if (prefs_mui_app_exists()) {
+        tell(MC_MSG_CLOSE_PREFS, 0, 0, 0);
+        return;
+    }
+    if (sd->bg_mode == MC_SUBBG_INHERIT) {
+        /* start from what the group shows now */
+        sd->bg_r = dk->cfg->dock_bg_r;
+        sd->bg_g = dk->cfg->dock_bg_g;
+        sd->bg_b = dk->cfg->dock_bg_b;
+        sd->bg_opacity = dk->cfg->dock_bg_opacity;
+    }
+    if (!prefs_mui_edit_group(dk->scr, sd)) return;
+    for (i = 0; i < dk->pinned_count; i++) {
+        if (dk->pinned[i].is_subdock && dk->pinned[i].subdock_id == id) {
+            rt_strncpy(dk->pinned[i].name, sd->name, sizeof(dk->pinned[i].name));
+        }
+    }
+    free_sub_wallpaper_cache(dk);
+    pinned_save(dk);
+    dock_reapply_layout_and_bg(dk, TRUE);
+    if (dk->sub_open && dk->sub_open_id == id) resize_and_render_subdock(dk);
+}
+
+/* The menu of an open group: of the icon hit, or (-1) of the group alone. */
+static void subdock_menu_at(McDock *dk, int hit, WORD mx, WORD my) {
+    McSubDock *sd = find_subdock(dk, dk->sub_open_id);
+    McPopupContext ctx;
+
+    if (!sd || !dk->sub_win) return;
+    memset(&ctx, 0, sizeof(ctx));
+    ctx.has_item = TRUE;
+    ctx.in_group = TRUE;
+    ctx.dock_idx = (hit >= 0 && hit < sd->count) ? hit : -1;
+    ctx.item_name = sd->name;
+    if (ctx.dock_idx >= 0) {
+        const char *bn = dock_basename(sd->items[hit]);
+        ctx.item_name = bn[0] ? bn : sd->items[hit];
+    }
+    dk->menu_sub_id = sd->id;
+    popup_menu_open(&dk->popup, dk->scr, (WORD)(dk->sub_win->LeftEdge + mx),
+                    (WORD)(dk->sub_win->TopEdge + my), dk->cfg, &ctx);
 }
 
 BOOL dock_handle_popup_events(McDock *dk, McDockActions *out_actions) {
@@ -6763,7 +6829,18 @@ BOOL dock_handle_popup_events(McDock *dk, McDockActions *out_actions) {
             break;
         case PM_ACT_ITEM_FRONT:
             if (tidx >= 0 && tidx < dk->group_count) {
-                trigger_dock_item(dk, tidx, 8, 8, out_actions);
+                WORD ax = 8, ay = 8;
+                int h;
+                /* a group opens above its icon */
+                for (h = 0; h < dk->num_dhits; h++) {
+                    const DockHit *d = &dk->dhits[h];
+                    if (d->kind == DHIT_WIN_ITEM && d->index == tidx) {
+                        ax = (WORD)((d->x0 + d->x1) / 2);
+                        ay = (WORD)((d->y0 + d->y1) / 2);
+                        break;
+                    }
+                }
+                trigger_dock_item(dk, tidx, ax, ay, out_actions);
             }
             break;
         case PM_ACT_ITEM_BACK:
@@ -6914,86 +6991,40 @@ BOOL dock_handle_popup_events(McDock *dk, McDockActions *out_actions) {
                 edit_item(dk, dk->groups[tidx].pinned_idx);
             }
             break;
-        case PM_ACT_SUBDOCK_RENAME:
+        case PM_ACT_SUBDOCK_EDIT:
             if (tidx >= 0 && tidx < dk->group_count && dk->groups[tidx].is_subdock) {
-                McDockGroup *g = &dk->groups[tidx];
-                McSubDock *sd = find_subdock(dk, g->subdock_id);
-                if (sd) {
-                    char name_buf[32];
-                    rt_strncpy(name_buf, sd->name, sizeof(name_buf));
-                    if (prefs_mui_prompt_string(dk->scr, mc_str(MC_MSG_DLG_RENAME_TITLE),
-                                                mc_str(MC_MSG_DLG_RENAME_LBL),
-                                                name_buf, sizeof(name_buf))) {
-                        rt_strncpy(sd->name, name_buf, sizeof(sd->name));
-                        if (g->is_pinned && g->pinned_idx >= 0 && g->pinned_idx < dk->pinned_count) {
-                            rt_strncpy(dk->pinned[g->pinned_idx].name, name_buf,
-                                       sizeof(dk->pinned[g->pinned_idx].name));
-                        }
-                        pinned_save(dk);
-                        dock_reapply_layout_and_bg(dk, TRUE);
-                        if (dk->sub_open && dk->sub_open_id == sd->id) {
-                            render_subdock(dk);
-                        }
-                    }
-                }
+                edit_group(dk, dk->groups[tidx].subdock_id);
             }
             break;
-        case PM_ACT_SUBDOCK_ICON:
-            if (tidx >= 0 && tidx < dk->group_count && dk->groups[tidx].is_subdock) {
-                McDockGroup *g = &dk->groups[tidx];
-                McSubDock *sd = find_subdock(dk, g->subdock_id);
-                if (sd) {
-                    char init_buf[160];
-                    char picked[160];
-                    if (sd->icon_path[0]) {
-                        rt_strncpy(init_buf, sd->icon_path, sizeof(init_buf));
-                        rt_strcat_safe(init_buf, ".info", sizeof(init_buf));
-                    } else {
-                        rt_strncpy(init_buf, "SYS:", sizeof(init_buf));
-                    }
-                    if (prefs_mui_pick_file(dk->scr, mc_str(MC_MSG_REQ_GROUP_ICON), init_buf,
-                                            FALSE, NULL, picked, sizeof(picked))) {
-                        ULONG plen = rt_strlen(picked);
-                        if (plen > 5 && rt_stricmp(picked + plen - 5, ".info") == 0) {
-                            picked[plen - 5] = '\0';
-                        }
-                        if (picked[0]) {
-                            rt_strncpy(sd->icon_path, picked, sizeof(sd->icon_path));
-                            pinned_save(dk);
-                            dock_reapply_layout_and_bg(dk, TRUE);
-                        }
-                    }
-                }
+        case PM_ACT_SUB_EDIT:
+            edit_group(dk, dk->menu_sub_id);
+            break;
+        case PM_ACT_SUB_CLOSE:
+            close_subdock(dk);
+            break;
+        case PM_ACT_SUB_LAUNCH: {
+            McSubDock *sd = find_subdock(dk, dk->menu_sub_id);
+            if (sd && tidx >= 0 && tidx < sd->count) {
+                char path_copy[160];
+                rt_strncpy(path_copy, sd->items[tidx], sizeof(path_copy));
+                close_subdock(dk);
+                item_launch(path_copy);
             }
             break;
-        case PM_ACT_SUBDOCK_BG:
-            if (tidx >= 0 && tidx < dk->group_count && dk->groups[tidx].is_subdock) {
-                McDockGroup *g = &dk->groups[tidx];
-                McSubDock *sd = find_subdock(dk, g->subdock_id);
-                if (sd) {
-                    UBYTE m = sd->bg_mode;
-                    UBYTE r = (m == MC_SUBBG_INHERIT) ? dk->cfg->dock_bg_r : sd->bg_r;
-                    UBYTE gr = (m == MC_SUBBG_INHERIT) ? dk->cfg->dock_bg_g : sd->bg_g;
-                    UBYTE b = (m == MC_SUBBG_INHERIT) ? dk->cfg->dock_bg_b : sd->bg_b;
-                    UBYTE op = (m == MC_SUBBG_INHERIT) ? dk->cfg->dock_bg_opacity : sd->bg_opacity;
-                    char img[160];
-                    rt_strncpy(img, sd->bg_image, sizeof(img));
-                    if (prefs_mui_edit_subdock_bg(dk->scr, sd->name, &m, &r, &gr, &b, &op, img, sizeof(img))) {
-                        sd->bg_mode = m;
-                        sd->bg_r = r;
-                        sd->bg_g = gr;
-                        sd->bg_b = b;
-                        sd->bg_opacity = op;
-                        rt_strncpy(sd->bg_image, img, sizeof(sd->bg_image));
-                        free_sub_wallpaper_cache(dk);
-                        pinned_save(dk);
-                        if (dk->sub_open && dk->sub_open_id == sd->id) {
-                            render_subdock(dk);
-                        }
-                    }
+        }
+        case PM_ACT_SUB_REMOVE: {
+            McSubDock *sd = find_subdock(dk, dk->menu_sub_id);
+            if (sd && tidx >= 0 && tidx < sd->count) {
+                int k;
+                for (k = tidx; k + 1 < sd->count; k++) {
+                    rt_strncpy(sd->items[k], sd->items[k + 1], sizeof(sd->items[0]));
                 }
+                sd->count--;
+                pinned_save(dk);
+                resize_and_render_subdock(dk);
             }
             break;
+        }
         case PM_ACT_CX_SHOW:
             if (tidx >= 0 && tidx < dk->group_count && CxBase) {
                 McDockGroup *g = &dk->groups[tidx];
@@ -7029,6 +7060,19 @@ BOOL dock_handle_popup_events(McDock *dk, McDockActions *out_actions) {
     return TRUE;
 }
 
+static int subdock_hit(const McDock *dk, WORD mx, WORD my) {
+    int i;
+    for (i = 0; i < dk->num_shits; i++) {
+        if (mx >= dk->shits[i].x0 && mx <= dk->shits[i].x1 &&
+            my >= dk->shits[i].y0 && my <= dk->shits[i].y1) return dk->shits[i].sub_idx;
+    }
+    return -1;
+}
+
+static void subdock_menu_xy(McDock *dk, WORD mx, WORD my) {
+    subdock_menu_at(dk, subdock_hit(dk, mx, my), mx, my);
+}
+
 void dock_handle_subdock_events(McDock *dk) {
     struct IntuiMessage *im;
     if (!dk->sub_open || !dk->sub_win) return;
@@ -7054,15 +7098,7 @@ void dock_handle_subdock_events(McDock *dk) {
             close_subdock(dk);
             return;
         } else if (cls == IDCMP_MOUSEBUTTONS) {
-            int i;
-            int hit = -1;
-            for (i = 0; i < dk->num_shits; i++) {
-                if (mx >= dk->shits[i].x0 && mx <= dk->shits[i].x1 &&
-                    my >= dk->shits[i].y0 && my <= dk->shits[i].y1) {
-                    hit = dk->shits[i].sub_idx;
-                    break;
-                }
-            }
+            int hit = subdock_hit(dk, mx, my);
             if (code == SELECTDOWN && hit >= 0) {
                 McSubDock *sd = find_subdock(dk, dk->sub_open_id);
                 if (sd && hit < sd->count) {
@@ -7073,21 +7109,7 @@ void dock_handle_subdock_events(McDock *dk) {
                     return;
                 }
             } else if (code == MENUDOWN) {
-                if (hit >= 0) {
-                    McSubDock *sd = find_subdock(dk, dk->sub_open_id);
-                    if (sd && hit < sd->count) {
-                        int k;
-                        for (k = hit; k + 1 < sd->count; k++) {
-                            rt_strncpy(sd->items[k], sd->items[k + 1], sizeof(sd->items[0]));
-                        }
-                        sd->count--;
-                        pinned_save(dk);
-                        render_subdock(dk);
-                    }
-                } else {
-                    close_subdock(dk);
-                    return;
-                }
+                subdock_menu_at(dk, hit, mx, my);
             }
         }
     }
@@ -7145,7 +7167,7 @@ static void tell(McStrId text, int a, int b, int c) {
     es.es_Title = (UBYTE *)"Amigravity";
     es.es_TextFormat = (UBYTE *)mc_str(text);
     es.es_GadgetFormat = (UBYTE *)mc_str(MC_MSG_BTN_OK);
-    EasyRequestArgs(NULL, &es, NULL, args);
+    mc_easy_request(&es, args);
 }
 
 /* After adding: says what found no place. */

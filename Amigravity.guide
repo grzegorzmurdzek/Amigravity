@@ -200,8 +200,15 @@ Programs that are open but not pinned appear at the end of the Dock. See
 
 Right-click the Dock background -> @{b}"Add SubDock"@{ub}. Click the new
 group icon to expand its frosted drawer and drop Workbench icons directly
-inside. Right-click the SubDock icon to rename it, pick a custom .info
-icon, change its background, or remove it.
+inside.
+
+Right-click the SubDock icon -> @{b}"Group settings..."@{ub} opens one window for
+its name, icon, background and contents: add and remove items, or change
+their order. A new opacity or color switches the background to "Custom
+color". Cancel undoes everything, removed items too.
+
+Right-click an icon inside the open SubDock to launch it, take it out of
+the group, or open the group settings.
 
 @{b}Folder Lists (FOLDERLIST:)@{ub}
 

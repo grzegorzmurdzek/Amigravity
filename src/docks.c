@@ -1,4 +1,5 @@
 #include "docks.h"
+#include "prefs_mui.h"
 #include "amiga_rt.h"
 #include "mc_locale.h"
 
@@ -140,7 +141,7 @@ static McExtra *create(int id, const char *name, WORD x0, WORD y0, BOOL vertical
     if (id < 1 || id > MC_MAX_EXTRA_DOCKS || g_x[id - 1]) return NULL;
     x = (McExtra *)AllocVec(sizeof(McExtra), MEMF_PUBLIC | MEMF_CLEAR);
     if (!x) return NULL;
-    x->port = CreateMsgPort();
+    x->port = rt_create_port();
     if (!x->port) {
         FreeVec(x);
         return NULL;
@@ -165,7 +166,7 @@ static void destroy(int slot) {
     if (!x) return;
     dock_shutdown(&x->dk);
     while ((m = GetMsg(x->port)) != NULL) ReplyMsg(m);
-    DeleteMsgPort(x->port);
+    rt_delete_port(x->port);
     FreeVec(x);
     g_x[slot] = NULL;
 }
@@ -308,7 +309,7 @@ BOOL docks_confirm_remove(int id) {
     es.es_TextFormat = (UBYTE *)mc_str(MC_MSG_REQ_REMOVE_DOCK);
     es.es_GadgetFormat = (UBYTE *)mc_str(MC_MSG_REQ_REMOVE_GADS);
     args[0] = (ULONG)x->name;
-    return (BOOL)(EasyRequestArgs(NULL, &es, NULL, args) == 1);
+    return (BOOL)(mc_easy_request(&es, args) == 1);
 }
 
 /* ---- the copy of the Dock removed last --------------------------------- */

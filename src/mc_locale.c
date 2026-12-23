@@ -308,6 +308,18 @@ static const char *const g_en_strings[MC_MSG_COUNT] = {
     "Style", /* MC_MSG_SEC_STYLE */
     "Icons", /* MC_MSG_SEC_ICONS */
     "Windows", /* MC_MSG_SEC_WINDOWS */
+    "Group settings...", /* MC_MSG_PM_GROUP_EDIT */
+    "Remove from group", /* MC_MSG_PM_SUB_REMOVE */
+    "Close", /* MC_MSG_PM_SUB_CLOSE */
+    "Group settings", /* MC_MSG_DLG_GROUP_TITLE */
+    "Group", /* MC_MSG_GRP_GROUP */
+    "Contents", /* MC_MSG_GRP_CONTENTS */
+    "Add...", /* MC_MSG_BTN_ADD */
+    "Remove", /* MC_MSG_BTN_REMOVE */
+    "Up", /* MC_MSG_BTN_UP */
+    "Down", /* MC_MSG_BTN_DOWN */
+    "Close the Preferences window first.", /* MC_MSG_CLOSE_PREFS */
+    "Background", /* MC_MSG_GRP_GROUP_BG */
 };
 
 /* Small transcode pool if Polish AmigaPL locale is detected with ISO-8859-2 catalog */

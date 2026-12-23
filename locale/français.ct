@@ -869,3 +869,39 @@ Icônes
 MC_MSG_SEC_WINDOWS
 Fenêtres
 ;
+MC_MSG_PM_GROUP_EDIT
+Réglages du groupe...
+;
+MC_MSG_PM_SUB_REMOVE
+Retirer du groupe
+;
+MC_MSG_PM_SUB_CLOSE
+Fermer
+;
+MC_MSG_DLG_GROUP_TITLE
+Réglages du groupe
+;
+MC_MSG_GRP_GROUP
+Groupe
+;
+MC_MSG_GRP_CONTENTS
+Contenu
+;
+MC_MSG_BTN_ADD
+Ajouter...
+;
+MC_MSG_BTN_REMOVE
+Retirer
+;
+MC_MSG_BTN_UP
+Monter
+;
+MC_MSG_BTN_DOWN
+Descendre
+;
+MC_MSG_CLOSE_PREFS
+Fermez d'abord la fenêtre des Préférences.
+;
+MC_MSG_GRP_GROUP_BG
+Fond
+;

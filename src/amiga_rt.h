@@ -7,6 +7,7 @@
 
 struct TagItem;
 struct Window;
+struct MsgPort;
 
 void *memset(void *dst, int c, unsigned long n);
 void *memcpy(void *dst, const void *src, unsigned long n);
@@ -29,5 +30,11 @@ void rt_strcat_safe(char *dst, const char *src, ULONG max_len);
  * Close such a window only with rt_close_window(). */
 struct Window *rt_open_window(struct TagItem *tags);
 void rt_close_window(struct Window *win);
+
+/* A message port on the one signal bit all such ports share, for the same reason:
+ * four extra Docks would leave MUI no signal to open the Preferences with. Empty
+ * every port when the signal comes. Only for rt_delete_port(). */
+struct MsgPort *rt_create_port(void);
+void rt_delete_port(struct MsgPort *port);
 
 #endif

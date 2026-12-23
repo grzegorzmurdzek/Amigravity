@@ -347,9 +347,18 @@ static BOOL pick_asl_file(struct Window *win, struct Screen *scr, const char *ti
 }
 
 static BOOL g_app_exists;
+static APTR g_app, g_app_win;
 
 BOOL prefs_mui_app_exists(void) {
     return g_app_exists;
+}
+
+LONG mc_easy_request(struct EasyStruct *es, APTR args) {
+    if (g_app_exists) {
+        return MUI_RequestA(g_app, g_app_win, 0, (char *)es->es_Title,
+                            (char *)es->es_GadgetFormat, (char *)es->es_TextFormat, args);
+    }
+    return EasyRequestArgs(NULL, es, NULL, args);
 }
 
 BOOL prefs_mui_pick_file(struct Screen *scr, const char *title, const char *initial_path,
@@ -358,143 +367,110 @@ BOOL prefs_mui_pick_file(struct Screen *scr, const char *title, const char *init
     return pick_asl_file(NULL, scr, title, initial_path, reject_icons, pattern, out_path, max_len);
 }
 
-BOOL prefs_mui_prompt_string(struct Screen *scr, const char *title, const char *label,
-                             char *buf, ULONG max_len) {
-    APTR str_obj, btn_ok, btn_cancel, grp_form, grp_btns, root, win, app;
-    BOOL accepted = FALSE;
+/* ---- the settings window of a group (SubDock) --------------------------- */
 
-    if (!buf || max_len < 2) return FALSE;
+#define RET_GRP_ICON   2101
+#define RET_GRP_ADD    2102
+#define RET_GRP_REMOVE 2103
+#define RET_GRP_UP     2104
+#define RET_GRP_DOWN   2105
+#define RET_GRP_SELECT 2106
+#define RET_GRP_TINT   2107
+#define RET_GRP_WALL   2108
+
+static void set_mui_attr(APTR obj, ULONG attr, ULONG val) {
+    struct TagItem t[2];
+    if (!obj) return;
+    t[0].ti_Tag = attr;     t[0].ti_Data = val;
+    t[1].ti_Tag = TAG_DONE; t[1].ti_Data = 0;
+    SetAttrsA(obj, t);
+}
+
+static char *lst_entry(APTR lst, LONG pos) {
+    struct MUIP_List_GetEntry m;
+    APTR e = NULL;
+    m.MethodID = MUIM_List_GetEntry;
+    m.pos = pos;
+    m.entry = &e;
+    CallHookPkt(&OCLASS(lst)->cl_Dispatcher, lst, &m);
+    return (char *)e;
+}
+
+static void lst_append(APTR lst, char *entry) {
+    struct MUIP_List_InsertSingle m;
+    m.MethodID = MUIM_List_InsertSingle;
+    m.entry = entry;
+    m.pos = MUIV_List_Insert_Bottom;
+    CallHookPkt(&OCLASS(lst)->cl_Dispatcher, lst, &m);
+}
+
+static void lst_remove(APTR lst, LONG pos) {
+    struct MUIP_List_Remove m;
+    m.MethodID = MUIM_List_Remove;
+    m.pos = pos;
+    CallHookPkt(&OCLASS(lst)->cl_Dispatcher, lst, &m);
+}
+
+static void lst_exchange(APTR lst, LONG a, LONG b) {
+    struct MUIP_List_Exchange m;
+    m.MethodID = MUIM_List_Exchange;
+    m.pos1 = a;
+    m.pos2 = b;
+    CallHookPkt(&OCLASS(lst)->cl_Dispatcher, lst, &m);
+}
+
+/* Trims blanks at both ends and an ".info" at the end. */
+static void copy_trimmed(char *dst, const char *src, ULONG max_len) {
+    ULONG n;
+    while (*src == ' ') src++;
+    rt_strncpy(dst, src, max_len);
+    n = rt_strlen(dst);
+    while (n > 0 && dst[n - 1] == ' ') dst[--n] = '\0';
+    if (n > 5 && rt_stricmp(dst + n - 5, ".info") == 0) dst[n - 5] = '\0';
+}
+
+static APTR make_framed_group(const char *title, BOOL horiz, UWORD columns, const APTR *kids, int n) {
+    struct TagItem t[18];
+    int i, k = 0;
+    t[k].ti_Tag = MUIA_Frame;      t[k++].ti_Data = MUIV_Frame_Group;
+    t[k].ti_Tag = MUIA_FrameTitle; t[k++].ti_Data = (ULONG)title;
+    t[k].ti_Tag = MUIA_Background; t[k++].ti_Data = MUII_GroupBack;
+    if (horiz) { t[k].ti_Tag = MUIA_Group_Horiz; t[k++].ti_Data = TRUE; }
+    if (columns) { t[k].ti_Tag = MUIA_Group_Columns; t[k++].ti_Data = columns; }
+    for (i = 0; i < n && k < 17; i++) { t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)kids[i]; }
+    t[k].ti_Tag = TAG_DONE; t[k].ti_Data = 0;
+    return MUI_NewObjectA(MUIC_Group, t);
+}
+
+static APTR make_plain_group(BOOL horiz, BOOL same, UWORD weight, const APTR *kids, int n) {
+    struct TagItem t[14];
+    int i, k = 0;
+    t[k].ti_Tag = MUIA_Group_Horiz;   t[k++].ti_Data = (ULONG)horiz;
+    t[k].ti_Tag = MUIA_Group_Spacing; t[k++].ti_Data = 4;
+    t[k].ti_Tag = MUIA_Weight;        t[k++].ti_Data = weight;
+    if (same) { t[k].ti_Tag = MUIA_Group_SameWidth; t[k++].ti_Data = TRUE; }
+    for (i = 0; i < n && k < 13; i++) { t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)kids[i]; }
+    t[k].ti_Tag = TAG_DONE; t[k].ti_Data = 0;
+    return MUI_NewObjectA(MUIC_Group, t);
+}
+
+BOOL prefs_mui_edit_group(struct Screen *scr, McSubDock *sd) {
+    static const char *bg_entries[7];
+    char title[96];
+    char (*pool)[160];          /* what the list shows points in here */
+    APTR str_name, str_icon, btn_icon, lst, lv, btn_add, btn_rem, btn_up, btn_down;
+    APTR cyc_bg, sld_op, pop_col, str_wall, btn_wall;
+    APTR btn_ok, btn_cancel, left, root, win, app;
+    APTR a[10];
+    BOOL accepted = FALSE;
+    int i;
+
+    if (!sd) return FALSE;
     if (!UtilityBase) UtilityBase = OpenLibrary((CONST_STRPTR)"utility.library", 37);
     if (!MUIMasterBase) MUIMasterBase = OpenLibrary((CONST_STRPTR)MUIMASTER_NAME, MUIMASTER_VMIN);
     if (!MUIMasterBase || !UtilityBase) return FALSE;
-
-    str_obj = make_string(buf, (LONG)(max_len - 1));
-    btn_ok = make_button(mc_str(MC_MSG_BTN_OK));
-    btn_cancel = make_button(mc_str(MC_MSG_BTN_CANCEL));
-
-    {
-        struct TagItem t[6];
-        t[0].ti_Tag = MUIA_Group_Columns; t[0].ti_Data = 2;
-        t[1].ti_Tag = MUIA_Group_Child;   t[1].ti_Data = (ULONG)make_label2(label ? label : mc_str(MC_MSG_DLG_RENAME_LBL));
-        t[2].ti_Tag = MUIA_Group_Child;   t[2].ti_Data = (ULONG)str_obj;
-        t[3].ti_Tag = TAG_DONE;           t[3].ti_Data = 0;
-        grp_form = MUI_NewObjectA(MUIC_Group, t);
-    }
-    {
-        struct TagItem t[5];
-        t[0].ti_Tag = MUIA_Group_Horiz; t[0].ti_Data = TRUE;
-        t[1].ti_Tag = MUIA_Group_Child; t[1].ti_Data = (ULONG)btn_ok;
-        t[2].ti_Tag = MUIA_Group_Child; t[2].ti_Data = (ULONG)btn_cancel;
-        t[3].ti_Tag = TAG_DONE;         t[3].ti_Data = 0;
-        grp_btns = MUI_NewObjectA(MUIC_Group, t);
-    }
-    {
-        struct TagItem t[4];
-        t[0].ti_Tag = MUIA_Group_Child; t[0].ti_Data = (ULONG)grp_form;
-        t[1].ti_Tag = MUIA_Group_Child; t[1].ti_Data = (ULONG)grp_btns;
-        t[2].ti_Tag = TAG_DONE;         t[2].ti_Data = 0;
-        root = MUI_NewObjectA(MUIC_Group, t);
-    }
-    {
-        struct TagItem wt[6];
-        int k = 0;
-        wt[k].ti_Tag = MUIA_Window_Title;      wt[k++].ti_Data = (ULONG)(title ? title : "Nazwa grupy");
-        wt[k].ti_Tag = MUIA_Window_ID;         wt[k++].ti_Data = 0x4D43524EUL;
-        if (scr) {
-            wt[k].ti_Tag = MUIA_Window_Screen; wt[k++].ti_Data = (ULONG)scr;
-        }
-        wt[k].ti_Tag = MUIA_Window_RootObject; wt[k++].ti_Data = (ULONG)root;
-        wt[k].ti_Tag = TAG_DONE;               wt[k++].ti_Data = 0;
-        win = MUI_NewObjectA(MUIC_Window, wt);
-    }
-    {
-        struct TagItem at[5];
-        at[0].ti_Tag = MUIA_Application_Title;  at[0].ti_Data = (ULONG)"Amigravity Prefs";
-        at[1].ti_Tag = MUIA_Application_Base;   at[1].ti_Data = (ULONG)"MCRENAME";
-        at[2].ti_Tag = MUIA_Application_Window; at[2].ti_Data = (ULONG)win;
-        at[3].ti_Tag = TAG_DONE;                at[3].ti_Data = 0;
-        app = MUI_NewObjectA(MUIC_Application, at);
-    }
-
-    if (!app || !win) {
-        if (app) MUI_DisposeObject(app);
-        return FALSE;
-    }
-
-    mui_notify_retid(win, MUIA_Window_CloseRequest, TRUE, app, RET_PREFS_CANCEL);
-    mui_notify_retid(btn_ok, MUIA_Pressed, FALSE, app, RET_PREFS_USE);
-    mui_notify_retid(btn_cancel, MUIA_Pressed, FALSE, app, RET_PREFS_CANCEL);
-    mui_notify_retid(str_obj, MUIA_String_Acknowledge, MUIV_EveryTime, app, RET_PREFS_USE);
-
-    {
-        struct TagItem ot[3];
-        ot[0].ti_Tag = MUIA_Window_Open;         ot[0].ti_Data = TRUE;
-        ot[1].ti_Tag = MUIA_Window_ActiveObject; ot[1].ti_Data = (ULONG)str_obj;
-        ot[2].ti_Tag = TAG_DONE;                 ot[2].ti_Data = 0;
-        SetAttrsA(win, ot);
-    }
-
-    if (get_mui_attr(win, MUIA_Window_Open)) {
-        ULONG sigs = 0;
-        struct MUIP_Application_NewInput ni;
-        ni.MethodID = MUIM_Application_NewInput;
-        ni.signal = (LONGBITS *)&sigs;
-
-        for (;;) {
-            ULONG ret = CallHookPkt(&OCLASS(app)->cl_Dispatcher, app, &ni);
-            if (ret == RET_PREFS_USE) {
-                const char *val = (const char *)get_mui_attr(str_obj, MUIA_String_Contents);
-                if (val) {
-                    char clean[64];
-                    ULONG len;
-                    while (*val == ' ') val++;
-                    rt_strncpy(clean, val, sizeof(clean));
-                    len = rt_strlen(clean);
-                    while (len > 0 && clean[len - 1] == ' ') clean[--len] = '\0';
-                    if (clean[0]) {
-                        rt_strncpy(buf, clean, max_len);
-                        accepted = TRUE;
-                    }
-                }
-                break;
-            } else if (ret == RET_PREFS_CANCEL || ret == (ULONG)MUIV_Application_ReturnID_Quit) {
-                break;
-            } else if (ret != 0) {
-                sigs = 0;
-                continue;
-            }
-            if (sigs) {
-                ULONG recvd = Wait(sigs | SIGBREAKF_CTRL_C);
-                if (recvd & SIGBREAKF_CTRL_C) break;
-                sigs = recvd;
-            } else {
-                Delay(1);
-            }
-        }
-        {
-            struct TagItem ot[2];
-            ot[0].ti_Tag = MUIA_Window_Open; ot[0].ti_Data = FALSE;
-            ot[1].ti_Tag = TAG_DONE;         ot[1].ti_Data = 0;
-            SetAttrsA(win, ot);
-        }
-    }
-
-    MUI_DisposeObject(app);
-    return accepted;
-}
-
-BOOL prefs_mui_edit_subdock_bg(struct Screen *scr, const char *group_name,
-                               UBYTE *bg_mode, UBYTE *r, UBYTE *g, UBYTE *b,
-                               UBYTE *opacity, char *image_path, ULONG image_max) {
-    static const char *bg_entries[7];
-    char title_buf[64];
-    APTR app = NULL, win = NULL;
-    APTR cyc_bg, sld_op, pop_col, str_wall, btn_pick, btn_clr;
-    APTR grp_wall, grp_form, grp_btns, root;
-    APTR btn_ok, btn_reset, btn_cancel;
-    BOOL accepted = FALSE;
-
-    if (!MUIMasterBase || !bg_mode || !r || !g || !b || !opacity || !image_path) return FALSE;
+    pool = (char (*)[160])AllocVec(sizeof(sd->items), MEMF_PUBLIC | MEMF_CLEAR);
+    if (!pool) return FALSE;
 
     bg_entries[0] = mc_str(MC_MSG_SUBBG_INHERIT);
     bg_entries[1] = mc_str(MC_MSG_BG_TRANS);
@@ -504,197 +480,235 @@ BOOL prefs_mui_edit_subdock_bg(struct Screen *scr, const char *group_name,
     bg_entries[5] = mc_str(MC_MSG_BG_WALLPAPER);
     bg_entries[6] = NULL;
 
-    rt_strncpy(title_buf, mc_str(MC_MSG_DLG_SUBBG_TITLE), sizeof(title_buf));
-    if (group_name && group_name[0]) {
-        rt_strcat_safe(title_buf, ": ", sizeof(title_buf));
-        rt_strcat_safe(title_buf, group_name, sizeof(title_buf));
-    }
+    rt_strncpy(title, mc_str(MC_MSG_DLG_GROUP_TITLE), sizeof(title));
+    rt_strcat_safe(title, ": ", sizeof(title));
+    rt_strcat_safe(title, sd->name, sizeof(title));
 
-    cyc_bg    = make_cycle(bg_entries, (*bg_mode <= 5) ? (ULONG)*bg_mode : 0UL);
-    sld_op    = make_slider(0, 100, (*opacity <= 100) ? (LONG)*opacity : 60L);
-    pop_col   = make_poppen(mc_str(MC_MSG_POP_COLOR_BG));
-    str_wall  = make_string(image_path, (LONG)image_max);
-    btn_pick  = make_compact_button(mc_str(MC_MSG_BTN_PICK));
-    btn_clr   = make_compact_button(mc_str(MC_MSG_BTN_CLEAR));
-    btn_ok    = make_button(mc_str(MC_MSG_BTN_OK));
-    btn_reset = make_button(mc_str(MC_MSG_BTN_RESET_DEFAULT));
-    btn_cancel = make_button(mc_str(MC_MSG_BTN_CANCEL));
+    /* name and icon */
+    str_name = make_string(sd->name, (LONG)sizeof(sd->name));
+    str_icon = make_string(sd->icon_path, (LONG)sizeof(sd->icon_path));
+    btn_icon = make_compact_button("...");
+    a[0] = str_icon; a[1] = btn_icon;
+    a[3] = make_plain_group(TRUE, FALSE, 100, a, 2);
+    a[0] = make_label2(mc_str(MC_MSG_DLG_RENAME_LBL)); a[1] = str_name;
+    a[2] = make_label2(mc_str(MC_MSG_IT_ICON));
+    left = make_framed_group(mc_str(MC_MSG_GRP_GROUP), FALSE, 2, a, 4);
 
-    if (!cyc_bg || !sld_op || !pop_col || !str_wall || !btn_pick || !btn_clr ||
-        !btn_ok || !btn_reset || !btn_cancel) {
-        if (cyc_bg)     MUI_DisposeObject(cyc_bg);
-        if (sld_op)     MUI_DisposeObject(sld_op);
-        if (pop_col)    MUI_DisposeObject(pop_col);
-        if (str_wall)   MUI_DisposeObject(str_wall);
-        if (btn_pick)   MUI_DisposeObject(btn_pick);
-        if (btn_clr)    MUI_DisposeObject(btn_clr);
-        if (btn_ok)     MUI_DisposeObject(btn_ok);
-        if (btn_reset)  MUI_DisposeObject(btn_reset);
-        if (btn_cancel) MUI_DisposeObject(btn_cancel);
-        return FALSE;
-    }
+    /* background */
+    cyc_bg   = make_cycle(bg_entries, (sd->bg_mode <= MC_SUBBG_WALLPAPER) ? (ULONG)sd->bg_mode : 0UL);
+    sld_op   = make_slider(0, 100, (sd->bg_opacity <= 100) ? (LONG)sd->bg_opacity : 60L);
+    pop_col  = make_poppen(mc_str(MC_MSG_POP_COLOR_BG));
+    str_wall = make_string(sd->bg_image, (LONG)sizeof(sd->bg_image));
+    btn_wall = make_compact_button("...");
+    a[0] = str_wall; a[1] = btn_wall;
+    a[7] = make_plain_group(TRUE, FALSE, 100, a, 2);
+    a[0] = make_label2(mc_str(MC_MSG_LBL_BG_TYPE));    a[1] = cyc_bg;
+    a[2] = make_label2(mc_str(MC_MSG_LBL_OPACITY));    a[3] = sld_op;
+    a[4] = make_label(mc_str(MC_MSG_LBL_GLASS_COLOR)); a[5] = make_left_row(pop_col);
+    a[6] = make_label2(mc_str(MC_MSG_LBL_WALLPAPER));
+    a[1] = make_framed_group(mc_str(MC_MSG_GRP_GROUP_BG), FALSE, 2, a, 8);
+    a[0] = left;
+    a[2] = make_spacer();
+    left = make_plain_group(FALSE, FALSE, 100, a, 3);
 
-    {
-        struct TagItem t[6];
-        t[0].ti_Tag = MUIA_Group_Horiz;   t[0].ti_Data = TRUE;
-        t[1].ti_Tag = MUIA_Group_Spacing; t[1].ti_Data = 4;
-        t[2].ti_Tag = MUIA_Group_Child;   t[2].ti_Data = (ULONG)str_wall;
-        t[3].ti_Tag = MUIA_Group_Child;   t[3].ti_Data = (ULONG)btn_pick;
-        t[4].ti_Tag = MUIA_Group_Child;   t[4].ti_Data = (ULONG)btn_clr;
-        t[5].ti_Tag = TAG_DONE;           t[5].ti_Data = 0;
-        grp_wall = MUI_NewObjectA(MUIC_Group, t);
-    }
-    {
-        struct TagItem t[14];
-        int k = 0;
-        t[k].ti_Tag = MUIA_Frame;              t[k++].ti_Data = MUIV_Frame_Group;
-        t[k].ti_Tag = MUIA_Background;         t[k++].ti_Data = MUII_GroupBack;
-        t[k].ti_Tag = MUIA_Group_Columns;      t[k++].ti_Data = 2;
-        t[k].ti_Tag = MUIA_Group_HorizSpacing; t[k++].ti_Data = 8;
-        t[k].ti_Tag = MUIA_Group_VertSpacing;  t[k++].ti_Data = 4;
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_BG_TYPE));
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)cyc_bg;
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_OPACITY));
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)sld_op;
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_GLASS_COLOR));
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pop_col);
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_WALLPAPER));
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)grp_wall;
-        t[k].ti_Tag = TAG_DONE;                t[k++].ti_Data = 0;
-        grp_form = MUI_NewObjectA(MUIC_Group, t);
-    }
-    {
-        struct TagItem t[7];
-        t[0].ti_Tag = MUIA_Group_Horiz;     t[0].ti_Data = TRUE;
-        t[1].ti_Tag = MUIA_Group_SameWidth; t[1].ti_Data = TRUE;
-        t[2].ti_Tag = MUIA_Group_Spacing;   t[2].ti_Data = 6;
-        t[3].ti_Tag = MUIA_Group_Child;     t[3].ti_Data = (ULONG)btn_ok;
-        t[4].ti_Tag = MUIA_Group_Child;     t[4].ti_Data = (ULONG)btn_reset;
-        t[5].ti_Tag = MUIA_Group_Child;     t[5].ti_Data = (ULONG)btn_cancel;
-        t[6].ti_Tag = TAG_DONE;             t[6].ti_Data = 0;
-        grp_btns = MUI_NewObjectA(MUIC_Group, t);
-    }
+    /* what is in it */
     {
         struct TagItem t[5];
-        t[0].ti_Tag = MUIA_Group_VertSpacing; t[0].ti_Data = 6;
-        t[1].ti_Tag = MUIA_Group_Child;       t[1].ti_Data = (ULONG)grp_form;
-        t[2].ti_Tag = MUIA_Group_Child;       t[2].ti_Data = (ULONG)grp_btns;
+        t[0].ti_Tag = MUIA_Frame;             t[0].ti_Data = MUIV_Frame_InputList;
+        t[1].ti_Tag = MUIA_List_DragSortable; t[1].ti_Data = TRUE;
+        t[2].ti_Tag = TAG_DONE;               t[2].ti_Data = 0;
+        lst = MUI_NewObjectA(MUIC_List, t);
+        t[0].ti_Tag = MUIA_Listview_List;     t[0].ti_Data = (ULONG)lst;
+        t[1].ti_Tag = MUIA_Listview_DragType; t[1].ti_Data = MUIV_Listview_DragType_Immediate;
+        t[2].ti_Tag = MUIA_CycleChain;        t[2].ti_Data = 1;
         t[3].ti_Tag = TAG_DONE;               t[3].ti_Data = 0;
-        root = MUI_NewObjectA(MUIC_Group, t);
+        lv = MUI_NewObjectA(MUIC_Listview, t);
     }
+    btn_add  = make_button(mc_str(MC_MSG_BTN_ADD));
+    btn_rem  = make_button(mc_str(MC_MSG_BTN_REMOVE));
+    btn_up   = make_button(mc_str(MC_MSG_BTN_UP));
+    btn_down = make_button(mc_str(MC_MSG_BTN_DOWN));
+    a[0] = btn_add; a[1] = btn_rem; a[2] = btn_up; a[3] = btn_down; a[4] = make_spacer();
+    a[1] = make_plain_group(FALSE, FALSE, 0, a, 5);
+    a[0] = lv;
+    a[1] = make_framed_group(mc_str(MC_MSG_GRP_CONTENTS), TRUE, 0, a, 2);
+    a[0] = left;
+    a[0] = make_plain_group(TRUE, FALSE, 100, a, 2);
+
+    btn_ok     = make_button(mc_str(MC_MSG_BTN_OK));
+    btn_cancel = make_button(mc_str(MC_MSG_BTN_CANCEL));
+    a[2] = btn_ok; a[3] = btn_cancel;
+    a[1] = make_plain_group(TRUE, TRUE, 100, &a[2], 2);
+    root = make_plain_group(FALSE, FALSE, 100, a, 2);
     {
-        struct TagItem wt[6];
+        struct TagItem wt[7];
         int k = 0;
-        wt[k].ti_Tag = MUIA_Window_Title;      wt[k++].ti_Data = (ULONG)title_buf;
-        wt[k].ti_Tag = MUIA_Window_ID;         wt[k++].ti_Data = 0x4D435342UL;
-        if (scr) {
-            wt[k].ti_Tag = MUIA_Window_Screen; wt[k++].ti_Data = (ULONG)scr;
-        }
+        wt[k].ti_Tag = MUIA_Window_Title;      wt[k++].ti_Data = (ULONG)title;
+        wt[k].ti_Tag = MUIA_Window_ID;         wt[k++].ti_Data = 0x4D434752UL;
+        wt[k].ti_Tag = MUIA_Window_Width;      wt[k++].ti_Data = 600;
+        if (scr) { wt[k].ti_Tag = MUIA_Window_Screen; wt[k++].ti_Data = (ULONG)scr; }
         wt[k].ti_Tag = MUIA_Window_RootObject; wt[k++].ti_Data = (ULONG)root;
-        wt[k].ti_Tag = TAG_DONE;               wt[k++].ti_Data = 0;
+        wt[k].ti_Tag = TAG_DONE;               wt[k].ti_Data = 0;
         win = MUI_NewObjectA(MUIC_Window, wt);
     }
     {
-        struct TagItem at[5];
+        struct TagItem at[4];
         at[0].ti_Tag = MUIA_Application_Title;  at[0].ti_Data = (ULONG)"Amigravity Prefs";
-        at[1].ti_Tag = MUIA_Application_Base;   at[1].ti_Data = (ULONG)"MCSUBBG";
+        at[1].ti_Tag = MUIA_Application_Base;   at[1].ti_Data = (ULONG)"MCGROUP";
         at[2].ti_Tag = MUIA_Application_Window; at[2].ti_Data = (ULONG)win;
         at[3].ti_Tag = TAG_DONE;                at[3].ti_Data = 0;
         app = MUI_NewObjectA(MUIC_Application, at);
     }
-
     if (!app || !win) {
         if (app) MUI_DisposeObject(app);
+        FreeVec(pool);
         return FALSE;
     }
 
-    mui_notify_retid(win, MUIA_Window_CloseRequest, TRUE, app, RET_PREFS_CANCEL);
-    mui_notify_retid(btn_pick, MUIA_Pressed, FALSE, app, RET_PREFS_PICK_WALL);
-    mui_notify_retid(btn_clr, MUIA_Pressed, FALSE, app, RET_PREFS_CLEAR_WALL);
-    mui_notify_retid(btn_ok, MUIA_Pressed, FALSE, app, RET_PREFS_USE);
-    mui_notify_retid(btn_reset, MUIA_Pressed, FALSE, app, RET_PREFS_SAVE);
-    mui_notify_retid(btn_cancel, MUIA_Pressed, FALSE, app, RET_PREFS_CANCEL);
-
-    set_poppen_rgb(pop_col, *r, *g, *b);
-
-    {
-        struct TagItem ot[2];
-        ot[0].ti_Tag = MUIA_Window_Open; ot[0].ti_Data = TRUE;
-        ot[1].ti_Tag = TAG_DONE;         ot[1].ti_Data = 0;
-        SetAttrsA(win, ot);
+    for (i = 0; i < sd->count; i++) {
+        rt_strncpy(pool[i], sd->items[i], sizeof(pool[i]));
+        lst_append(lst, pool[i]);
     }
+    if (sd->count > 0) set_mui_attr(lst, MUIA_List_Active, 0);
+    set_poppen_rgb(pop_col, sd->bg_r, sd->bg_g, sd->bg_b);
 
+    mui_notify_retid(win, MUIA_Window_CloseRequest, TRUE, app, RET_PREFS_CANCEL);
+    mui_notify_retid(btn_ok, MUIA_Pressed, FALSE, app, RET_PREFS_USE);
+    mui_notify_retid(btn_cancel, MUIA_Pressed, FALSE, app, RET_PREFS_CANCEL);
+    mui_notify_retid(btn_icon, MUIA_Pressed, FALSE, app, RET_GRP_ICON);
+    mui_notify_retid(btn_wall, MUIA_Pressed, FALSE, app, RET_PREFS_PICK_WALL);
+    mui_notify_retid(btn_add, MUIA_Pressed, FALSE, app, RET_GRP_ADD);
+    mui_notify_retid(btn_rem, MUIA_Pressed, FALSE, app, RET_GRP_REMOVE);
+    mui_notify_retid(btn_up, MUIA_Pressed, FALSE, app, RET_GRP_UP);
+    mui_notify_retid(btn_down, MUIA_Pressed, FALSE, app, RET_GRP_DOWN);
+    mui_notify_retid(lst, MUIA_List_Active, MUIV_EveryTime, app, RET_GRP_SELECT);
+    mui_notify_retid(sld_op, MUIA_Slider_Level, MUIV_EveryTime, app, RET_GRP_TINT);
+    mui_notify_retid(pop_col, MUIA_Pendisplay_RGBcolor, MUIV_EveryTime, app, RET_GRP_TINT);
+    mui_notify_retid(str_wall, MUIA_String_Acknowledge, MUIV_EveryTime, app, RET_GRP_WALL);
+
+    set_mui_attr(win, MUIA_Window_Open, TRUE);
     if (get_mui_attr(win, MUIA_Window_Open)) {
         ULONG sigs = 0;
         struct MUIP_Application_NewInput ni;
+        ULONG ret = RET_GRP_SELECT;    /* the buttons fit the list from the start */
         ni.MethodID = MUIM_Application_NewInput;
         ni.signal = (LONGBITS *)&sigs;
 
         for (;;) {
-            ULONG ret = CallHookPkt(&OCLASS(app)->cl_Dispatcher, app, &ni);
-            if (ret == RET_PREFS_PICK_WALL) {
-                char full[160];
-                const char *cur = (const char *)get_mui_attr(str_wall, MUIA_String_Contents);
-                struct Window *mw = (struct Window *)get_mui_attr(win, MUIA_Window_Window);
+            struct Window *mw = (struct Window *)get_mui_attr(win, MUIA_Window_Window);
+            LONG act = (LONG)get_mui_attr(lst, MUIA_List_Active);
+            LONG n = (LONG)get_mui_attr(lst, MUIA_List_Entries);
+            char picked[160];
+
+            if (ret == RET_PREFS_CANCEL || ret == (ULONG)MUIV_Application_ReturnID_Quit) break;
+            if (ret == RET_PREFS_USE) {
+                const char *v = (const char *)get_mui_attr(str_name, MUIA_String_Contents);
+                if (v) {
+                    copy_trimmed(picked, v, sizeof(sd->name));
+                    if (picked[0]) rt_strncpy(sd->name, picked, sizeof(sd->name));
+                }
+                v = (const char *)get_mui_attr(str_icon, MUIA_String_Contents);
+                copy_trimmed(sd->icon_path, v ? v : "", sizeof(sd->icon_path));
+                v = (const char *)get_mui_attr(str_wall, MUIA_String_Contents);
+                rt_strncpy(sd->bg_image, v ? v : "", sizeof(sd->bg_image));
+                sd->bg_mode = (UBYTE)get_mui_attr(cyc_bg, MUIA_Cycle_Active);
+                sd->bg_opacity = (UBYTE)get_mui_attr(sld_op, MUIA_Slider_Level);
+                read_poppen_rgb(pop_col, mw, &sd->bg_r, &sd->bg_g, &sd->bg_b);
+                sd->count = 0;
+                for (i = 0; i < (int)n && i < MC_MAX_SUB_ITEMS; i++) {
+                    const char *e = lst_entry(lst, i);
+                    if (e) rt_strncpy(sd->items[sd->count++], e, sizeof(sd->items[0]));
+                }
+                accepted = TRUE;
+                break;
+            }
+            if (ret == RET_GRP_ICON) {
+                const char *cur = (const char *)get_mui_attr(str_icon, MUIA_String_Contents);
+                if (pick_asl_file(mw, scr, mc_str(MC_MSG_REQ_GROUP_ICON), (cur && cur[0]) ? cur : "SYS:",
+                                  FALSE, NULL, picked, sizeof(picked))) {
+                    char clean[160];
+                    copy_trimmed(clean, picked, sizeof(clean));
+                    set_mui_attr(str_icon, MUIA_String_Contents, (ULONG)clean);
+                }
+            } else if (ret == RET_PREFS_PICK_WALL) {
                 if (pick_asl_file(mw, scr, mc_str(MC_MSG_REQ_WALLPAPER),
-                                  cur, TRUE, NULL, full, sizeof(full))) {
-                    struct TagItem st[2];
-                    st[0].ti_Tag = MUIA_String_Contents; st[0].ti_Data = (ULONG)full;
-                    st[1].ti_Tag = TAG_DONE;             st[1].ti_Data = 0;
-                    SetAttrsA(str_wall, st);
-                    st[0].ti_Tag = MUIA_Cycle_Active;    st[0].ti_Data = 5;
-                    SetAttrsA(cyc_bg, st);
+                                  (const char *)get_mui_attr(str_wall, MUIA_String_Contents),
+                                  TRUE, NULL, picked, sizeof(picked))) {
+                    set_mui_attr(str_wall, MUIA_String_Contents, (ULONG)picked);
+                    set_mui_attr(cyc_bg, MUIA_Cycle_Active, MC_SUBBG_WALLPAPER);
                 }
-                sigs = 0;
-                continue;
-            } else if (ret == RET_PREFS_CLEAR_WALL) {
-                struct TagItem st[2];
-                st[0].ti_Tag = MUIA_String_Contents; st[0].ti_Data = (ULONG)"";
-                st[1].ti_Tag = TAG_DONE;             st[1].ti_Data = 0;
-                SetAttrsA(str_wall, st);
-                if (get_mui_attr(cyc_bg, MUIA_Cycle_Active) == 5) {
-                    st[0].ti_Tag = MUIA_Cycle_Active; st[0].ti_Data = 0;
-                    SetAttrsA(cyc_bg, st);
+            } else if (ret == RET_GRP_WALL) {
+                const char *v = (const char *)get_mui_attr(str_wall, MUIA_String_Contents);
+                if (v && v[0]) set_mui_attr(cyc_bg, MUIA_Cycle_Active, MC_SUBBG_WALLPAPER);
+            } else if (ret == RET_GRP_TINT) {
+                /* these three have no tint of their own: a new one means "own colour" */
+                ULONG m = get_mui_attr(cyc_bg, MUIA_Cycle_Active);
+                if (m == MC_SUBBG_INHERIT || m == MC_SUBBG_GRAY || m == MC_SUBBG_DARK) {
+                    set_mui_attr(cyc_bg, MUIA_Cycle_Active, MC_SUBBG_CUSTOM);
                 }
-                sigs = 0;
-                continue;
-            } else if (ret == RET_PREFS_SAVE) {
-                *bg_mode = 0;
-                image_path[0] = '\0';
-                accepted = TRUE;
-                break;
-            } else if (ret == RET_PREFS_USE) {
-                struct Window *mw = (struct Window *)get_mui_attr(win, MUIA_Window_Window);
-                const char *wp = (const char *)get_mui_attr(str_wall, MUIA_String_Contents);
-                *bg_mode = (UBYTE)get_mui_attr(cyc_bg, MUIA_Cycle_Active);
-                *opacity = (UBYTE)get_mui_attr(sld_op, MUIA_Slider_Level);
-                read_poppen_rgb(pop_col, mw, r, g, b);
-                rt_strncpy(image_path, wp ? wp : "", image_max);
-                accepted = TRUE;
-                break;
-            } else if (ret == RET_PREFS_CANCEL || ret == (ULONG)MUIV_Application_ReturnID_Quit) {
-                break;
-            } else if (ret != 0) {
-                sigs = 0;
-                continue;
+            } else if (ret == RET_GRP_ADD && n < MC_MAX_SUB_ITEMS) {
+                const char *cur = (act >= 0) ? lst_entry(lst, act) : NULL;
+                if (pick_asl_file(mw, scr, mc_str(MC_MSG_REQ_PIN_PROGRAM), cur ? cur : "SYS:",
+                                  TRUE, NULL, picked, sizeof(picked))) {
+                    char clean[160];
+                    LONG k, same = -1;
+                    int slot;
+                    copy_trimmed(clean, picked, sizeof(clean));
+                    for (k = 0; k < n; k++) {
+                        const char *e = lst_entry(lst, k);
+                        if (e && rt_stricmp(e, clean) == 0) same = k;
+                    }
+                    if (same >= 0) {
+                        set_mui_attr(lst, MUIA_List_Active, (ULONG)same);
+                    } else if (clean[0]) {
+                        for (slot = 0; slot < MC_MAX_SUB_ITEMS; slot++) {
+                            for (k = 0; k < n && lst_entry(lst, k) != pool[slot]; k++) ;
+                            if (k == n) break;
+                        }
+                        if (slot < MC_MAX_SUB_ITEMS) {
+                            rt_strncpy(pool[slot], clean, sizeof(pool[slot]));
+                            lst_append(lst, pool[slot]);
+                            set_mui_attr(lst, MUIA_List_Active, (ULONG)n);
+                        }
+                    }
+                }
+            } else if (ret == RET_GRP_REMOVE && act >= 0) {
+                lst_remove(lst, act);
+                if (n > 1) set_mui_attr(lst, MUIA_List_Active, (ULONG)((act < n - 1) ? act : n - 2));
+            } else if (ret == RET_GRP_UP && act > 0) {
+                lst_exchange(lst, act, act - 1);
+                set_mui_attr(lst, MUIA_List_Active, (ULONG)(act - 1));
+            } else if (ret == RET_GRP_DOWN && act >= 0 && act < n - 1) {
+                lst_exchange(lst, act, act + 1);
+                set_mui_attr(lst, MUIA_List_Active, (ULONG)(act + 1));
             }
-            if (sigs) {
-                ULONG recvd = Wait(sigs | SIGBREAKF_CTRL_C);
-                if (recvd & SIGBREAKF_CTRL_C) break;
-                sigs = recvd;
+            if (ret >= RET_GRP_ICON && ret <= RET_GRP_WALL) {
+                act = (LONG)get_mui_attr(lst, MUIA_List_Active);
+                n = (LONG)get_mui_attr(lst, MUIA_List_Entries);
+                set_mui_attr(btn_add, MUIA_Disabled, (ULONG)(n >= MC_MAX_SUB_ITEMS));
+                set_mui_attr(btn_rem, MUIA_Disabled, (ULONG)(act < 0));
+                set_mui_attr(btn_up, MUIA_Disabled, (ULONG)(act <= 0));
+                set_mui_attr(btn_down, MUIA_Disabled, (ULONG)(act < 0 || act >= n - 1));
+            }
+
+            if (ret == 0) {
+                if (sigs) {
+                    ULONG recvd = Wait(sigs | SIGBREAKF_CTRL_C);
+                    if (recvd & SIGBREAKF_CTRL_C) break;
+                    sigs = recvd;
+                } else {
+                    Delay(1);
+                }
             } else {
-                Delay(1);
+                sigs = 0;
             }
+            ret = CallHookPkt(&OCLASS(app)->cl_Dispatcher, app, &ni);
         }
-        {
-            struct TagItem ot[2];
-            ot[0].ti_Tag = MUIA_Window_Open; ot[0].ti_Data = FALSE;
-            ot[1].ti_Tag = TAG_DONE;         ot[1].ti_Data = 0;
-            SetAttrsA(win, ot);
-        }
+        set_mui_attr(win, MUIA_Window_Open, FALSE);
     }
 
     MUI_DisposeObject(app);
+    FreeVec(pool);
     return accepted;
 }
 
@@ -1073,7 +1087,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
         es.es_Title = (UBYTE *)"Amigravity";
         es.es_TextFormat = (UBYTE *)mc_str(MC_MSG_REQ_MUI_MISSING);
         es.es_GadgetFormat = (UBYTE *)mc_str(MC_MSG_BTN_OK);
-        EasyRequestArgs(NULL, &es, NULL, NULL);
+        mc_easy_request(&es, NULL);
         return FALSE;
     }
 
@@ -1732,6 +1746,8 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
 
     pm->is_open = TRUE;
     g_app_exists = TRUE;
+    g_app = pm->app;
+    g_app_win = pm->win;
     pm->sig_mask = 0;
     {
         struct MUIP_Application_NewInput ni;
@@ -1957,7 +1973,7 @@ static LONG style_requester(McStrId text, McStrId gads, const char *name) {
     es.es_TextFormat = (UBYTE *)mc_str(text);
     es.es_GadgetFormat = (UBYTE *)(gads == MC_MSG_BTN_OK ? "OK" : mc_str(gads));
     args[0] = (ULONG)name;
-    return EasyRequestArgs(NULL, &es, NULL, args);
+    return mc_easy_request(&es, args);
 }
 
 static BOOL file_there(const char *path) {

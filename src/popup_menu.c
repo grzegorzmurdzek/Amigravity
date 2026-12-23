@@ -404,7 +404,15 @@ BOOL popup_menu_open(McPopupMenu *pm, struct Screen *scr, WORD sx, WORD sy,
         rt_strncpy(pm->title, "Amigravity Dock", sizeof(pm->title));
     }
 
-    if (ctx && ctx->has_item) {
+    if (ctx && ctx->in_group) {
+        if (ctx->dock_idx >= 0) {
+            pm_add(pm, PM_ACT_SUB_LAUNCH, mc_str(MC_MSG_PM_LAUNCH));
+            pm_add(pm, PM_ACT_SUB_REMOVE, mc_str(MC_MSG_PM_SUB_REMOVE));
+            pm_add_sep(pm);
+        }
+        pm_add(pm, PM_ACT_SUB_EDIT, mc_str(MC_MSG_PM_GROUP_EDIT));
+        pm_add(pm, PM_ACT_SUB_CLOSE, mc_str(MC_MSG_PM_SUB_CLOSE));
+    } else if (ctx && ctx->has_item) {
         if (ctx->is_mc_icon) {
             pm_add(pm, PM_ACT_OPEN_MC, mc_str(MC_MSG_PM_OPEN_MC));
             pm_add(pm, PM_ACT_ITEM_MOVE, mc_str(MC_MSG_PM_MOVE_ICON));
@@ -415,9 +423,7 @@ BOOL popup_menu_open(McPopupMenu *pm, struct Screen *scr, WORD sx, WORD sy,
             pm_add(pm, PM_ACT_ITEM_PIN_UNPIN, mc_str(MC_MSG_PM_SEP_REMOVE));
         } else if (ctx->is_subdock) {
             pm_add(pm, PM_ACT_ITEM_FRONT, mc_str(MC_MSG_PM_OPEN_CLOSE));
-            pm_add(pm, PM_ACT_SUBDOCK_RENAME, mc_str(MC_MSG_PM_RENAME_GROUP));
-            pm_add(pm, PM_ACT_SUBDOCK_ICON, mc_str(MC_MSG_PM_PICK_GROUP_ICON));
-            pm_add(pm, PM_ACT_SUBDOCK_BG, mc_str(MC_MSG_PM_SUBDOCK_BG));
+            pm_add(pm, PM_ACT_SUBDOCK_EDIT, mc_str(MC_MSG_PM_GROUP_EDIT));
             pm_add(pm, PM_ACT_ITEM_MOVE, mc_str(MC_MSG_PM_MOVE_ICON_K));
             pm_add(pm, PM_ACT_ITEM_PIN_UNPIN, mc_str(MC_MSG_PM_DEL_SUBDOCK));
             pm_add(pm, PM_ACT_ADD_SEPARATOR, mc_str(MC_MSG_PM_SEP_AFTER));

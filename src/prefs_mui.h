@@ -5,6 +5,7 @@
 #include <intuition/intuition.h>
 #include "config.h"
 #include "item.h"
+#include "subdock.h"
 
 typedef struct McPrefsResult {
     BOOL closed;
@@ -107,18 +108,18 @@ struct Window *prefs_mui_get_window(const McPrefsMui *pm);
 void prefs_mui_handle(McPrefsMui *pm, ULONG recvd_sigs, McPrefsResult *out_res);
 
 /* Modal-style MUI / ASL helpers for Dock group customization */
-BOOL prefs_mui_prompt_string(struct Screen *scr, const char *title, const char *label,
-                             char *buf, ULONG max_len);
 BOOL prefs_mui_pick_file(struct Screen *scr, const char *title, const char *initial_path,
                          BOOL reject_icons, const char *pattern,
                          char *out_path, ULONG max_len);
-BOOL prefs_mui_edit_subdock_bg(struct Screen *scr, const char *group_name,
-                               UBYTE *bg_mode, UBYTE *r, UBYTE *g, UBYTE *b,
-                               UBYTE *opacity, char *image_path, ULONG image_max);
+/* Name, icon, contents and background of a group. TRUE if the user accepted them. */
+BOOL prefs_mui_edit_group(struct Screen *scr, McSubDock *sd);
 
 /* The settings window of one Dock item. TRUE if the user accepted it. */
 /* TRUE while the preferences exist: MUI then refuses a second application here. */
 BOOL prefs_mui_app_exists(void);
+/* Like EasyRequestArgs(), which needs a free signal, and MUI leaves the task none:
+ * then MUI asks, over the Preferences window. */
+LONG mc_easy_request(struct EasyStruct *es, APTR args);
 BOOL prefs_mui_edit_item(struct Screen *scr, const char *name, char *path, ULONG path_max,
                          McItemExtra *x);
 

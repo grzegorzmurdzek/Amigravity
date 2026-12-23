@@ -869,3 +869,39 @@ Ikony
 MC_MSG_SEC_WINDOWS
 Okna
 ;
+MC_MSG_PM_GROUP_EDIT
+Nastavení skupiny...
+;
+MC_MSG_PM_SUB_REMOVE
+Odebrat ze skupiny
+;
+MC_MSG_PM_SUB_CLOSE
+Zavøít
+;
+MC_MSG_DLG_GROUP_TITLE
+Nastavení skupiny
+;
+MC_MSG_GRP_GROUP
+Skupina
+;
+MC_MSG_GRP_CONTENTS
+Obsah
+;
+MC_MSG_BTN_ADD
+Pøidat...
+;
+MC_MSG_BTN_REMOVE
+Odebrat
+;
+MC_MSG_BTN_UP
+Nahoru
+;
+MC_MSG_BTN_DOWN
+Dolù
+;
+MC_MSG_CLOSE_PREFS
+Nejprve zavøete okno Nastavení.
+;
+MC_MSG_GRP_GROUP_BG
+Pozadí
+;

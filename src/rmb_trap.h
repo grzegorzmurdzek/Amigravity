@@ -18,6 +18,8 @@ ULONG rmb_trap_signal(void);
 /* Clicks are caught where win is visible; NULL disarms. 0 is the main Dock. */
 void rmb_trap_watch(int dock_id, struct Window *win);
 /* The same for the screen bar icons, which would else lose to the screen menu. */
+/* The same for the window of the group open above that Dock. */
+void rmb_trap_watch_sub(int dock_id, struct Window *win);
 void rmb_trap_watch_bar(struct Window *win);
 /* TRUE while the left button is held (an icon or window is being dragged). */
 BOOL rmb_trap_lmb_down(void);

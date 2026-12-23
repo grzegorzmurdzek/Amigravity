@@ -869,3 +869,39 @@ MC_MSG_SEC_ICONS
 MC_MSG_SEC_WINDOWS
 Janelas
 ;
+MC_MSG_PM_GROUP_EDIT
+Definições do grupo...
+;
+MC_MSG_PM_SUB_REMOVE
+Remover do grupo
+;
+MC_MSG_PM_SUB_CLOSE
+Fechar
+;
+MC_MSG_DLG_GROUP_TITLE
+Definições do grupo
+;
+MC_MSG_GRP_GROUP
+Grupo
+;
+MC_MSG_GRP_CONTENTS
+Conteúdo
+;
+MC_MSG_BTN_ADD
+Adicionar...
+;
+MC_MSG_BTN_REMOVE
+Remover
+;
+MC_MSG_BTN_UP
+Subir
+;
+MC_MSG_BTN_DOWN
+Descer
+;
+MC_MSG_CLOSE_PREFS
+Feche primeiro a janela de Preferências.
+;
+MC_MSG_GRP_GROUP_BG
+Fundo
+;

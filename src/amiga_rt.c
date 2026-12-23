@@ -227,3 +227,34 @@ void rt_close_window(struct Window *win) {
     CloseWindow(win);
     FreeMem(port, sizeof(*port));
 }
+
+static BYTE g_port_sigbit = -1;
+static UWORD g_port_count;
+
+struct MsgPort *rt_create_port(void) {
+    struct MsgPort *port = (struct MsgPort *)AllocMem(sizeof(*port), MEMF_PUBLIC | MEMF_CLEAR);
+
+    if (!port) return NULL;
+    if (g_port_sigbit < 0) g_port_sigbit = AllocSignal(-1);
+    if (g_port_sigbit < 0) {
+        FreeMem(port, sizeof(*port));
+        return NULL;
+    }
+    port->mp_Node.ln_Type = NT_MSGPORT;
+    port->mp_Flags = PA_SIGNAL;
+    port->mp_SigBit = (UBYTE)g_port_sigbit;
+    port->mp_SigTask = FindTask(NULL);
+    port->mp_MsgList.lh_Head = (struct Node *)&port->mp_MsgList.lh_Tail;
+    port->mp_MsgList.lh_TailPred = (struct Node *)&port->mp_MsgList.lh_Head;
+    g_port_count++;
+    return port;
+}
+
+void rt_delete_port(struct MsgPort *port) {
+    if (!port) return;
+    FreeMem(port, sizeof(*port));
+    if (--g_port_count == 0) {
+        FreeSignal(g_port_sigbit);
+        g_port_sigbit = -1;
+    }
+}

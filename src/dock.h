@@ -11,13 +11,13 @@
 #include "win_mgr.h"
 #include "popup_menu.h"
 #include "item.h"
+#include "subdock.h"
 #include "dock_plug.h"
 
 #define MC_MAX_EXTRA_DOCKS 4   /* besides the main one */
 #define MAX_DOCK_HITS 96
 #define MC_MAX_PINNED 32
 #define MC_MAX_SUBDOCKS 8
-#define MC_MAX_SUB_ITEMS 16
 #define MC_FL_SCAN 64      /* entries read from a folder shown as a list */
 #define MC_FL_VISIBLE 20   /* rows shown before "more" */
 #define MC_MAX_BROKERS 32
@@ -27,13 +27,6 @@
 #define MC_TT_CLOSE_TICKS  8   /* cursor away before the preview closes */
 #define MC_TT_SWITCH_TICKS 4   /* rest on another icon before switching */
 #define MC_MAX_DOCK_ITEMS (MC_MAX_PINNED + MC_MAX_WINDOWS + 2)
-
-#define MC_SUBBG_INHERIT     0
-#define MC_SUBBG_TRANSPARENT 1
-#define MC_SUBBG_GRAY        2
-#define MC_SUBBG_DARK        3
-#define MC_SUBBG_CUSTOM      4
-#define MC_SUBBG_WALLPAPER   5
 
 typedef struct DockHit {
     WORD x0, y0, x1, y1;
@@ -58,21 +51,6 @@ typedef struct McPinnedApp {
     BOOL is_separator;  /* the user's line between two groups of icons */
     McItemExtra x;      /* the user's own settings for this item */
 } McPinnedApp;
-
-typedef struct McSubDock {
-    BOOL used;
-    UBYTE id;
-    char name[32];
-    char icon_path[160];
-    UBYTE bg_mode; /* MC_SUBBG_* */
-    UBYTE bg_r;
-    UBYTE bg_g;
-    UBYTE bg_b;
-    UBYTE bg_opacity;
-    char bg_image[160];
-    char items[MC_MAX_SUB_ITEMS][160];
-    int count;
-} McSubDock;
 
 typedef struct McBackFillCache {
     struct Hook     hook; /* Must remain first field */
@@ -143,6 +121,7 @@ typedef struct McDock {
     McDockGroup groups[MC_MAX_DOCK_ITEMS];
     McGroupRule rules[MC_MAX_GROUP_RULES];
     int rule_count;
+    UBYTE menu_sub_id;             /* group the menu of one of its icons was opened for */
     char menu_key[64];             /* program the item menu was opened for */
     int group_count;
     ULONG last_sig;

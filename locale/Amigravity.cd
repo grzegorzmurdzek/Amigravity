@@ -866,3 +866,39 @@ Icons
 MC_MSG_SEC_WINDOWS (288//)
 Windows
 ;
+MC_MSG_PM_GROUP_EDIT (289//)
+Group settings...
+;
+MC_MSG_PM_SUB_REMOVE (290//)
+Remove from group
+;
+MC_MSG_PM_SUB_CLOSE (291//)
+Close
+;
+MC_MSG_DLG_GROUP_TITLE (292//)
+Group settings
+;
+MC_MSG_GRP_GROUP (293//)
+Group
+;
+MC_MSG_GRP_CONTENTS (294//)
+Contents
+;
+MC_MSG_BTN_ADD (295//)
+Add...
+;
+MC_MSG_BTN_REMOVE (296//)
+Remove
+;
+MC_MSG_BTN_UP (297//)
+Up
+;
+MC_MSG_BTN_DOWN (298//)
+Down
+;
+MC_MSG_CLOSE_PREFS (299//)
+Close the Preferences window first.
+;
+MC_MSG_GRP_GROUP_BG (300//)
+Background
+;

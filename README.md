@@ -46,6 +46,8 @@
 - Preferences have a list of sections on the left instead of tabs, with related settings together.
 - New top bar icons suit any palette and the system gadgets; each can be replaced with your own picture (PNG with transparency, `.info`).
 - Installer in ten languages, chosen by the system.
+- SubDocks have one settings window for the name, icon, contents and background, and a menu for each icon inside.
+- Preferences open also with four extra Docks on screen.
 - New **Test** button in Preferences: tries the settings, hotkey included, without saving them.
 - Menus and the top bar open reliably while Preferences are open.
 - Programs whose process has another name than their file (e.g. HippoPlayer) get their dot at the pinned icon too.

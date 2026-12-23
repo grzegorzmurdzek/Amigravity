@@ -284,10 +284,10 @@ int amiga_main(void) {
         if (fh) Close(fh);
     }
 
-    cx_port = CreateMsgPort();
+    cx_port = rt_create_port();
     reply_port = CreateMsgPort();
     timer_port = CreateMsgPort();
-    app_port = CreateMsgPort();
+    app_port = rt_create_port();
     if (!cx_port || !reply_port || !timer_port || !app_port) {
         rc = 20;
         goto cleanup;
@@ -765,8 +765,8 @@ cleanup:
             ReplyMsg((struct Message *)cmsg);
         }
     }
-    if (app_port) DeleteMsgPort(app_port);
-    if (cx_port) DeleteMsgPort(cx_port);
+    if (app_port) rt_delete_port(app_port);
+    if (cx_port) rt_delete_port(cx_port);
     if (reply_port) {
         win_mgr_drain_replies(reply_port);
         DeleteMsgPort(reply_port);

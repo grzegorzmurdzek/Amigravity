@@ -26,9 +26,11 @@ typedef enum McPopupAction {
     PM_ACT_ITEM_INFO,
     PM_ACT_ITEM_MOVE,
     PM_ACT_ITEM_PIN_UNPIN,
-    PM_ACT_SUBDOCK_RENAME,
-    PM_ACT_SUBDOCK_ICON,
-    PM_ACT_SUBDOCK_BG,
+    PM_ACT_SUBDOCK_EDIT,   /* the group's settings window, from its icon */
+    PM_ACT_SUB_LAUNCH,     /* an icon inside an open group... */
+    PM_ACT_SUB_REMOVE,
+    PM_ACT_SUB_EDIT,       /* ...and the group itself */
+    PM_ACT_SUB_CLOSE,
     PM_ACT_CX_SHOW,
     PM_ACT_CX_HIDE,
     PM_ACT_CX_TOGGLE,
@@ -101,6 +103,7 @@ typedef struct McPopupContext {
     BOOL is_mc_icon;
     BOOL is_subdock;
     BOOL is_separator;
+    BOOL in_group;         /* the menu of an open group */
     BOOL item_pinned;
     BOOL item_running;
     BOOL item_hidden;      /* iconified from the Dock */

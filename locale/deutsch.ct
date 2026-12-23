@@ -869,3 +869,39 @@ Symbole
 MC_MSG_SEC_WINDOWS
 Fenster
 ;
+MC_MSG_PM_GROUP_EDIT
+Gruppe einstellen...
+;
+MC_MSG_PM_SUB_REMOVE
+Aus Gruppe entfernen
+;
+MC_MSG_PM_SUB_CLOSE
+Schließen
+;
+MC_MSG_DLG_GROUP_TITLE
+Gruppe einstellen
+;
+MC_MSG_GRP_GROUP
+Gruppe
+;
+MC_MSG_GRP_CONTENTS
+Inhalt
+;
+MC_MSG_BTN_ADD
+Hinzufügen...
+;
+MC_MSG_BTN_REMOVE
+Entfernen
+;
+MC_MSG_BTN_UP
+Nach oben
+;
+MC_MSG_BTN_DOWN
+Nach unten
+;
+MC_MSG_CLOSE_PREFS
+Bitte zuerst das Fenster Einstellungen schließen.
+;
+MC_MSG_GRP_GROUP_BG
+Hintergrund
+;

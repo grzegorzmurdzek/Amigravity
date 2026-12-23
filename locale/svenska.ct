@@ -869,3 +869,39 @@ Ikoner
 MC_MSG_SEC_WINDOWS
 Fönster
 ;
+MC_MSG_PM_GROUP_EDIT
+Gruppinställningar...
+;
+MC_MSG_PM_SUB_REMOVE
+Ta bort ur gruppen
+;
+MC_MSG_PM_SUB_CLOSE
+Stäng
+;
+MC_MSG_DLG_GROUP_TITLE
+Gruppinställningar
+;
+MC_MSG_GRP_GROUP
+Grupp
+;
+MC_MSG_GRP_CONTENTS
+Innehåll
+;
+MC_MSG_BTN_ADD
+Lägg till...
+;
+MC_MSG_BTN_REMOVE
+Ta bort
+;
+MC_MSG_BTN_UP
+Upp
+;
+MC_MSG_BTN_DOWN
+Ner
+;
+MC_MSG_CLOSE_PREFS
+Stäng fönstret Inställningar först.
+;
+MC_MSG_GRP_GROUP_BG
+Bakgrund
+;
