@@ -77,9 +77,8 @@ static BOOL is_shell_tool(const char *tool) {
  * signal: item_reap() looks at it. */
 typedef struct WbRun {
     struct WBStartup msg;
-    struct WBArg arg[2];      /* the program, then its project */
-    char tool[108];
-    char project[108];
+    struct WBArg arg[1 + DROP_MAX];      /* the program, then what it opens */
+    char name[1 + DROP_MAX][108];
 } WbRun;
 
 static struct MsgPort *run_port;
@@ -88,7 +87,7 @@ static LONG run_count;
 static void wb_free(WbRun *r) {
     int i;
     if (r->msg.sm_Segment) UnLoadSeg(r->msg.sm_Segment);
-    for (i = 0; i < 2; i++) if (r->arg[i].wa_Lock) UnLock(r->arg[i].wa_Lock);
+    for (i = 0; i <= DROP_MAX; i++) if (r->arg[i].wa_Lock) UnLock(r->arg[i].wa_Lock);
     FreeVec(r);
 }
 
@@ -138,16 +137,19 @@ static BPTR find_tool(const char *tool, BPTR project_dir, char *full, ULONG len)
     return dir;
 }
 
-/* Starts tool with the project's icon as its argument, so the program finds the
- * tool types there. The project itself need not exist, only its icon: WHDLoad
- * games are made like that. */
-static BOOL wb_start(const char *tool, const char *project, LONG stack) {
-    struct TagItem t[8];
+/* Starts tool as Workbench would, so the program finds the tool types of its own
+ * icon, or of the project's when there is one. The project itself need not exist,
+ * only its icon: WHDLoad games are made like that. files: dropped on the program.
+ * icon: the one the start comes from, for the stack and TOOLPRI. */
+static BOOL wb_start(const char *tool, const char *project, const struct WBArg *files,
+                     LONG count, const struct DiskObject *icon) {
+    struct TagItem t[15];
     struct Process *pr;
     char full[256];
     WbRun *r;
     BPTR old;
-    int n;
+    LONG i, n = 1, pri = 0, stack = icon->do_StackSize;
+    CONST_STRPTR tt;
 
     item_reap();
     if (!run_port) {
@@ -160,24 +162,36 @@ static BOOL wb_start(const char *tool, const char *project, LONG stack) {
     r = (WbRun *)AllocVec(sizeof(*r), MEMF_PUBLIC | MEMF_CLEAR);
     if (!r) return FALSE;
 
-    /* the project's drawer */
-    n = (int)((const char *)PathPart((CONST_STRPTR)project) - project);
-    if (n >= (int)sizeof(full)) n = sizeof(full) - 1;
-    memcpy(full, project, (ULONG)n);
-    full[n] = '\0';
-    r->arg[1].wa_Lock = Lock((CONST_STRPTR)full, ACCESS_READ);
-    if (r->arg[1].wa_Lock) r->arg[0].wa_Lock = find_tool(tool, r->arg[1].wa_Lock, full, sizeof(full));
+    if (project) {
+        /* the project's drawer */
+        LONG len = (LONG)((const char *)PathPart((CONST_STRPTR)project) - project);
+        if (len >= (LONG)sizeof(full)) len = sizeof(full) - 1;
+        memcpy(full, project, (ULONG)len);
+        full[len] = '\0';
+        r->arg[1].wa_Lock = Lock((CONST_STRPTR)full, ACCESS_READ);
+        if (r->arg[1].wa_Lock) r->arg[0].wa_Lock = find_tool(tool, r->arg[1].wa_Lock, full, sizeof(full));
+        rt_strncpy(r->name[1], (const char *)FilePart((CONST_STRPTR)project), sizeof(r->name[1]));
+        n = 2;
+    } else {
+        rt_strncpy(full, tool, sizeof(full));
+        r->arg[0].wa_Lock = drawer_of(tool);
+        for (i = 0; i < count && n <= DROP_MAX; i++) {
+            if (!files[i].wa_Lock) continue;
+            r->arg[n].wa_Lock = DupLock(files[i].wa_Lock);
+            if (!r->arg[n].wa_Lock) continue;
+            if (files[i].wa_Name) rt_strncpy(r->name[n], (const char *)files[i].wa_Name, sizeof(r->name[n]));
+            n++;
+        }
+    }
     if (!r->arg[0].wa_Lock) {
         wb_free(r);
         return FALSE;
     }
-    rt_strncpy(r->tool, (const char *)FilePart((CONST_STRPTR)full), sizeof(r->tool));
-    rt_strncpy(r->project, (const char *)FilePart((CONST_STRPTR)project), sizeof(r->project));
-    r->arg[0].wa_Name = (STRPTR)r->tool;
-    r->arg[1].wa_Name = (STRPTR)r->project;
+    rt_strncpy(r->name[0], (const char *)FilePart((CONST_STRPTR)full), sizeof(r->name[0]));
+    for (i = 0; i < n; i++) r->arg[i].wa_Name = (STRPTR)r->name[i];
 
     old = CurrentDir(r->arg[0].wa_Lock);
-    r->msg.sm_Segment = LoadSeg((CONST_STRPTR)r->tool);
+    r->msg.sm_Segment = LoadSeg((CONST_STRPTR)r->name[0]);
     CurrentDir(old);
     if (!r->msg.sm_Segment) {      /* a script, for one */
         wb_free(r);
@@ -185,14 +199,27 @@ static BOOL wb_start(const char *tool, const char *project, LONG stack) {
     }
 
     if (stack < 8192) stack = 8192;
+    if (icon->do_ToolTypes &&
+        (tt = (CONST_STRPTR)FindToolType((CONST_STRPTR *)icon->do_ToolTypes, (CONST_STRPTR)"TOOLPRI")) != NULL) {
+        if (StrToLong(tt, &pri) <= 0 || pri < -128 || pri > 127) pri = 0;
+    }
     t[0].ti_Tag = NP_Seglist;     t[0].ti_Data = (ULONG)r->msg.sm_Segment;
     t[1].ti_Tag = NP_FreeSeglist; t[1].ti_Data = FALSE;
-    t[2].ti_Tag = NP_Name;        t[2].ti_Data = (ULONG)r->tool;
+    t[2].ti_Tag = NP_Name;        t[2].ti_Data = (ULONG)r->name[0];
     t[3].ti_Tag = NP_StackSize;   t[3].ti_Data = (ULONG)stack;
     t[4].ti_Tag = NP_WindowPtr;   t[4].ti_Data = 0;    /* ours is silenced just now */
     t[5].ti_Tag = NP_HomeDir;     t[5].ti_Data = (ULONG)DupLock(r->arg[0].wa_Lock);
-    t[6].ti_Tag = NP_CurrentDir;  t[6].ti_Data = (ULONG)DupLock(r->arg[1].wa_Lock);
-    t[7].ti_Tag = TAG_DONE;       t[7].ti_Data = 0;
+    t[6].ti_Tag = NP_CurrentDir;  t[6].ti_Data = (ULONG)DupLock(r->arg[project ? 1 : 0].wa_Lock);
+    t[7].ti_Tag = NP_Priority;    t[7].ti_Data = (ULONG)pri;
+    /* No files at all, as from Workbench. With the default NIL: ones the C startup
+     * code of some programs closes them, then DOS does it again: alert 0700000E. */
+    t[8].ti_Tag = NP_Input;        t[8].ti_Data = 0;
+    t[9].ti_Tag = NP_CloseInput;   t[9].ti_Data = FALSE;
+    t[10].ti_Tag = NP_Output;      t[10].ti_Data = 0;
+    t[11].ti_Tag = NP_CloseOutput; t[11].ti_Data = FALSE;
+    t[12].ti_Tag = NP_ConsoleTask; t[12].ti_Data = 0;   /* nor the console of our Shell */
+    t[13].ti_Tag = NP_CopyVars;    t[13].ti_Data = FALSE;
+    t[14].ti_Tag = TAG_DONE;       t[14].ti_Data = 0;
     pr = CreateNewProc(t);
     if (!pr) {
         if (t[5].ti_Data) UnLock((BPTR)t[5].ti_Data);
@@ -204,11 +231,23 @@ static BOOL wb_start(const char *tool, const char *project, LONG stack) {
     r->msg.sm_Message.mn_ReplyPort = run_port;
     r->msg.sm_Message.mn_Length = sizeof(struct WBStartup);
     r->msg.sm_Process = &pr->pr_MsgPort;
-    r->msg.sm_NumArgs = 2;
+    r->msg.sm_NumArgs = n;
     r->msg.sm_ArgList = r->arg;
     run_count++;
     PutMsg(&pr->pr_MsgPort, &r->msg.sm_Message);
     return TRUE;
+}
+
+/* A program that has an icon, with the files dropped on it if any. Without an icon
+ * there are no tool types: such a program is left to the Shell. */
+static BOOL start_program(const char *path, const struct WBArg *files, LONG count) {
+    struct DiskObject *dobj;
+    BOOL ok = FALSE;
+
+    if (!IconBase || (dobj = GetDiskObject((STRPTR)path)) == NULL) return FALSE;
+    if (dobj->do_Type == WBTOOL) ok = wb_start(path, NULL, files, count, dobj);
+    FreeDiskObject(dobj);
+    return ok;
 }
 
 /* Fallback launcher for WBPROJECT icons (such as SYS:System/Shell) when
@@ -241,7 +280,7 @@ static BOOL launch_project_icon(const char *path) {
                 }
                 run_shell(line);
                 handled = TRUE;
-            } else if (wb_start(def_tool, path, dobj->do_StackSize)) {
+            } else if (wb_start(def_tool, path, NULL, 0, dobj)) {
                 handled = TRUE;
             } else {
                 line[0] = '\0';
@@ -299,7 +338,7 @@ void item_launch(const char *path) {
         ok = OpenWorkbenchObjectA((CONST_STRPTR)path, NULL);
     }
     if (!ok) {
-        if (!open_lister(path) && !launch_project_icon(path)) {
+        if (!open_lister(path) && !start_program(path, NULL, 0) && !launch_project_icon(path)) {
             BPTR lock = Lock((CONST_STRPTR)path, ACCESS_READ);
             if (lock) {
                 /* a volume, drawer or program name may hold spaces */
@@ -410,7 +449,8 @@ void item_drop(const char *program, const McItemExtra *x, const struct WBArg *ar
     LONG i;
 
     old = quiet_on();
-    if (x->drop_mode == MC_DROP_OPEN && open_with(program, args, count)) {
+    if (x->drop_mode == MC_DROP_OPEN &&
+        (open_with(program, args, count) || start_program(program, args, count))) {
         quiet_off(old);
         return;
     }

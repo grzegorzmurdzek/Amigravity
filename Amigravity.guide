@@ -1,12 +1,12 @@
 @database "Amigravity.guide"
 @author "Grzegorz Murdzek"
 @(c) "Copyright (c) 2026 Grzegorz Murdzek"
-@$VER: Amigravity.guide 1.2.2 (23.12.2026)
+@$VER: Amigravity.guide 1.2.3 (23.12.2026)
 @wordwrap
 
-@node Main "Amigravity 1.2.2 - User Manual"
+@node Main "Amigravity 1.2.3 - User Manual"
 
-    @{b}Amigravity 1.2.2@{ub}
+    @{b}Amigravity 1.2.3@{ub}
     Modern Dock, Ops Window Overview & Plugins for AmigaOS 3.x (68020+)
     -------------------------------------------------------------------
 
@@ -29,7 +29,7 @@
     @{" Configuration Files         " link Config}   ENV: / ENVARC: reference
     @{" Keyboard Shortcuts          " link Keys}   Quick reference table
     @{" Troubleshooting & FAQ       " link FAQ}   Common questions
-    @{" Latest Changes              " link News}   1.2.2 of 23.12.2026
+    @{" Latest Changes              " link News}   1.2.3 of 23.12.2026
     @{" Credits & Legal             " link Credits}   Author, history & notes
 
 @endnode
@@ -420,7 +420,15 @@ DONOTWAIT), never copy the binary itself into SYS:WBStartup.
 @endnode
 
 @node News "Latest Changes"
-@{b}Amigravity 1.2.2 - 23.12.2026@{ub}
+@{b}Amigravity 1.2.3 - 23.12.2026@{ub}
+
+  * Fixed: under Directory Opus or AmigaOS 3.0/3.1 some programs started
+    from a project icon crashed when they quit (error 8700000E). This bug
+    came with 1.2.1.
+  * Programs get the tool types, stack size and TOOLPRI of their icon there
+    too, also when files are dropped on them.
+
+@{b}Amigravity 1.2.2@{ub}
 
   * New icons, drawn for Amigravity, for the drawers, presets and example
     screenshots. The program itself works as in 1.2.1.
@@ -458,7 +466,7 @@ DONOTWAIT), never copy the binary itself into SYS:WBStartup.
 @endnode
 
 @node Credits "Credits & Legal"
-@{b}Amigravity 1.2.2@{ub}
+@{b}Amigravity 1.2.3@{ub}
 
   Author:   Grzegorz Murdzek
   GitHub:   https://github.com/grzegorzmurdzek/Amigravity
