@@ -1,12 +1,12 @@
 @database "Amigravity.guide"
 @author "Grzegorz Murdzek"
 @(c) "Copyright (c) 2026 Grzegorz Murdzek"
-@$VER: Amigravity.guide 1.3 (23.12.2026)
+@$VER: Amigravity.guide 1.3.1 (23.12.2026)
 @wordwrap
 
-@node Main "Amigravity 1.3 - User Manual"
+@node Main "Amigravity 1.3.1 - User Manual"
 
-    @{b}Amigravity 1.3@{ub}
+    @{b}Amigravity 1.3.1@{ub}
     Modern Dock, Ops Window Overview & Plugins for AmigaOS 3.x (68020+)
     -------------------------------------------------------------------
 
@@ -29,7 +29,7 @@
     @{" Configuration Files         " link Config}   ENV: / ENVARC: reference
     @{" Keyboard Shortcuts          " link Keys}   Quick reference table
     @{" Troubleshooting & FAQ       " link FAQ}   Common questions
-    @{" Latest Changes              " link News}   1.3 of 23.12.2026
+    @{" Latest Changes              " link News}   1.3.1 of 23.12.2026
     @{" Credits & Legal             " link Credits}   Author, history & notes
 
 @endnode
@@ -446,7 +446,15 @@ DONOTWAIT), never copy the binary itself into SYS:WBStartup.
 @endnode
 
 @node News "Latest Changes"
-@{b}Amigravity 1.3 - 23.12.2026@{ub}
+@{b}Amigravity 1.3.1 - 23.12.2026@{ub}
+
+  * Reboot: the panel is now an ordinary MUI window, as the preferences
+    are, and no longer flickers under the mouse. Without MUI the system's
+    own requester appears.
+  * The Dock no longer adds an icon for a window of its own plugin. Plugin
+    authors: see MCDOCK_PROCESS_NAME in sdk/mcdock.h.
+
+@{b}Amigravity 1.3@{ub}
 
   * New Dock plugin: Loupe, a live magnifier with a cover.
   * New Dock plugin: Reboot, a panel with ways to restart the Dock or the
@@ -506,7 +514,7 @@ DONOTWAIT), never copy the binary itself into SYS:WBStartup.
 @endnode
 
 @node Credits "Credits & Legal"
-@{b}Amigravity 1.3@{ub}
+@{b}Amigravity 1.3.1@{ub}
 
   Author:   Grzegorz Murdzek
   GitHub:   https://github.com/grzegorzmurdzek/Amigravity

@@ -1,4 +1,5 @@
 #include "win_mgr.h"
+#include "../sdk/mcdock.h"
 
 #include <graphics/clip.h>
 #include <graphics/layers.h>
@@ -57,6 +58,15 @@ void win_mgr_set_listed_window(struct Window *win) {
     g_listed_win = win;
 }
 
+/* A Dock plugin with a window in a process of its own gives it this name (sdk/mcdock.h). */
+static BOOL is_plugin_task(const struct Task *t) {
+    const char *n = (const char *)t->tc_Node.ln_Name;
+    const char *want = MCDOCK_PROCESS_NAME;
+    if (!n) return FALSE;
+    while (*want && *n == *want) { n++; want++; }
+    return (BOOL)(*n == *want);
+}
+
 static BOOL is_own_window(struct Window *w) {
     BOOL own = FALSE;
     if (!w || w == g_listed_win) return FALSE;
@@ -65,7 +75,8 @@ static BOOL is_own_window(struct Window *w) {
         Forbid();
         if (w->UserPort &&
             (w->UserPort->mp_Flags & PF_ACTION) == PA_SIGNAL &&
-            w->UserPort->mp_SigTask == g_own_task) {
+            w->UserPort->mp_SigTask &&
+            (w->UserPort->mp_SigTask == g_own_task || is_plugin_task(w->UserPort->mp_SigTask))) {
             own = TRUE;
         }
         Permit();

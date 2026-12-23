@@ -43,6 +43,10 @@
 #define MCDOCK_CLICK_OPEN    2  /* open the program the user attached to the icon */
 #define MCDOCK_CLICK_OPS     3  /* show or hide the window overview */
 
+/* Name for a process a plugin starts for its window: the Dock then counts the window as
+ * its own and puts no icon for it. (Amigravity 1.3.1 and later) */
+#define MCDOCK_PROCESS_NAME  "Amigravity plugin"
+
 struct McDockCanvas {
     UBYTE *rgba;   /* size*size pixels, bytes R G B A, premultiplied; all zero */
     UWORD size;    /* the Dock's icon size, about 18..64 */

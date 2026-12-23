@@ -11,44 +11,45 @@
 #include <exec/execbase.h>
 #include <exec/memory.h>
 #include <exec/resident.h>
-#include <graphics/rastport.h>
-#include <graphics/text.h>
+#include <intuition/classes.h>
 #include <intuition/intuition.h>
 #include <intuition/screens.h>
+#include <libraries/mui.h>
 #include <proto/dos.h>
 #include <proto/exec.h>
-#include <proto/graphics.h>
 #include <proto/intuition.h>
+#include <proto/muimaster.h>
+#include <proto/utility.h>
 
 extern struct ExecBase *SysBase;
 struct DosLibrary *DOSBase;
 struct IntuitionBase *IntuitionBase;
-struct GfxBase *GfxBase;
+struct Library *UtilityBase;
+struct Library *MUIMasterBase;
 
 const char mcdock_name[] = "Reboot.mcdock";
-const char mcdock_id[] = "Reboot.mcdock 1.0 (23.12.2026)\r\n";
+const char mcdock_id[] = "Reboot.mcdock 1.1 (23.12.2026)\r\n";
 
 enum { WAY_DOCK, WAY_WARM, WAY_CLEAN, WAY_QUIT, WAYS };
 enum { ST_IDLE, ST_WANTED, ST_PANEL, ST_COUNT, ST_GO };
 
-#define PIC      32             /* picture of a row */
-#define RING     112            /* the countdown */
-#define PAD      8
+enum { SAY_NOTHING, SAY_NEXT, SAY_CANCEL, SAY_FAILED };
 
+/* The window has a process of its own: MUI allows one application in a task, and the
+ * Dock's may be busy with the settings. That process only shows things and says what was
+ * pressed; the Dock's side decides, counts and restarts. */
 typedef struct Reboot {
-    UWORD state;
+    volatile UWORD state;
     UWORD way;
-    WORD hover;                 /* row, -1 none, -2 left button, -3 right button */
     LONG left, total;           /* ms */
     LONG clock;                 /* ticks of the day at the last look */
-    LONG shown;                 /* what the ring shows: 48ths left */
-    struct Window *win;
-    struct MsgPort *port;
-    struct DrawInfo *dri;
+    LONG shown;                 /* what the icon shows: 48ths left */
     struct Screen *scr;
-    WORD fh, title_h, row_h, rows_y, note_y, btn_y, btn_h, btn_w;
-    UBYTE pic[RING * RING * 4];
-    UBYTE rgb[RING * RING * 3];
+    LONG patience;              /* looks left for the window to go before a restart */
+    /* between the two; the process is there as long as `alive' */
+    volatile BOOL alive, quit;
+    volatile UWORD say, pick;
+    struct Task *volatile task;
 } Reboot;
 
 static BOOL g_polish;
@@ -80,8 +81,9 @@ static const char *note(int w) {
     return g_polish ? "Niezapisane dokumenty przepadn\261!" : "Unsaved documents will be lost!";
 }
 #define TXT_TITLE  (g_polish ? "Restart" : "Restart")
-#define TXT_CANCEL (g_polish ? "Anuluj" : "Cancel")
-#define TXT_NEXT   (g_polish ? "Dalej" : "Continue")
+#define TXT_WAYS   (g_polish ? "Spos\363b" : "How")
+#define TXT_CANCEL (g_polish ? "_Anuluj" : "C_ancel")
+#define TXT_NEXT   (g_polish ? "_Dalej" : "_Continue")
 
 static ULONG len(const char *s) { ULONG n = 0; while (s[n]) n++; return n; }
 
@@ -105,17 +107,17 @@ static UaeCall uae_call(void) {
 /* ---- library ------------------------------------------------------------- */
 
 void mcdock_lib_exit(void) {
-    if (GfxBase) CloseLibrary((struct Library *)GfxBase);
+    if (UtilityBase) CloseLibrary(UtilityBase);
     if (IntuitionBase) CloseLibrary((struct Library *)IntuitionBase);
     if (DOSBase) CloseLibrary((struct Library *)DOSBase);
-    GfxBase = NULL; IntuitionBase = NULL; DOSBase = NULL;
+    UtilityBase = NULL; IntuitionBase = NULL; DOSBase = NULL;
 }
 
 ULONG mcdock_lib_init(void) {
     DOSBase = (struct DosLibrary *)OpenLibrary((CONST_STRPTR)"dos.library", 39);
     IntuitionBase = (struct IntuitionBase *)OpenLibrary((CONST_STRPTR)"intuition.library", 39);
-    GfxBase = (struct GfxBase *)OpenLibrary((CONST_STRPTR)"graphics.library", 39);
-    if (!DOSBase || !IntuitionBase || !GfxBase) {
+    UtilityBase = OpenLibrary((CONST_STRPTR)"utility.library", 39);
+    if (!DOSBase || !IntuitionBase || !UtilityBase) {
         mcdock_lib_exit();
         return 0;
     }
@@ -145,30 +147,6 @@ static void power_sign(struct McDockCanvas *c, ULONG argb) {
     md_line(c, 128, 64, 128, 124, 22, argb);
 }
 
-static void turn_sign(struct McDockCanvas *c, ULONG argb) {
-    arc(c, 128, 128, 56, 9, 48, 21, argb);
-    md_line(c, 128, 72, 108, 46, 20, argb);
-    md_line(c, 128, 72, 104, 96, 20, argb);
-}
-
-static void way_picture(struct McDockCanvas *c, int w) {
-    md_circle(c, 128, 128, 122, colour[w]);
-    if (w == WAY_DOCK) {
-        md_round_rect(c, 48, 132, 208, 184, 22, 0xFFFFFFFF);
-        md_circle(c, 84, 158, 13, colour[w]);
-        md_circle(c, 128, 158, 13, colour[w]);
-        md_circle(c, 172, 158, 13, colour[w]);
-        md_line(c, 128, 60, 128, 108, 18, 0xFFFFFFFF);
-        md_line(c, 128, 110, 108, 90, 18, 0xFFFFFFFF);
-        md_line(c, 128, 110, 148, 90, 18, 0xFFFFFFFF);
-    } else if (w == WAY_QUIT) {
-        power_sign(c, 0xFFFFFFFF);
-    } else {
-        turn_sign(c, 0xFFFFFFFF);
-        if (w == WAY_CLEAN) md_circle(c, 128, 128, 19, 0xFFFFFFFF);
-    }
-}
-
 static void digits(LONG n, char *t) {
     if (n > 9) *t++ = (char)('0' + n / 10 % 10);
     *t++ = (char)('0' + n % 10);
@@ -192,200 +170,283 @@ void mcdock_draw(ULONG inst, struct McDockCanvas *c) {
     }
 }
 
-/* ---- the panel ----------------------------------------------------------- */
+/* ---- the window, in its own process --------------------------------------- */
 
-static ULONG pen(const Reboot *r, int which) { return r->dri->dri_Pens[which]; }
+enum { ID_NEXT = 1, ID_CANCEL, ID_WAY };
 
-static void fill(const Reboot *r, LONG x0, LONG y0, LONG x1, LONG y1, ULONG p) {
-    SetAPen(r->win->RPort, p);
-    RectFill(r->win->RPort, x0, y0, x1, y1);
+static Reboot *g_start;         /* for the process just being started */
+
+static void set_attr(APTR o, ULONG tag, ULONG value) {
+    struct TagItem t[2];
+    t[0].ti_Tag = tag;      t[0].ti_Data = value;
+    t[1].ti_Tag = TAG_DONE; t[1].ti_Data = 0;
+    SetAttrsA(o, t);
 }
 
-static void text(const Reboot *r, LONG x, LONG y, const char *s, ULONG p) {
-    struct RastPort *rp = r->win->RPort;
-    SetAPen(rp, p);
-    SetDrMd(rp, JAM1);
-    Move(rp, x, y + rp->TxBaseline);
-    Text(rp, (CONST_STRPTR)s, len(s));
+static ULONG get_attr(APTR o, ULONG tag) {
+    ULONG v = 0;
+    GetAttr(tag, o, &v);
+    return v;
 }
 
-static LONG width(const Reboot *r, const char *s) {
-    return TextLength(r->win->RPort, (CONST_STRPTR)s, len(s));
+static ULONG method(APTR o, APTR msg) {
+    return CallHookPkt(&OCLASS(o)->cl_Dispatcher, o, msg);
 }
 
-static void middle(const Reboot *r, LONG x0, LONG x1, LONG y, const char *s, ULONG p) {
-    text(r, x0 + (x1 - x0 + 1 - width(r, s)) / 2, y, s, p);
+static void notify(APTR o, ULONG attr, ULONG value, APTR app, ULONG id) {
+    ULONG m[7];
+    m[0] = MUIM_Notify; m[1] = attr; m[2] = value; m[3] = (ULONG)app;
+    m[4] = 2; m[5] = MUIM_Application_ReturnID; m[6] = id;
+    method(o, m);
 }
 
-static void edge(const Reboot *r, LONG x0, LONG y0, LONG x1, LONG y1, BOOL in) {
-    struct RastPort *rp = r->win->RPort;
-    SetAPen(rp, pen(r, in ? SHADOWPEN : SHINEPEN));
-    Move(rp, x0, y1); Draw(rp, x0, y0); Draw(rp, x1, y0);
-    SetAPen(rp, pen(r, in ? SHINEPEN : SHADOWPEN));
-    Move(rp, x1, y0 + 1); Draw(rp, x1, y1); Draw(rp, x0 + 1, y1);
+static APTR button(const char *txt) {
+    ULONG p[1];
+    APTR b;
+    p[0] = (ULONG)txt;
+    b = MUI_MakeObjectA(MUIO_Button, p);
+    if (b) set_attr(b, MUIA_CycleChain, 1);
+    return b;
 }
 
-/* r->pic, size * size, over the colour of a pen. */
-static void show_pic(Reboot *r, struct McDockFrame *f, LONG size, LONG x, LONG y, ULONG over) {
-    ULONG t[3], i, k;
-    GetRGB32(r->scr->ViewPort.ColorMap, over, 1, t);
-    for (i = 0; i < (ULONG)size * size; i++) {
-        const UBYTE *s = r->pic + i * 4;
-        for (k = 0; k < 3; k++) r->rgb[i * 3 + k] = (UBYTE)(s[k] + (t[k] >> 24) * (255 - s[3]) / 255);
-    }
-    f->write_rgb(r->win->RPort, r->rgb, x, y, size, size);
+/* Name and seconds for the gauge. */
+static void count_text(const Reboot *r, char *d) {
+    const char *a = way_name(r->way), *b = g_polish ? " za " : " in ";
+    while (*a) *d++ = *a++;
+    while (*b) *d++ = *b++;
+    digits((r->left + 999) / 1000, d);
+    d += len(d);
+    *d++ = ' '; *d++ = 's'; *d = '\0';
 }
 
-static void draw_row(Reboot *r, struct McDockFrame *f, int w) {
-    LONG y = r->rows_y + w * r->row_h;
-    BOOL sel = (BOOL)(w == r->way);
-    ULONG bg = pen(r, sel ? FILLPEN : BACKGROUNDPEN), fg = pen(r, sel ? FILLTEXTPEN : TEXTPEN);
-    struct McDockCanvas c;
-
-    fill(r, PAD, y, r->win->Width - 1 - PAD, y + r->row_h - 3, bg);
-    if (w == r->hover) edge(r, PAD, y, r->win->Width - 1 - PAD, y + r->row_h - 3, FALSE);
-    memset(r->pic, 0, PIC * PIC * 4);
-    c.rgba = r->pic;
-    c.size = PIC;
-    way_picture(&c, w);
-    show_pic(r, f, PIC, PAD + 5, y + (r->row_h - 2 - PIC) / 2, bg);
-    y += (r->row_h - 2 - 2 * r->fh - 2) / 2;
-    text(r, PAD + PIC + 14, y, way_name(w), fg);
-    text(r, PAD + PIC + 14, y + r->fh + 2, way_info(w), fg);
-}
-
-static void draw_button(Reboot *r, LONG x, const char *s, BOOL hot) {
-    LONG y = r->btn_y;
-    fill(r, x, y, x + r->btn_w - 1, y + r->btn_h - 1, pen(r, hot ? FILLPEN : BACKGROUNDPEN));
-    edge(r, x, y, x + r->btn_w - 1, y + r->btn_h - 1, FALSE);
-    middle(r, x, x + r->btn_w - 1, y + (r->btn_h - r->fh) / 2, s, pen(r, hot ? FILLTEXTPEN : TEXTPEN));
-}
-
-static LONG right_x(const Reboot *r) { return r->win->Width - PAD - r->btn_w; }
-static LONG only_x(const Reboot *r) { return (r->win->Width - r->btn_w) / 2; }
-
-static void draw_buttons(Reboot *r) {
-    if (r->state == ST_COUNT) {
-        draw_button(r, only_x(r), TXT_CANCEL, (BOOL)(r->hover == -2));
-    } else {
-        draw_button(r, PAD, TXT_CANCEL, (BOOL)(r->hover == -2));
-        draw_button(r, right_x(r), TXT_NEXT, (BOOL)(r->hover == -3));
-    }
-}
-
-static void draw_note(Reboot *r) {
-    fill(r, PAD, r->note_y, r->win->Width - 1 - PAD, r->note_y + r->fh, pen(r, BACKGROUNDPEN));
-    middle(r, 0, r->win->Width - 1, r->note_y, note(r->way), pen(r, TEXTPEN));
-}
-
-static void draw_ring(Reboot *r, struct McDockFrame *f) {
-    struct McDockCanvas c;
-    char t[3];
-    LONG room = r->note_y - r->rows_y - r->fh - 6;
-
-    memset(r->pic, 0, sizeof(r->pic));
-    c.rgba = r->pic;
-    c.size = RING;
-    arc(&c, 128, 128, 106, 0, 48, 22, 0xFF868A92);
-    arc(&c, 128, 128, 106, 0, (int)r->shown, 22, colour[r->way]);
-    digits((r->left + 999) / 1000, t);
-    md_text(&c, 128, 128, 104, t, colour[r->way]);
-    show_pic(r, f, RING, (r->win->Width - RING) / 2, r->rows_y + r->fh + 6 + (room - RING) / 2,
-             pen(r, BACKGROUNDPEN));
-}
-
-static void draw_all(Reboot *r, struct McDockFrame *f) {
-    struct Window *w = r->win;
-    int i;
-
-    fill(r, 0, 0, w->Width - 1, w->Height - 1, pen(r, BACKGROUNDPEN));
-    fill(r, 1, 1, w->Width - 2, r->title_h - 1, pen(r, FILLPEN));
-    text(r, PAD, (r->title_h - r->fh) / 2 + 1, TXT_TITLE, pen(r, FILLTEXTPEN));
-    edge(r, 0, 0, w->Width - 1, w->Height - 1, FALSE);
-    if (r->state == ST_COUNT) {
-        middle(r, 0, w->Width - 1, r->rows_y, way_name(r->way), pen(r, TEXTPEN));
-        draw_ring(r, f);
-    } else {
-        for (i = 0; i < g_ways; i++) draw_row(r, f, i);
-    }
-    draw_note(r);
-    draw_buttons(r);
-}
-
-static void close_panel(Reboot *r) {
-    struct Message *m;
-
-    if (r->win) {
-        Forbid();
-        while ((m = GetMsg(r->port)) != NULL) ReplyMsg(m);
-        r->win->UserPort = NULL;        /* it is ours, Intuition must not free it */
-        ModifyIDCMP(r->win, 0);
-        Permit();
-        CloseWindow(r->win);
-    }
-    if (r->dri) FreeScreenDrawInfo(r->scr, r->dri);
-    if (r->port) FreeVec(r->port);
-    r->win = NULL; r->dri = NULL; r->port = NULL; r->scr = NULL;
-}
-
-static BOOL open_panel(Reboot *r, struct McDockFrame *f) {
+static BOOL mui_window(Reboot *r) {
+    const char *names[WAYS + 1];
+    char info[WAYS][120], text[64];
     struct TagItem t[12];
-    struct RastPort meas;
-    struct Screen *s = f->screen;
-    LONG w = 200, h, i, n;
+    APTR radio, how, pages, gauge, next, cancel, buttons, root, win, app;
+    LONG i, k, sec = -1, bar = -1;
+    BOOL counting = FALSE, ok;
+    ULONG sigs = 0;
 
-    r->scr = s;
-    r->dri = GetScreenDrawInfo(s);
-    /* The Dock's task is short of signals: a port without one, looked at each time. */
-    r->port = AllocVec(sizeof(struct MsgPort), MEMF_PUBLIC | MEMF_CLEAR);
-    if (!r->dri || !r->port) { close_panel(r); return FALSE; }
-    r->port->mp_Node.ln_Type = NT_MSGPORT;
-    r->port->mp_Flags = PA_IGNORE;
-    r->port->mp_MsgList.lh_Head = (struct Node *)&r->port->mp_MsgList.lh_Tail;
-    r->port->mp_MsgList.lh_TailPred = (struct Node *)&r->port->mp_MsgList.lh_Head;
-
-    InitRastPort(&meas);
-    SetFont(&meas, r->dri->dri_Font);
-    r->fh = r->dri->dri_Font->tf_YSize;
-    for (i = 0; i < WAYS; i++) {
-        n = TextLength(&meas, (CONST_STRPTR)way_info(i), len(way_info(i)));
-        if (n > w) w = n;
+    for (i = 0; i < g_ways; i++) {
+        const char *a = way_info(i), *b = note(i);
+        char *d = info[i];
+        names[i] = way_name(i);
+        while (*a) *d++ = *a++;
+        *d++ = '\n';
+        while (*b) *d++ = *b++;
+        *d = '\0';
     }
-    w += PAD * 2 + PIC + 24;
-    r->btn_w = (WORD)(TextLength(&meas, (CONST_STRPTR)TXT_NEXT, len(TXT_NEXT)) + 40);
-    r->btn_h = (WORD)(r->fh + 10);
-    r->title_h = (WORD)(r->fh + 6);
-    r->row_h = (WORD)(2 * r->fh + 12);
-    if (r->row_h < PIC + 8) r->row_h = PIC + 8;
-    r->rows_y = (WORD)(r->title_h + 6);
-    r->note_y = (WORD)(r->rows_y + g_ways * r->row_h + 4);
-    r->btn_y = (WORD)(r->note_y + r->fh + 8);
-    h = r->btn_y + r->btn_h + PAD;
-    if (w > s->Width || h > s->Height) { close_panel(r); return FALSE; }
+    names[g_ways] = NULL;
 
-    t[0].ti_Tag = WA_CustomScreen; t[0].ti_Data = (ULONG)s;
-    t[1].ti_Tag = WA_Left;         t[1].ti_Data = (ULONG)((s->Width - w) / 2);
-    t[2].ti_Tag = WA_Top;          t[2].ti_Data = (ULONG)((s->Height - h) / 2);
-    t[3].ti_Tag = WA_Width;        t[3].ti_Data = (ULONG)w;
-    t[4].ti_Tag = WA_Height;       t[4].ti_Data = (ULONG)h;
-    t[5].ti_Tag = WA_Borderless;   t[5].ti_Data = TRUE;
-    t[6].ti_Tag = WA_Activate;     t[6].ti_Data = TRUE;
-    t[7].ti_Tag = WA_SmartRefresh; t[7].ti_Data = TRUE;
-    t[8].ti_Tag = WA_RMBTrap;      t[8].ti_Data = TRUE;
-    t[9].ti_Tag = TAG_DONE;        t[9].ti_Data = 0;
-    r->win = OpenWindowTagList(NULL, t);
-    if (!r->win) { close_panel(r); return FALSE; }
-    r->win->UserPort = r->port;
-    if (!ModifyIDCMP(r->win, IDCMP_MOUSEBUTTONS | IDCMP_VANILLAKEY | IDCMP_RAWKEY)) {
-        r->win->UserPort = NULL;
-        CloseWindow(r->win);
-        r->win = NULL;
-        close_panel(r);
+    t[0].ti_Tag = MUIA_Radio_Entries; t[0].ti_Data = (ULONG)names;
+    t[1].ti_Tag = MUIA_Radio_Active;  t[1].ti_Data = r->way;
+    t[2].ti_Tag = MUIA_CycleChain;    t[2].ti_Data = 1;
+    t[3].ti_Tag = TAG_DONE;           t[3].ti_Data = 0;
+    radio = MUI_NewObjectA(MUIC_Radio, t);
+
+    t[0].ti_Tag = TAG_DONE;           t[0].ti_Data = 0;
+    how = MUI_NewObjectA(MUIC_Rectangle, t);
+    t[0].ti_Tag = MUIA_Group_Horiz;   t[0].ti_Data = TRUE;
+    t[1].ti_Tag = MUIA_Frame;         t[1].ti_Data = MUIV_Frame_Group;
+    t[2].ti_Tag = MUIA_FrameTitle;    t[2].ti_Data = (ULONG)TXT_WAYS;
+    t[3].ti_Tag = MUIA_Background;    t[3].ti_Data = MUII_GroupBack;
+    t[4].ti_Tag = MUIA_Group_Child;   t[4].ti_Data = (ULONG)radio;
+    t[5].ti_Tag = MUIA_Group_Child;   t[5].ti_Data = (ULONG)how;
+    t[6].ti_Tag = TAG_DONE;           t[6].ti_Data = 0;
+    how = MUI_NewObjectA(MUIC_Group, t);
+
+    /* A page for each way, so the window is wide enough for all, and one for the count. */
+    t[0].ti_Tag = MUIA_Frame;         t[0].ti_Data = MUIV_Frame_Gauge;
+    t[1].ti_Tag = MUIA_Gauge_Horiz;   t[1].ti_Data = TRUE;
+    t[2].ti_Tag = MUIA_Gauge_Max;     t[2].ti_Data = 50;
+    t[3].ti_Tag = MUIA_Gauge_InfoText; t[3].ti_Data = (ULONG)"";
+    t[4].ti_Tag = TAG_DONE;           t[4].ti_Data = 0;
+    gauge = MUI_NewObjectA(MUIC_Gauge, t);
+    k = 0;
+    {
+        struct TagItem p[WAYS + 4], x[5];
+        p[k].ti_Tag = MUIA_Group_PageMode;   p[k++].ti_Data = TRUE;
+        p[k].ti_Tag = MUIA_Group_ActivePage; p[k++].ti_Data = r->way;
+        for (i = 0; i < g_ways; i++) {
+            x[0].ti_Tag = MUIA_Text_Contents; x[0].ti_Data = (ULONG)info[i];
+            x[1].ti_Tag = MUIA_Frame;         x[1].ti_Data = MUIV_Frame_Text;
+            x[2].ti_Tag = MUIA_Background;    x[2].ti_Data = MUII_TextBack;
+            x[3].ti_Tag = MUIA_Text_SetMax;   x[3].ti_Data = FALSE;
+            x[4].ti_Tag = TAG_DONE;           x[4].ti_Data = 0;
+            p[k].ti_Tag = MUIA_Group_Child;
+            p[k++].ti_Data = (ULONG)MUI_NewObjectA(MUIC_Text, x);
+        }
+        p[k].ti_Tag = MUIA_Group_Child; p[k++].ti_Data = (ULONG)gauge;
+        p[k].ti_Tag = TAG_DONE;         p[k].ti_Data = 0;
+        pages = MUI_NewObjectA(MUIC_Group, p);
+    }
+
+    next = button(TXT_NEXT);
+    cancel = button(TXT_CANCEL);
+    t[0].ti_Tag = MUIA_Group_Horiz;    t[0].ti_Data = TRUE;
+    t[1].ti_Tag = MUIA_Group_SameSize; t[1].ti_Data = TRUE;
+    t[2].ti_Tag = MUIA_Group_Child;    t[2].ti_Data = (ULONG)next;
+    t[3].ti_Tag = MUIA_Group_Child;    t[3].ti_Data = (ULONG)cancel;
+    t[4].ti_Tag = TAG_DONE;            t[4].ti_Data = 0;
+    buttons = MUI_NewObjectA(MUIC_Group, t);
+
+    t[0].ti_Tag = MUIA_Group_Child;    t[0].ti_Data = (ULONG)how;
+    t[1].ti_Tag = MUIA_Group_Child;    t[1].ti_Data = (ULONG)pages;
+    t[2].ti_Tag = MUIA_Group_Child;    t[2].ti_Data = (ULONG)buttons;
+    t[3].ti_Tag = TAG_DONE;            t[3].ti_Data = 0;
+    root = MUI_NewObjectA(MUIC_Group, t);
+
+    t[0].ti_Tag = MUIA_Window_Title;      t[0].ti_Data = (ULONG)TXT_TITLE;
+    t[1].ti_Tag = MUIA_Window_ID;         t[1].ti_Data = 0x4D435242UL;
+    t[2].ti_Tag = MUIA_Window_Screen;     t[2].ti_Data = (ULONG)r->scr;
+    t[3].ti_Tag = MUIA_Window_RootObject; t[3].ti_Data = (ULONG)root;
+    t[4].ti_Tag = TAG_DONE;               t[4].ti_Data = 0;
+    win = MUI_NewObjectA(MUIC_Window, t);
+
+    /* The same base as the settings: what the user set in MUI for them holds here too. */
+    t[0].ti_Tag = MUIA_Application_Title;  t[0].ti_Data = (ULONG)"Amigravity Restart";
+    t[1].ti_Tag = MUIA_Application_Base;   t[1].ti_Data = (ULONG)"AMIGRAVITY";
+    t[2].ti_Tag = MUIA_Application_UseCommodities; t[2].ti_Data = FALSE;
+    t[3].ti_Tag = MUIA_Application_Window; t[3].ti_Data = (ULONG)win;
+    t[4].ti_Tag = TAG_DONE;                t[4].ti_Data = 0;
+    app = MUI_NewObjectA(MUIC_Application, t);
+    if (!app) return FALSE;      /* MUI has disposed of the rest */
+
+    notify(win, MUIA_Window_CloseRequest, TRUE, app, ID_CANCEL);
+    notify(cancel, MUIA_Pressed, FALSE, app, ID_CANCEL);
+    notify(next, MUIA_Pressed, FALSE, app, ID_NEXT);
+    notify(radio, MUIA_Radio_Active, MUIV_EveryTime, app, ID_WAY);
+    set_attr(win, MUIA_Window_DefaultObject, (ULONG)next);
+    set_attr(win, MUIA_Window_ActiveObject, (ULONG)radio);
+    set_attr(win, MUIA_Window_Open, TRUE);
+    ok = (BOOL)(get_attr(win, MUIA_Window_Open) != 0);
+
+    while (ok && !r->quit) {
+        struct MUIP_Application_NewInput ni;
+        LONG id;
+
+        ni.MethodID = MUIM_Application_NewInput;
+        ni.signal = (LONGBITS *)&sigs;
+        id = (LONG)method(app, &ni);
+        if (id == ID_CANCEL || id == MUIV_Application_ReturnID_Quit) {
+            r->say = SAY_CANCEL;
+            break;
+        }
+        if (id == ID_WAY && !counting) {
+            i = (LONG)get_attr(radio, MUIA_Radio_Active);
+            if (i >= 0 && i < g_ways) {
+                r->pick = (UWORD)i;
+                set_attr(pages, MUIA_Group_ActivePage, i);
+            }
+        }
+        if (id == ID_NEXT && !counting) r->say = SAY_NEXT;
+
+        if (r->state == ST_COUNT) {
+            LONG left = r->left, now = 50 - left * 50 / r->total;
+            if ((left + 999) / 1000 != sec) {
+                sec = (left + 999) / 1000;
+                count_text(r, text);
+                set_attr(gauge, MUIA_Gauge_InfoText, (ULONG)text);
+            }
+            if (now != bar) { bar = now; set_attr(gauge, MUIA_Gauge_Current, now); }
+            if (!counting) {
+                counting = TRUE;
+                set_attr(radio, MUIA_Disabled, TRUE);
+                set_attr(next, MUIA_Disabled, TRUE);
+                set_attr(pages, MUIA_Group_ActivePage, g_ways);
+            }
+        }
+        if (sigs && !id) sigs = Wait(sigs | SIGBREAKF_CTRL_C | SIGBREAKF_CTRL_F);
+    }
+    set_attr(win, MUIA_Window_Open, FALSE);
+    MUI_DisposeObject(app);
+    return ok;
+}
+
+/* Without MUI: the system's own requester; the count is then seen in the icon only. */
+static void plain_window(Reboot *r) {
+    struct EasyStruct es;
+    char gads[120], *d = gads;
+    struct Window *w;
+    LONG i, got = -2;
+
+    for (i = 0; i <= g_ways; i++) {
+        const char *a = i < g_ways ? way_name(i) : (g_polish ? "Anuluj" : "Cancel");
+        while (*a) *d++ = *a++;
+        *d++ = '|';
+    }
+    d[-1] = '\0';
+    es.es_StructSize = sizeof(es);
+    es.es_Flags = 0;
+    es.es_Title = (UBYTE *)TXT_TITLE;
+    es.es_TextFormat = (UBYTE *)(g_polish ? "Jak uruchomi\346 ponownie?\nNiezapisane dokumenty mog\261 przepa\266\346!"
+                                          : "How to start again?\nUnsaved documents may be lost!");
+    es.es_GadgetFormat = (UBYTE *)gads;
+    w = BuildEasyRequestArgs(NULL, &es, 0, NULL);
+    if (!w || w == (struct Window *)1) { r->say = SAY_FAILED; return; }
+    while (got == -2 && !r->quit) {
+        Wait((1UL << w->UserPort->mp_SigBit) | SIGBREAKF_CTRL_C);
+        got = SysReqHandler(w, NULL, FALSE);
+    }
+    FreeSysRequest(w);
+    if (got > 0 && !r->quit) {
+        r->pick = (UWORD)(got - 1);
+        r->say = SAY_NEXT;
+        while (!r->quit) Wait(SIGBREAKF_CTRL_C | SIGBREAKF_CTRL_F);
+    } else r->say = SAY_CANCEL;
+}
+
+static void window_process(void) {
+    Reboot *r = g_start;
+    struct Library *mui;
+
+    r->task = FindTask(NULL);
+    g_start = NULL;
+    mui = OpenLibrary((CONST_STRPTR)"muimaster.library", 19);
+    if (mui) {
+        MUIMasterBase = mui;     /* the same for all, so it may stay after the end */
+        if (!mui_window(r)) r->say = SAY_FAILED;
+        CloseLibrary(mui);
+    } else plain_window(r);
+    Forbid();                    /* until this code is left: then it may be unloaded */
+    r->task = NULL;
+    r->alive = FALSE;
+}
+
+/* ---- the Dock's side of it ------------------------------------------------ */
+
+static BOOL open_window(Reboot *r) {
+    struct TagItem t[5];
+
+    if (g_start) return FALSE;
+    r->say = SAY_NOTHING;
+    r->pick = r->way;
+    r->quit = FALSE;
+    r->alive = TRUE;
+    g_start = r;
+    t[0].ti_Tag = NP_Entry;     t[0].ti_Data = (ULONG)window_process;
+    t[1].ti_Tag = NP_Name;      t[1].ti_Data = (ULONG)MCDOCK_PROCESS_NAME;
+    t[2].ti_Tag = NP_StackSize; t[2].ti_Data = 32768;
+    t[3].ti_Tag = NP_Priority;  t[3].ti_Data = 0;
+    t[4].ti_Tag = TAG_DONE;     t[4].ti_Data = 0;
+    if (!CreateNewProc(t)) {
+        g_start = NULL;
+        r->alive = FALSE;
         return FALSE;
     }
-    SetFont(r->win->RPort, r->dri->dri_Font);
-    r->hover = -1;
     return TRUE;
+}
+
+static void wake_window(Reboot *r, ULONG sig) {
+    Forbid();
+    if (r->alive && r->task) Signal(r->task, sig);
+    Permit();
+}
+
+static void close_window(Reboot *r) {
+    r->quit = TRUE;
+    wake_window(r, SIGBREAKF_CTRL_C);
 }
 
 /* ---- doing it ------------------------------------------------------------ */
@@ -529,20 +590,6 @@ static void go(int way) {
 
 /* ---- events -------------------------------------------------------------- */
 
-static WORD what_is_at(const Reboot *r, LONG x, LONG y) {
-    if (x < PAD || x >= r->win->Width - PAD) return -1;
-    if (y >= r->btn_y && y < r->btn_y + r->btn_h) {
-        if (r->state == ST_COUNT) return (WORD)(x >= only_x(r) && x < only_x(r) + r->btn_w ? -2 : -1);
-        if (x < PAD + r->btn_w) return -2;
-        if (x >= right_x(r)) return -3;
-        return -1;
-    }
-    if (r->state == ST_PANEL && y >= r->rows_y && y < r->rows_y + g_ways * r->row_h) {
-        return (WORD)((y - r->rows_y) / r->row_h);
-    }
-    return -1;
-}
-
 static LONG ticks(void) {
     struct DateStamp ds;
     DateStamp(&ds);
@@ -551,102 +598,80 @@ static LONG ticks(void) {
 
 static void start_count(Reboot *r) {
     r->clock = ticks();
-    r->state = ST_COUNT;
     r->total = r->left = (r->way == WAY_DOCK) ? 3000 : 5000;
     r->shown = 48;
-    r->hover = -1;
+    r->state = ST_COUNT;        /* last: the window looks at it */
 }
 
 ULONG mcdock_live(ULONG inst, struct McDockFrame *f) {
     Reboot *r = (Reboot *)inst;
-    struct IntuiMessage *m;
-    UWORD before = r->state, way = r->way;
-    WORD hover;
     ULONG redraw = 0;
+    UWORD say;
 
-    if (r->state == ST_GO) {     /* the panel has gone from the screen by now */
+    if (r->state == ST_GO) {     /* once the window has gone from the screen */
+        if (r->alive && r->patience-- > 0) {
+            close_window(r);
+            return 40;
+        }
         r->state = ST_IDLE;
         go(r->way);
         return MCDOCK_LIVE_REDRAW;
     }
+    if (r->state == ST_IDLE) return 0;
     if (r->state == ST_WANTED) {
         if (!f->screen) return 200;
-        if (!open_panel(r, f)) {
+        if (r->alive) return 40; /* the one before is still closing */
+        r->scr = f->screen;
+        if (!open_window(r)) {
             r->state = ST_IDLE;
             DisplayBeep(f->screen);
             return 0;
         }
         r->state = ST_PANEL;
-        draw_all(r, f);
         return 40;
     }
-    if (!r->win) {
-        if (r->state != ST_IDLE) { r->state = ST_IDLE; redraw = MCDOCK_LIVE_REDRAW; }
-        return redraw;
-    }
 
-    while (r->state != ST_IDLE && (m = (struct IntuiMessage *)GetMsg(r->port)) != NULL) {
-        ULONG cls = m->Class;
-        UWORD code = m->Code;
-        WORD at = what_is_at(r, m->MouseX, m->MouseY);
-        ReplyMsg((struct Message *)m);
-        if (cls == IDCMP_MOUSEBUTTONS && code == SELECTDOWN) {
-            if (at >= 0) r->way = (UWORD)at;
-            else if (at == -2) r->state = ST_IDLE;
-            else if (at == -3) start_count(r);
-        } else if (cls == IDCMP_VANILLAKEY) {
-            if (code == 27) r->state = ST_IDLE;
-            else if (code == 13 && r->state == ST_PANEL) start_count(r);
-        } else if (cls == IDCMP_RAWKEY && r->state == ST_PANEL) {
-            if (code == 0x4C) r->way = (UWORD)((r->way + g_ways - 1) % g_ways);
-            else if (code == 0x4D) r->way = (UWORD)((r->way + 1) % g_ways);
-        }
+    say = r->say;
+    if (say == SAY_CANCEL || say == SAY_FAILED || !r->alive) {
+        if (say == SAY_FAILED && f->screen) DisplayBeep(f->screen);
+        r->state = ST_IDLE;
+        return MCDOCK_LIVE_REDRAW;
     }
-    if (r->state == ST_COUNT && before == ST_COUNT) {
+    if (r->state == ST_PANEL) {
+        r->way = r->pick;
+        if (say != SAY_NEXT) return 40;
+        start_count(r);
+        redraw = MCDOCK_LIVE_REDRAW;
+    } else {
         LONG shown, now = ticks(), gone = (now - r->clock) * (1000 / TICKS_PER_SECOND);
         /* Not more than this at once: while the Dock stands still, so does the count,
          * and the last second is always there to be seen. */
         r->left -= (gone >= 0 && gone < 300) ? gone : 300;
         r->clock = now;
         if (r->left <= 0) {
+            r->left = 0;
             r->state = ST_GO;
-            close_panel(r);
+            r->patience = 75;
+            close_window(r);
             return MCDOCK_LIVE_REDRAW | 200;
         }
         shown = (r->left * 48 + r->total - 1) / r->total;
         if (shown != r->shown) {
             r->shown = shown;
-            draw_ring(r, f);
             redraw = MCDOCK_LIVE_REDRAW;
         }
     }
-    if (r->state == ST_IDLE) {
-        close_panel(r);
-        return MCDOCK_LIVE_REDRAW;
-    }
-    if (r->state != before) {
-        draw_all(r, f);
-        return MCDOCK_LIVE_REDRAW | 40;
-    }
-    hover = what_is_at(r, r->win->MouseX, r->win->MouseY);
-    if (r->way != way || hover != r->hover) {
-        WORD old = r->hover;
-        r->hover = hover;
-        if (r->state == ST_PANEL) {
-            int i;
-            for (i = 0; i < g_ways; i++) {
-                if (i == old || i == hover || (r->way != way && (i == r->way || i == way))) draw_row(r, f, i);
-            }
-            if (r->way != way) draw_note(r);
-        }
-        if (old < -1 || hover < -1) draw_buttons(r);
-    }
+    wake_window(r, SIGBREAKF_CTRL_F);
     return redraw | 40;
 }
 
 void mcdock_dispose(ULONG inst) {
-    close_panel((Reboot *)inst);
-    FreeVec((APTR)inst);
+    Reboot *r = (Reboot *)inst;
+    while (r->alive) {           /* its code is in here */
+        close_window(r);
+        Delay(2);
+    }
+    FreeVec(r);
 }
 
 ULONG mcdock_tick(ULONG inst) {
@@ -660,7 +685,7 @@ ULONG mcdock_click(ULONG inst) {
         r->state = ST_WANTED;
         return MCDOCK_CLICK_NONE;
     }
-    close_panel(r);
+    close_window(r);
     r->state = ST_IDLE;
     return MCDOCK_CLICK_REDRAW;
 }
