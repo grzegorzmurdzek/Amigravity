@@ -491,7 +491,7 @@ static void capture_window_internal(struct Window *target_win) {
     {
         ULONG t0 = perf_now();
         gfx_quick_scale = perf_quick_thumbs();
-        gfx_scale_bitmap(g_scratch_bm, (UWORD)clip_w, (UWORD)clip_h, entry->bm, thumb_w, thumb_h);
+        gfx_shrink_scratch(g_scratch_bm, (UWORD)clip_w, (UWORD)clip_h, entry->bm, thumb_w, thumb_h);
         gfx_quick_scale = FALSE;
         g_thumb_ms = perf_end(PERF_THUMB, t0);
     }

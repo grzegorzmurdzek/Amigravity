@@ -12,6 +12,11 @@ extern struct Library *CyberGfxBase;
 void gfx_scale_bitmap(struct BitMap *src_bm, UWORD src_w, UWORD src_h,
                       struct BitMap *dst_bm, UWORD dst_w, UWORD dst_h);
 
+/* The same, for a source nobody needs afterwards: where reading the memory of the
+ * graphics card turns out to be slow, the card makes the picture by itself. */
+void gfx_shrink_scratch(struct BitMap *src_bm, UWORD src_w, UWORD src_h,
+                        struct BitMap *dst_bm, UWORD dst_w, UWORD dst_h);
+
 BOOL gfx_is_rtg_truecolor(struct BitMap *bm);
 
 LONG gfx_read_rgb(APTR dst_rgb, UWORD dst_mod, struct RastPort *rp,

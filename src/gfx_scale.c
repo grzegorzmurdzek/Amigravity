@@ -1,5 +1,6 @@
 #include "gfx_scale.h"
 #include "amiga_rt.h"
+#include "perf.h"
 
 #include <proto/exec.h>
 #include <proto/graphics.h>
@@ -187,6 +188,63 @@ static BOOL scale_rtg_box_filter(struct BitMap *src_bm, UWORD src_w, UWORD src_h
     FreeVec(sx0_tab);
     FreeVec(sx1_tab);
     return TRUE;
+}
+
+/* Leaves out columns and lines instead of mixing them, all of it inside the card:
+ * first the columns move together within the source, then the lines go over. */
+static void shrink_on_card(struct BitMap *src_bm, UWORD src_w, UWORD src_h,
+                           struct BitMap *dst_bm, UWORD dst_w, UWORD dst_h) {
+    struct RastPort rp;
+    UBYTE rgb[4];
+    UWORD x, y;
+
+    for (x = 0; x < dst_w; x++) {
+        UWORD sx = (UWORD)(((ULONG)x * src_w + src_w / 2) / dst_w);
+        if (sx != x) BltBitMap(src_bm, (WORD)sx, 0, src_bm, (WORD)x, 0, 1, (WORD)src_h, 0xC0, 0xFF, NULL);
+    }
+    for (y = 0; y < dst_h; y++) {
+        UWORD sy = (UWORD)(((ULONG)y * src_h + src_h / 2) / dst_h);
+        BltBitMap(src_bm, 0, (WORD)sy, dst_bm, 0, (WORD)y, (WORD)dst_w, 1, 0xC0, 0xFF, NULL);
+    }
+    WaitBlit();
+    /* a pixel read back: only now is the card certain to be done */
+    InitRastPort(&rp);
+    rp.BitMap = dst_bm;
+    cgx_ReadPixelArray(CyberGfxBase, rgb, 0, 0, 4, &rp, (UWORD)(dst_w - 1), (UWORD)(dst_h - 1), 1, 1, RECTFMT_RGB);
+}
+
+#define TRIALS 3    /* pictures made both ways before one of them is chosen */
+
+void gfx_shrink_scratch(struct BitMap *src_bm, UWORD src_w, UWORD src_h,
+                        struct BitMap *dst_bm, UWORD dst_w, UWORD dst_h) {
+    static UWORD trials;
+    static ULONG read_ms, card_ms;
+    static BOOL card;
+    ULONG t0;
+
+    if ((!gfx_quick_scale && !(card && trials == TRIALS)) || !src_bm || !dst_bm || dst_w == 0 || dst_h == 0 ||
+        dst_w > src_w || dst_h > src_h || (dst_w == src_w && dst_h == src_h) ||
+        !gfx_is_rtg_truecolor(src_bm) || !gfx_is_rtg_truecolor(dst_bm)) {
+        gfx_scale_bitmap(src_bm, src_w, src_h, dst_bm, dst_w, dst_h);
+        return;
+    }
+    if (trials < TRIALS) {
+        t0 = perf_now();
+        gfx_scale_bitmap(src_bm, src_w, src_h, dst_bm, dst_w, dst_h);
+        read_ms += perf_ms(t0);
+        t0 = perf_now();
+        shrink_on_card(src_bm, src_w, src_h, dst_bm, dst_w, dst_h);
+        card_ms += perf_ms(t0);
+        /* only for a clear gain: the picture is coarser */
+        card = (BOOL)(card_ms * 2 < read_ms);
+        trials++;
+        /* as slow as this there is nothing left to find out */
+        if (card && read_ms >= 100) trials = TRIALS;
+    } else if (card) {
+        shrink_on_card(src_bm, src_w, src_h, dst_bm, dst_w, dst_h);
+    } else {
+        gfx_scale_bitmap(src_bm, src_w, src_h, dst_bm, dst_w, dst_h);
+    }
 }
 
 BOOL gfx_is_rtg_truecolor(struct BitMap *bm) {

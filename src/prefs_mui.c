@@ -164,14 +164,171 @@ static APTR make_check(BOOL checked) {
     return chk;
 }
 
+#define MC_MAX_PRESETS 24
+static ULONG get_mui_attr(APTR obj, ULONG attr);
+static void set_mui_attr(APTR obj, ULONG attr, ULONG val);
+
+/* MUI before version 20 opens the list of a cycle button only while the mouse button
+ * is held down. There a button of our own stands in for it: one click opens the list,
+ * another one chooses. The cycle object stays behind it, unseen, and keeps the value,
+ * so everything else works as with a plain cycle button. */
+#define PICKS_MAX   30
+#define PICK_ROWS   10
+#define PICK_MAX    (MC_MAX_PRESETS + 1)
+
+typedef struct McPick {
+    struct Hook hook;
+    APTR cyc, face;
+    APTR row[PICK_MAX];
+    int count;
+} McPick;
+
+static McPick g_pick[PICKS_MAX];
+static int g_pick_count;
+
+extern ULONG mc_pick_entry(void);
+/* The list is about to open: the entry in use stands out. */
+ULONG mc_pick_open(struct Hook *h);
+ULONG mc_pick_open(struct Hook *h) {
+    McPick *p = (McPick *)h;
+    int now = (int)get_mui_attr(p->cyc, MUIA_Cycle_Active), i;
+    for (i = 0; i < p->count; i++) {
+        set_mui_attr(p->row[i], MUIA_Text_PreParse, (ULONG)(i == now ? "\33b" : ""));
+    }
+    return TRUE;
+}
+
+static void mui_notify_call(APTR src, ULONG attr, ULONG trig_val, APTR dest,
+                            ULONG method, ULONG p1, ULONG p2, ULONG params) {
+    ULONG msg[8];
+    msg[0] = MUIM_Notify;
+    msg[1] = attr;
+    msg[2] = trig_val;
+    msg[3] = (ULONG)dest;
+    msg[4] = params + 1;
+    msg[5] = method;
+    msg[6] = p1;
+    msg[7] = p2;
+    CallHookPkt(&OCLASS(src)->cl_Dispatcher, src, msg);
+}
+
+static APTR make_pick_face(McPick *p, const char *const *entries, ULONG active) {
+    struct TagItem t[PICK_MAX + PICK_ROWS + 6];
+    APTR name, sign, btn, list, none, pop;
+    int i, k, cols, rows;
+
+    for (i = 0; entries[i] && i < PICK_MAX; i++) {
+        t[0].ti_Tag = MUIA_Text_Contents; t[0].ti_Data = (ULONG)entries[i];
+        t[1].ti_Tag = MUIA_InputMode;     t[1].ti_Data = MUIV_InputMode_RelVerify;
+        t[2].ti_Tag = MUIA_InnerLeft;     t[2].ti_Data = 6;
+        t[3].ti_Tag = MUIA_InnerRight;    t[3].ti_Data = 6;
+        t[4].ti_Tag = MUIA_InnerTop;      t[4].ti_Data = 2;
+        t[5].ti_Tag = MUIA_InnerBottom;   t[5].ti_Data = 2;
+        t[6].ti_Tag = MUIA_CycleChain;    t[6].ti_Data = 1;
+        t[7].ti_Tag = TAG_DONE;           t[7].ti_Data = 0;
+        p->row[i] = MUI_NewObjectA(MUIC_Text, t);
+        if (!p->row[i]) break;
+    }
+    p->count = i;
+    k = 0;
+    t[k].ti_Tag = MUIA_Frame;            t[k++].ti_Data = MUIV_Frame_Group;
+    t[k].ti_Tag = MUIA_Background;       t[k++].ti_Data = MUII_PopupBack;
+    t[k].ti_Tag = MUIA_Group_Spacing;    t[k++].ti_Data = 0;
+    /* a long list still has to fit a low screen: it goes on in the next column */
+    cols = (p->count + PICK_ROWS - 1) / PICK_ROWS;
+    if (cols < 1) cols = 1;
+    rows = (p->count + cols - 1) / cols;
+    t[k].ti_Tag = MUIA_Group_Columns;    t[k++].ti_Data = (ULONG)cols;
+    for (i = 0; i < rows * cols; i++) {
+        int at = (i % cols) * rows + i / cols;
+        t[k].ti_Tag = MUIA_Group_Child;
+        t[k++].ti_Data = (ULONG)(at < p->count ? p->row[at] : make_spacer());
+    }
+    t[k].ti_Tag = TAG_DONE;              t[k].ti_Data = 0;
+    list = MUI_NewObjectA(MUIC_Group, t);
+
+    /* it looks like a cycle button, with the sign of a list in place of the arrow */
+    t[0].ti_Tag = MUIA_Text_Contents;    t[0].ti_Data = (ULONG)entries[active < (ULONG)p->count ? active : 0];
+    t[1].ti_Tag = MUIA_Text_PreParse;    t[1].ti_Data = (ULONG)"\33c";
+    t[2].ti_Tag = MUIA_Text_SetMin;      t[2].ti_Data = FALSE;
+    t[3].ti_Tag = MUIA_Font;             t[3].ti_Data = MUIV_Font_Button;
+    t[4].ti_Tag = TAG_DONE;              t[4].ti_Data = 0;
+    name = MUI_NewObjectA(MUIC_Text, t);
+    t[0].ti_Tag = MUIA_Image_Spec;       t[0].ti_Data = MUII_PopUp;
+    t[1].ti_Tag = MUIA_Image_FreeVert;   t[1].ti_Data = TRUE;
+    t[2].ti_Tag = TAG_DONE;              t[2].ti_Data = 0;
+    sign = MUI_NewObjectA(MUIC_Image, t);
+    btn = NULL;
+    if (name && sign) {
+        k = 0;
+        t[k].ti_Tag = MUIA_Group_Horiz;      t[k++].ti_Data = TRUE;
+        t[k].ti_Tag = MUIA_Group_Spacing;    t[k++].ti_Data = 4;
+        t[k].ti_Tag = MUIA_Frame;            t[k++].ti_Data = MUIV_Frame_Button;
+        t[k].ti_Tag = MUIA_Background;       t[k++].ti_Data = MUII_ButtonBack;
+        t[k].ti_Tag = MUIA_InputMode;        t[k++].ti_Data = MUIV_InputMode_RelVerify;
+        t[k].ti_Tag = MUIA_CycleChain;       t[k++].ti_Data = 1;
+        t[k].ti_Tag = MUIA_Group_Child;      t[k++].ti_Data = (ULONG)sign;
+        t[k].ti_Tag = MUIA_Group_Child;      t[k++].ti_Data = (ULONG)name;
+        t[k].ti_Tag = TAG_DONE;              t[k].ti_Data = 0;
+        btn = MUI_NewObjectA(MUIC_Group, t);
+    }
+
+    /* a popup object wants a string gadget next to its button */
+    t[0].ti_Tag = MUIA_FixWidth;         t[0].ti_Data = 1;
+    t[1].ti_Tag = MUIA_HorizWeight;      t[1].ti_Data = 0;
+    t[2].ti_Tag = TAG_DONE;              t[2].ti_Data = 0;
+    none = MUI_NewObjectA(MUIC_Rectangle, t);
+
+    p->hook.h_Entry = (ULONG (*)(void))mc_pick_entry;
+    k = 0;
+    t[k].ti_Tag = MUIA_Group_Spacing;        t[k++].ti_Data = 0;
+    t[k].ti_Tag = MUIA_Popstring_String;     t[k++].ti_Data = (ULONG)none;
+    t[k].ti_Tag = MUIA_Popstring_Button;     t[k++].ti_Data = (ULONG)btn;
+    t[k].ti_Tag = MUIA_Popobject_Object;     t[k++].ti_Data = (ULONG)list;
+    t[k].ti_Tag = MUIA_Popobject_StrObjHook; t[k++].ti_Data = (ULONG)&p->hook;
+    t[k].ti_Tag = TAG_DONE;                  t[k].ti_Data = 0;
+    pop = (btn && list && none) ? MUI_NewObjectA(MUIC_Popobject, t) : NULL;
+    if (!pop) return NULL;
+
+    for (i = 0; i < p->count; i++) {
+        mui_notify_call(p->row[i], MUIA_Pressed, FALSE, p->cyc, MUIM_Set, MUIA_Cycle_Active, (ULONG)i, 2);
+        mui_notify_call(p->row[i], MUIA_Pressed, FALSE, pop, MUIM_Popstring_Close, TRUE, 0, 1);
+        mui_notify_call(p->cyc, MUIA_Cycle_Active, (ULONG)i, name, MUIM_Set, MUIA_Text_Contents, (ULONG)entries[i], 2);
+    }
+
+    /* the cycle button on a page nobody turns to: it gives the width, too */
+    t[0].ti_Tag = MUIA_Group_PageMode;       t[0].ti_Data = TRUE;
+    t[1].ti_Tag = MUIA_Group_Child;          t[1].ti_Data = (ULONG)pop;
+    t[2].ti_Tag = MUIA_Group_Child;          t[2].ti_Data = (ULONG)p->cyc;
+    t[3].ti_Tag = TAG_DONE;                  t[3].ti_Data = 0;
+    return MUI_NewObjectA(MUIC_Group, t);
+}
+
+/* What goes into the window for a cycle button. */
+static APTR cyc_face(APTR cyc) {
+    int i;
+    for (i = 0; i < g_pick_count; i++) {
+        if (g_pick[i].cyc == cyc && g_pick[i].face) return g_pick[i].face;
+    }
+    return cyc;
+}
+
 static APTR make_cycle(const char *const *entries, ULONG active) {
     struct TagItem tags[5];
+    APTR cyc;
     tags[0].ti_Tag = MUIA_Cycle_Entries; tags[0].ti_Data = (ULONG)entries;
     tags[1].ti_Tag = MUIA_Cycle_Active;  tags[1].ti_Data = active;
     tags[2].ti_Tag = MUIA_Font;          tags[2].ti_Data = MUIV_Font_Button;
     tags[3].ti_Tag = MUIA_CycleChain;    tags[3].ti_Data = 1;
     tags[4].ti_Tag = TAG_DONE;           tags[4].ti_Data = 0;
-    return MUI_NewObjectA(MUIC_Cycle, tags);
+    cyc = MUI_NewObjectA(MUIC_Cycle, tags);
+    if (cyc && MUIMasterBase->lib_Version < 20 && g_pick_count < PICKS_MAX) {
+        McPick *p = &g_pick[g_pick_count++];
+        memset(p, 0, sizeof(*p));
+        p->cyc = cyc;
+        p->face = make_pick_face(p, entries, active);
+    }
+    return cyc;
 }
 
 static APTR make_slider(LONG minv, LONG maxv, LONG val) {
@@ -267,11 +424,11 @@ static void leave_out(APTR obj) {
 
 static void add_child(struct TagItem *t, int *k, APTR obj, BOOL show) {
     if (!show) {
-        leave_out(obj);
+        leave_out(cyc_face(obj));
         return;
     }
     t[*k].ti_Tag = MUIA_Group_Child;
-    t[(*k)++].ti_Data = (ULONG)obj;
+    t[(*k)++].ti_Data = (ULONG)cyc_face(obj);
 }
 
 static BOOL pick_asl_file(struct Window *win, struct Screen *scr, const char *title,
@@ -560,6 +717,7 @@ BOOL prefs_mui_edit_group(struct Screen *scr, McSubDock *sd) {
     pool = (char (*)[160])AllocVec(sizeof(sd->items), MEMF_PUBLIC | MEMF_CLEAR);
     if (!pool) return FALSE;
 
+    g_pick_count = 0;
     bg_entries[0] = mc_str(MC_MSG_SUBBG_INHERIT);
     bg_entries[1] = mc_str(MC_MSG_BG_TRANS);
     bg_entries[2] = mc_str(MC_MSG_BG_GRAY);
@@ -590,7 +748,7 @@ BOOL prefs_mui_edit_group(struct Screen *scr, McSubDock *sd) {
     btn_wall = make_compact_button("...");
     a[0] = str_wall; a[1] = btn_wall;
     a[7] = make_plain_group(TRUE, FALSE, 100, a, 2);
-    a[0] = make_label2(mc_str(MC_MSG_LBL_BG_TYPE));    a[1] = cyc_bg;
+    a[0] = make_label2(mc_str(MC_MSG_LBL_BG_TYPE));    a[1] = cyc_face(cyc_bg);
     a[2] = make_label2(mc_str(MC_MSG_LBL_OPACITY));    a[3] = sld_op;
     a[4] = make_label(mc_str(MC_MSG_LBL_GLASS_COLOR)); a[5] = make_left_row(pop_col);
     a[6] = make_label2(mc_str(MC_MSG_LBL_WALLPAPER));
@@ -864,7 +1022,6 @@ static void prefs_to_front(McPrefsMui *pm) {
 }
 
 /* Preset files in PROGDIR:Presets, "Default" first, the rest by name. */
-#define MC_MAX_PRESETS 24
 static char g_preset_names[MC_MAX_PRESETS][32];
 static const char *g_preset_entries[MC_MAX_PRESETS + 2];
 /* The cycle: 0 is the user's own look, then the files. */
@@ -1215,6 +1372,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
         pm->backup_cfg = *pm->main_cfg;
         docks_prefs_begin();
     }
+    g_pick_count = 0;
     pm->cyc_target = NULL;
     pm->str_dkname = NULL;
     pm->cyc_dkdir = NULL;
@@ -1335,7 +1493,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
             t[k].ti_Tag = MUIA_Group_Child;    t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_IT_LABEL));
             t[k].ti_Tag = MUIA_Group_Child;    t[k++].ti_Data = (ULONG)pm->str_dkname;
             t[k].ti_Tag = MUIA_Group_Child;    t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_DK_DIR));
-            t[k].ti_Tag = MUIA_Group_Child;    t[k++].ti_Data = (ULONG)pm->cyc_dkdir;
+            t[k].ti_Tag = MUIA_Group_Child;    t[k++].ti_Data = (ULONG)cyc_face(pm->cyc_dkdir);
         }
         add_child(t, &k, make_label(mc_str(MC_MSG_LBL_DOCK_ON)), !extra);
         add_child(t, &k, make_left_row(pm->chk_dock), !extra);
@@ -1390,7 +1548,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
         add_child(t, &k, make_label2(mc_str(MC_MSG_LBL_STYLE)), !extra);
         add_child(t, &k, pm->cyc_style, !extra);
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_ICON_SZ));
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->cyc_iconsz;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)cyc_face(pm->cyc_iconsz);
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_PADDING));
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->sld_padding;
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_TILE_PAD));
@@ -1426,7 +1584,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
         t[1].ti_Tag = MUIA_Group_HorizSpacing; t[1].ti_Data = 8;
         t[2].ti_Tag = MUIA_Group_VertSpacing;  t[2].ti_Data = 4;
         t[3].ti_Tag = MUIA_Group_Child; t[3].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_PRESET));
-        t[4].ti_Tag = MUIA_Group_Child; t[4].ti_Data = (ULONG)pm->cyc_preset;
+        t[4].ti_Tag = MUIA_Group_Child; t[4].ti_Data = (ULONG)cyc_face(pm->cyc_preset);
         t[5].ti_Tag = MUIA_Group_Child; t[5].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_PRESET_NAME));
         t[6].ti_Tag = MUIA_Group_Child; t[6].ti_Data = (ULONG)row;
         t[7].ti_Tag = TAG_DONE;         t[7].ti_Data = 0;
@@ -1454,9 +1612,9 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
         t[k].ti_Tag = MUIA_Group_HorizSpacing; t[k++].ti_Data = 8;
         t[k].ti_Tag = MUIA_Group_VertSpacing;  t[k++].ti_Data = 4;
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_BG_TYPE));
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->cyc_bg;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)cyc_face(pm->cyc_bg);
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_FRAME));
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->cyc_frame;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)cyc_face(pm->cyc_frame);
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_OPACITY));
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->sld_opacity;
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_MENU_OPACITY));
@@ -1483,7 +1641,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_SHOW_LABELS));
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pm->chk_labels);
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_COLOR_MODE));
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->cyc_lbl_mode;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)cyc_face(pm->cyc_lbl_mode);
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_CUSTOM_COLOR));
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pm->pop_lbl_color);
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_SHADOW));
@@ -1515,7 +1673,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
         t[k].ti_Tag = MUIA_Group_HorizSpacing; t[k++].ti_Data = 8;
         t[k].ti_Tag = MUIA_Group_VertSpacing;  t[k++].ti_Data = 4;
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_COLOR_MODE));
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->cyc_pv_mode;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)cyc_face(pm->cyc_pv_mode);
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_PV_COLORS));
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(row);
         t[k].ti_Tag = TAG_DONE;                t[k++].ti_Data = 0;
@@ -1540,11 +1698,11 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
         t[k].ti_Tag = MUIA_Group_HorizSpacing; t[k++].ti_Data = 8;
         t[k].ti_Tag = MUIA_Group_VertSpacing;  t[k++].ti_Data = 4;
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_DOT_STYLE));
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->cyc_dot_style;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)cyc_face(pm->cyc_dot_style);
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_DOT_COLORS));
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(row);
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_SEP_STYLE));
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->cyc_sep_style;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)cyc_face(pm->cyc_sep_style);
         {
             struct TagItem sr[4];
             sr[0].ti_Tag = MUIA_Group_Horiz; sr[0].ti_Data = TRUE;
@@ -1555,7 +1713,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
             t[k].ti_Tag = MUIA_Group_Child;    t[k++].ti_Data = (ULONG)MUI_NewObjectA(MUIC_Group, sr);
         }
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_HILITE));
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->cyc_highlight;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)cyc_face(pm->cyc_highlight);
         t[k].ti_Tag = TAG_DONE;                t[k++].ti_Data = 0;
         grp_dots = MUI_NewObjectA(MUIC_Group, t);
     }
@@ -1572,7 +1730,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_HOTKEY));
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->str_popkey;
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_DEF_VIEW));
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->cyc_mode;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)cyc_face(pm->cyc_mode);
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_OPS_REFRESH));
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pm->chk_ops_refresh);
         add_child(t, &k, make_label(mc_str(MC_MSG_LBL_MC_ICON)), TRUE);
@@ -1603,7 +1761,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
             }
         }
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_BAR_LOOK));
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->cyc_bar_look;
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)cyc_face(pm->cyc_bar_look);
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_SCRBAR_OFF));
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)pm->sld_sboffset;
         t[k].ti_Tag = TAG_DONE;                t[k++].ti_Data = 0;
@@ -1706,7 +1864,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
             struct TagItem rt[4];
             rt[0].ti_Tag = MUIA_Group_Horiz; rt[0].ti_Data = TRUE;
             rt[1].ti_Tag = MUIA_Group_Child; rt[1].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_PREFS_DOCK));
-            rt[2].ti_Tag = MUIA_Group_Child; rt[2].ti_Data = (ULONG)pm->cyc_target;
+            rt[2].ti_Tag = MUIA_Group_Child; rt[2].ti_Data = (ULONG)cyc_face(pm->cyc_target);
             rt[3].ti_Tag = TAG_DONE;         rt[3].ti_Data = 0;
             t[k].ti_Tag = MUIA_Group_Child;   t[k++].ti_Data = (ULONG)MUI_NewObjectA(MUIC_Group, rt);
         }
@@ -2363,6 +2521,7 @@ BOOL prefs_mui_edit_item(struct Screen *scr, const char *name, char *path, ULONG
     /* the last row is for plugin icons only */
     rows = dplug_is_plugin(path) ? ITEM_ROWS : ITEM_ROWS - 1;
 
+    g_pick_count = 0;
     drop_entries[0] = mc_str(MC_MSG_IT_DROP_ADD);
     drop_entries[1] = mc_str(MC_MSG_IT_DROP_OPEN);
     drop_entries[2] = mc_str(MC_MSG_IT_DROP_RUN);
@@ -2393,7 +2552,7 @@ BOOL prefs_mui_edit_item(struct Screen *scr, const char *name, char *path, ULONG
             /* the drop choice sits above the command it may use */
             if (i == 6) {
                 t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_IT_DROP));
-                t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)cyc_drop;
+                t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)cyc_face(cyc_drop);
             }
             t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)make_label2(mc_str(labels[i]));
             t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)row;

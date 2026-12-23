@@ -65,3 +65,14 @@ mc_wb_sc_entry:
 	lea	12(%sp),%sp
 	movem.l	(%sp)+,%a2/%a6
 	rts
+
+	.global mc_pick_entry
+
+/* The list of our own cycle button opens (prefs_mui.c): hook in a0. */
+mc_pick_entry:
+	movem.l	%a2/%a6,-(%sp)
+	move.l	%a0,-(%sp)
+	jsr	mc_pick_open
+	addq.l	#4,%sp
+	movem.l	(%sp)+,%a2/%a6
+	rts
