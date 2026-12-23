@@ -977,6 +977,7 @@ static void build_group_key(const McWindowEntry *e, char *key, ULONG klen, char 
 
 /* room a separator of the user's takes along the Dock */
 #define USER_SEP 12
+#define NEAR_PX 150
 
 static int count_user_seps(const McDock *dk) {
     int c = 0;
@@ -1402,7 +1403,10 @@ static void alloc_dock_palette(McDock *dk) {
     }
 }
 
+static void dock_touch(McDock *dk);
+
 static void free_dock_palette(McDock *dk) {
+    dock_touch(dk);
     if (dk->scr) {
         struct ColorMap *cm = dk->scr->ViewPort.ColorMap;
         if (dk->active_allocated && dk->pen_active >= 0)     { ReleasePen(cm, (ULONG)dk->pen_active); dk->active_allocated = FALSE; }
@@ -1915,7 +1919,10 @@ static void capture_bg_rect_into(McDock *dk, WORD x, WORD y, WORD w, WORD h,
     *valid = TRUE;
 }
 
+static void dock_touch(McDock *dk);
+
 static void capture_bg_rect(McDock *dk, WORD x, WORD y, WORD w, WORD h) {
+    dock_touch(dk);
     capture_bg_rect_into(dk, x, y, w, h, &dk->bg_raw_rgb, &dk->bg_raw_cap,
                          &dk->bg_x, &dk->bg_y, &dk->bg_w, &dk->bg_h, &dk->bg_valid);
 }
@@ -2309,33 +2316,27 @@ static void build_bg_into_work_p(McDock *dk, const McBgParams *bp, WORD W, WORD 
 
 static void blend_rgba_onto_work(UBYTE *work, WORD W, WORD H, WORD dx, WORD dy,
                                  const UBYTE *rgba, UWORD sw, UWORD sh) {
-    UWORD sx, sy;
-    if (!work || !rgba) return;
-    for (sy = 0; sy < sh; sy++) {
-        WORD py = (WORD)(dy + (WORD)sy);
-        if (py < 0 || py >= H) continue;
-        for (sx = 0; sx < sw; sx++) {
-            WORD px = (WORD)(dx + (WORD)sx);
-            const UBYTE *sp;
-            UBYTE *dp;
-            ULONG a, inv;
-            ULONG r, g, b;
-            if (px < 0 || px >= W) continue;
-            sp = rgba + ((ULONG)sy * (ULONG)sw + (ULONG)sx) * 4UL;
-            a = sp[3];
+    LONG x0 = (dx < 0) ? -dx : 0, y0 = (dy < 0) ? -dy : 0;
+    LONG x1 = (dx + (LONG)sw > W) ? W - dx : sw, y1 = (dy + (LONG)sh > H) ? H - dy : sh;
+    LONG x, y;
+    if (!work || !rgba || x1 <= x0 || y1 <= y0) return;
+    for (y = y0; y < y1; y++) {
+        const UBYTE *sp = rgba + ((ULONG)y * (ULONG)sw + (ULONG)x0) * 4UL;
+        UBYTE *dp = work + ((ULONG)(dy + y) * (ULONG)W + (ULONG)(dx + x0)) * 3UL;
+        for (x = x1 - x0; x > 0; x--, sp += 4, dp += 3) {
+            ULONG a = sp[3], inv, r, g, b;
             if (a == 0) continue;
-            dp = work + ((ULONG)py * (ULONG)W + (ULONG)px) * 3UL;
-            if (a >= 255) {
+            if (a == 255) {
                 dp[0] = sp[0]; dp[1] = sp[1]; dp[2] = sp[2];
-            } else {
-                inv = 255UL - a;
-                r = (ULONG)sp[0] + rt_div255((ULONG)dp[0] * inv);
-                g = (ULONG)sp[1] + rt_div255((ULONG)dp[1] * inv);
-                b = (ULONG)sp[2] + rt_div255((ULONG)dp[2] * inv);
-                dp[0] = (UBYTE)((r > 255UL) ? 255UL : r);
-                dp[1] = (UBYTE)((g > 255UL) ? 255UL : g);
-                dp[2] = (UBYTE)((b > 255UL) ? 255UL : b);
+                continue;
             }
+            inv = 255UL - a;
+            r = (ULONG)sp[0] + rt_div255((ULONG)dp[0] * inv);
+            g = (ULONG)sp[1] + rt_div255((ULONG)dp[1] * inv);
+            b = (ULONG)sp[2] + rt_div255((ULONG)dp[2] * inv);
+            dp[0] = (UBYTE)((r > 255UL) ? 255UL : r);
+            dp[1] = (UBYTE)((g > 255UL) ? 255UL : g);
+            dp[2] = (UBYTE)((b > 255UL) ? 255UL : b);
         }
     }
 }
@@ -2375,22 +2376,35 @@ static void blend_group_icon(McDock *dk, const McDockGroup *g, WORD W, WORD H, W
     blend_rgba_onto_work(dk->work_rgb, W, H, x, y, rgba, sz, sz);
 }
 
+/* One colour laid over every value a pixel can have. */
+static UBYTE g_shade[3][256];
+
+static void make_shade(UBYTE r, UBYTE g, UBYTE b, ULONG alpha) {
+    ULONG inv = 255UL - alpha, v;
+    for (v = 0; v < 256; v++) {
+        g_shade[0][v] = (UBYTE)rt_div255((ULONG)r * alpha + v * inv);
+        g_shade[1][v] = (UBYTE)rt_div255((ULONG)g * alpha + v * inv);
+        g_shade[2][v] = (UBYTE)rt_div255((ULONG)b * alpha + v * inv);
+    }
+}
+
 static void shade_rect_in_work(UBYTE *work, WORD W, WORD H,
                                WORD x0, WORD y0, WORD x1, WORD y1,
                                UBYTE tr, UBYTE tg, UBYTE tb, UBYTE alpha) {
     WORD x, y;
-    ULONG inv = 255UL - (ULONG)alpha;
     if (!work) return;
     if (x0 < 0) x0 = 0;
     if (y0 < 0) y0 = 0;
     if (x1 >= W) x1 = (WORD)(W - 1);
     if (y1 >= H) y1 = (WORD)(H - 1);
+    if (x1 < x0 || y1 < y0) return;
+    make_shade(tr, tg, tb, alpha);
     for (y = y0; y <= y1; y++) {
         UBYTE *dp = work + ((ULONG)y * (ULONG)W + (ULONG)x0) * 3UL;
         for (x = x0; x <= x1; x++) {
-            dp[0] = (UBYTE)rt_div255((ULONG)tr * alpha + (ULONG)dp[0] * inv);
-            dp[1] = (UBYTE)rt_div255((ULONG)tg * alpha + (ULONG)dp[1] * inv);
-            dp[2] = (UBYTE)rt_div255((ULONG)tb * alpha + (ULONG)dp[2] * inv);
+            dp[0] = g_shade[0][dp[0]];
+            dp[1] = g_shade[1][dp[1]];
+            dp[2] = g_shade[2][dp[2]];
             dp += 3;
         }
     }
@@ -2419,6 +2433,7 @@ static void shade_round_in_work(UBYTE *work, WORD W, WORD H, WORD x0, WORD y0, W
     if (!work) return;
     if (R > w / 2) R = (WORD)(w / 2);
     if (R > h / 2) R = (WORD)(h / 2);
+    make_shade(tone_r, tone_g, tone_b, fill);
     for (y = (y0 < 0) ? 0 : y0; y <= y1 && y < H; y++) {
         WORD j = (WORD)(y - y0);
         if (y1 - y < j) j = (WORD)(y1 - y);
@@ -2426,6 +2441,13 @@ static void shade_round_in_work(UBYTE *work, WORD W, WORD H, WORD x0, WORD y0, W
             WORD i = (WORD)(x - x0);
             ULONG outer = 16, inner, a;
             if (x1 - x < i) i = (WORD)(x1 - x);
+            if (i > 0 && j > 0 && (i >= R || j >= R)) {   /* inside: by far the most pixels */
+                UBYTE *dp = work + ((ULONG)y * (ULONG)W + (ULONG)x) * 3UL;
+                dp[0] = g_shade[0][dp[0]];
+                dp[1] = g_shade[1][dp[1]];
+                dp[2] = g_shade[2][dp[2]];
+                continue;
+            }
             if (i < R && j < R) {
                 outer = corner_cover(i, j, R, R);
                 inner = (i && j) ? corner_cover(i, j, R, (WORD)(R - 1)) : 0;
@@ -3225,7 +3247,7 @@ static void draw_knob(McDock *dk, struct RastPort *rp, WORD W, WORD H, ULONG pen
     cy = (WORD)((y0 + y1) / 2);
     /* dark or light by what really is behind it: glass shows the wallpaper */
     if (uses_rtg_rgb_compositor(dk) && dk->work_rgb) {
-        const UBYTE *bg = dk->work_rgb + ((ULONG)cy * (ULONG)W + (ULONG)cx) * 3UL;
+        const UBYTE *bg = (dk->base_ok && rp == &dk->bf.rp ? dk->base_rgb : dk->work_rgb) + ((ULONG)cy * (ULONG)W + (ULONG)cx) * 3UL;
         LONG lum = ((LONG)bg[0] * 3 + (LONG)bg[1] * 6 + (LONG)bg[2]) / 10;
         pen = (ULONG)(lum > 120 ? dk->pen_text : dk->pen_shine);
     }
@@ -3237,7 +3259,145 @@ static void draw_knob(McDock *dk, struct RastPort *rp, WORD W, WORD H, ULONG pen
     add_dhit(dk, x0, y0, x1, y1, DHIT_FOLD, 0);
 }
 
-static void draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
+/* ---- Drawing only the icons that changed ----
+ *
+ * The empty panel is kept, and for each item a number made of all that decides how it
+ * looks. While the panel and the places of the items stay, only the items with another
+ * number are drawn again, each in its own column of the Dock. */
+
+static ULONG hash_more(ULONG h, const void *data, ULONG bytes) {
+    const UBYTE *p = (const UBYTE *)data;
+    for (; bytes >= 4; bytes -= 4, p += 4) {
+        ULONG v;
+        __builtin_memcpy(&v, p, 4);
+        h = (h ^ v) * 16777619UL;
+        h ^= h >> 15;
+    }
+    for (; bytes > 0; bytes--) h = (h ^ *p++) * 16777619UL;
+    return h;
+}
+
+/* The next drawing starts from nothing: what is behind the Dock or a colour changed. */
+static void dock_touch(McDock *dk) {
+    dk->base_ok = FALSE;
+    dk->drawn_ok = FALSE;
+}
+
+static void free_dock_base(McDock *dk) {
+    dock_touch(dk);
+    if (dk->base_rgb) FreeVec(dk->base_rgb);
+    dk->base_rgb = NULL;
+    dk->base_cap = 0;
+    if (dk->base_bm) {
+        WaitBlit();
+        FreeBitMap(dk->base_bm);
+        dk->base_bm = NULL;
+    }
+}
+
+/* Leaves the empty panel in work_rgb, or in rp on a planar screen. keep: also for later,
+ * but on a planar screen that waits for planar_base(). */
+static void draw_panel(McDock *dk, const McBgParams *bp, struct RastPort *rp, WORD W, WORD H,
+                       BOOL use_rgb, BOOL keep, ULONG key) {
+    ULONG bytes = (ULONG)W * (ULONG)H * 3UL;
+
+    if (!use_rgb) {
+        render_non_rtg_panel_bg(dk, bp, rp, W, H);
+        return;
+    }
+    if (keep && dk->base_ok && dk->base_key == key) {
+        ensure_work_rgb(dk, W, H);
+        if (dk->work_rgb) CopyMem(dk->base_rgb, dk->work_rgb, bytes);
+        return;
+    }
+    build_bg_into_work_p(dk, bp, W, H);
+    if (!keep) return;
+
+    dk->base_ok = FALSE;
+    if (!dk->work_rgb) return;
+    if (dk->base_cap < bytes) {
+        if (dk->base_rgb) FreeVec(dk->base_rgb);
+        dk->base_rgb = (UBYTE *)AllocVec(bytes, MEMF_PUBLIC);
+        dk->base_cap = dk->base_rgb ? bytes : 0;
+    }
+    if (!dk->base_rgb) return;
+    CopyMem(dk->work_rgb, dk->base_rgb, bytes);
+    dk->base_key = key;
+    dk->base_ok = TRUE;
+}
+
+/* The empty panel in a bitmap of its own. Only made once one icon alone has to be drawn:
+ * it takes Chip memory, and time that the first drawing of the Dock should not need. */
+static BOOL planar_base(McDock *dk, const McBgParams *bp, struct RastPort *rp, WORD W, WORD H, ULONG key) {
+    struct RastPort brp;
+
+    if (dk->base_ok && dk->base_key == key) return TRUE;
+    dk->base_ok = FALSE;
+    if (dk->base_bm && (dk->base_w != W || dk->base_h != H)) {
+        WaitBlit();
+        FreeBitMap(dk->base_bm);
+        dk->base_bm = NULL;
+    }
+    if (!dk->base_bm) {
+        dk->base_bm = AllocBitMap((ULONG)W, (ULONG)H, GetBitMapAttr(rp->BitMap, BMA_DEPTH),
+                                  BMF_MINPLANES, rp->BitMap);
+        if (!dk->base_bm) return FALSE;
+        dk->base_w = W;
+        dk->base_h = H;
+    }
+    InitRastPort(&brp);
+    brp.BitMap = dk->base_bm;
+    render_non_rtg_panel_bg(dk, bp, &brp, W, H);
+    dk->base_key = key;
+    dk->base_ok = TRUE;
+    return TRUE;
+}
+
+/* The empty panel back into the columns x0..x1. */
+static void restore_panel(McDock *dk, struct RastPort *rp, WORD x0, WORD x1, WORD W, WORD H, BOOL use_rgb) {
+    WORD y;
+    if (!use_rgb) {
+        BltBitMapRastPort(dk->base_bm, x0, 0, rp, x0, 0, (WORD)(x1 - x0 + 1), H, 0xC0);
+        return;
+    }
+    for (y = 0; y < H; y++) {
+        ULONG at = ((ULONG)y * (ULONG)W + (ULONG)x0) * 3UL;
+        CopyMem(dk->base_rgb + at, dk->work_rgb + at, (ULONG)(x1 - x0 + 1) * 3UL);
+    }
+}
+
+/* All that decides how one item looks. */
+static ULONG item_look(McDock *dk, McDockGroup *g, const McCachedIcon *ic, const char *label, BOOL moving) {
+    McDockPlug *p = g->is_mc_icon ? &dk->ops_icon : group_plug(dk, g);
+    ULONG v[8];
+
+    v[0] = ((ULONG)(g->is_separator != 0) << 7) | ((ULONG)(g->is_active != 0) << 6) | ((ULONG)(moving != 0) << 5) |
+           ((ULONG)(g->is_subdock != 0) << 4) | ((ULONG)(g->is_mc_icon != 0) << 3) | ((ULONG)(g->is_pinned != 0) << 2);
+    if (g->is_pinned && dk->launching_active && g->pinned_idx == dk->launching_pinned_idx) {
+        v[0] |= 0x100UL | ((ULONG)dk->launch_phase << 16);
+    }
+    v[1] = (ULONG)indicator_count(g);
+    v[2] = (ULONG)ic->rgba_large;
+    v[3] = (ULONG)ic->bm_large;
+    v[4] = (ULONG)ic->mask_large;
+    v[5] = p ? p->pictures : 0;
+    v[6] = (ULONG)p;
+    v[7] = 0;
+    return hash_more(hash_more(2166136261UL, v, sizeof(v)), label, rt_strlen(label));
+}
+
+static const char *item_label(const McDock *dk, const McDockGroup *g) {
+    if (g->is_separator) return "";
+    return (g->is_pinned || g->count > 1) ? g->display_name : dk->wins.items[g->rep_idx].title;
+}
+
+/* TRUE: only some of the items had to be drawn. */
+static BOOL draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
+    static ULONG look[MC_MAX_DOCK_ITEMS];
+    static BOOL fresh[MC_MAX_DOCK_ITEMS];    /* which items to draw */
+    BOOL mine = (BOOL)(rp == &dk->bf.rp);    /* the picture that is kept */
+    BOOL some = FALSE;
+    ULONG key;
     int i, n;
     int pin_vis;
     UWORD isz;
@@ -3248,7 +3408,9 @@ static void draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
 
     McBgParams bgp;
 
-    if (!dk || !dk->scr || !rp || W <= 0 || H <= 0) return;
+    if (!dk || !dk->scr || !rp || W <= 0 || H <= 0) return FALSE;
+    dk->dirty_x0 = 0;
+    dk->dirty_x1 = (WORD)(W - 1);
     n = dk->group_count;
     if (n > MC_MAX_DOCK_ITEMS) n = MC_MAX_DOCK_ITEMS;
     pin_vis = count_visible_pinned_groups(dk);
@@ -3261,19 +3423,24 @@ static void draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
     light_txt = text_should_be_light_p(dk, &bgp);
     txt_pen = light_txt ? (ULONG)dk->pen_shine : (ULONG)dk->pen_text;
 
-    for (i = 0; i < dk->plugs.count; i++) {   /* until it is drawn again */
-        dk->plugs.slot[i].live_ok = FALSE;
-        dk->plugs.slot[i].live_flat = FALSE;
-        dk->plugs.slot[i].live_sz = 0;
-    }
     clear_dhits(dk);
     memset(g_dock_cached, 0, sizeof(McCachedIcon) * (ULONG)(n > 0 ? n : 1));
 #define cached g_dock_cached
 
-    if (use_rgb) {
-        build_bg_into_work_p(dk, &bgp, W, H);
-    } else {
-        render_non_rtg_panel_bg(dk, &bgp, rp, W, H);
+    key = hash_more(2166136261UL, dk->cfg, sizeof(*dk->cfg));
+    key = hash_more(key, &bgp, sizeof(bgp));
+    key = hash_more(key, &dk->pen_bg, (ULONG)((UBYTE *)&dk->active_allocated - (UBYTE *)&dk->pen_bg));
+    key = hash_more(key, &W, sizeof(W));
+    key = hash_more(key, &H, sizeof(H));
+    if (dk->cfg->dock_pos != MC_DOCK_BOTTOM || dk->cfg->dock_style != MC_DOCK_MACOS ||
+        (has_knob(dk) && dk->folded)) {
+        for (i = 0; i < dk->plugs.count; i++) {   /* until it is drawn again */
+            dk->plugs.slot[i].live_ok = FALSE;
+            dk->plugs.slot[i].live_flat = FALSE;
+            dk->plugs.slot[i].live_sz = 0;
+        }
+        if (mine) dk->drawn_ok = FALSE;
+        draw_panel(dk, &bgp, rp, W, H, use_rgb, mine, key);
     }
 
     if (has_knob(dk) && dk->folded) {
@@ -3281,7 +3448,7 @@ static void draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
             gfx_write_rgb(dk->work_rgb, (UWORD)((ULONG)W * 3UL), rp, 0, 0, (UWORD)W, (UWORD)H);
         }
         draw_knob(dk, rp, W, H, txt_pen);
-        return;
+        return FALSE;
     }
 
     if (dk->cfg->dock_pos == MC_DOCK_BOTTOM) {
@@ -3316,6 +3483,57 @@ static void draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
             }
             /* a short extra Dock keeps its minimum width: icons in the middle */
             if (dk->dock_id && max_items > 0) x = (WORD)(lead + (W - knob - (shown * tile_w + (max_items - shown) * USER_SEP - 3)) / 2);
+
+            /* What is new since the last time? */
+            {
+                ULONG v[8], full_key;
+                BOOL any = FALSE;
+
+                for (i = 0; i < max_items; i++) {
+                    McDockGroup *g = &dk->groups[i];
+                    BOOL is_moving = (g->is_pinned &&
+                                      ((dk->drag_active && g->pinned_idx == dk->drag_pinned_idx) ||
+                                       (dk->move_pick_active && g->pinned_idx == dk->move_pinned_idx)));
+                    if (!g->is_separator) fetch_group_icon(dk, g, isz, &cached[i]);
+                    look[i] = item_look(dk, g, &cached[i], item_label(dk, g), is_moving);
+                }
+                v[0] = icon_cache_age();
+                v[1] = ((ULONG)n << 16) | (ULONG)max_items;
+                v[2] = ((ULONG)(UWORD)x << 16) | (ULONG)(UWORD)tile_w;
+                v[3] = ((ULONG)pin_vis << 16) | (ULONG)show_sep;
+                v[4] = txt_pen;
+                v[5] = (ULONG)rp->Font;
+                v[6] = (ULONG)rp->BitMap;
+                v[7] = (ULONG)dk->sep_argb;
+                full_key = hash_more(key, v, sizeof(v));
+
+                some = mine && dk->drawn_ok && dk->drawn_key == full_key && max_items > 0 &&
+                       (!use_rgb || (dk->base_ok && dk->base_key == key && dk->work_rgb));
+                for (i = 0; i < max_items; i++) {
+                    fresh[i] = (BOOL)(!some || look[i] != dk->drawn_look[i]);
+                    if (fresh[i]) any = TRUE;
+                    if (some && fresh[i] && dk->groups[i].is_separator) some = FALSE;
+                }
+                if (some && any && !use_rgb && !planar_base(dk, &bgp, rp, W, H, key)) some = FALSE;
+                if (!some) {
+                    for (i = 0; i < max_items; i++) fresh[i] = TRUE;
+                    for (i = 0; i < dk->plugs.count; i++) {   /* until it is drawn again */
+                        dk->plugs.slot[i].live_ok = FALSE;
+                        dk->plugs.slot[i].live_flat = FALSE;
+                        dk->plugs.slot[i].live_sz = 0;
+                    }
+                    draw_panel(dk, &bgp, rp, W, H, use_rgb, mine, key);
+                } else {
+                    dk->dirty_x0 = W;
+                    dk->dirty_x1 = -1;
+                    if (use_rgb) ensure_work_rgb(dk, W, H);
+                }
+                if (mine) {
+                    for (i = 0; i < max_items; i++) dk->drawn_look[i] = look[i];
+                    dk->drawn_key = full_key;
+                    dk->drawn_ok = TRUE;
+                }
+            }
 
             /* Pass 1: compute geometry & composite RGBA into work_rgb (if RTG RGB mode) */
             if (n > 0) {
@@ -3352,8 +3570,17 @@ static void draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
                     iy = row_icon_y(dk, H, (WORD)isz);
 
                     add_dhit(dk, tx0, ty0, tx1, ty1, DHIT_WIN_ITEM, (WORD)i);
-                    fetch_group_icon(dk, g, isz, &cached[i]);
-
+                    if (!fresh[i]) {
+                        cur_x = (WORD)(cur_x + tile_w);
+                        continue;
+                    }
+                    if (some) {
+                        WORD end = (WORD)(tx0 + tile_w - 1);
+                        if (end > W - 1) end = (WORD)(W - 1);
+                        restore_panel(dk, rp, tx0, end, W, H, use_rgb);
+                        if (tx0 < dk->dirty_x0) dk->dirty_x0 = tx0;
+                        if (end > dk->dirty_x1) dk->dirty_x1 = end;
+                    }
                     if (use_rgb && dk->work_rgb) {
                         shade_tile(dk, W, H, tx0, ty0, tx1, ty1, is_moving,
                                    g->is_pinned && dk->launching_active && g->pinned_idx == dk->launching_pinned_idx,
@@ -3370,8 +3597,17 @@ static void draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
                 }
             }
 
-            if (use_rgb && dk->work_rgb) {
+            if (use_rgb && dk->work_rgb && !some) {
                 gfx_write_rgb(dk->work_rgb, (UWORD)((ULONG)W * 3UL), rp, 0, 0, (UWORD)W, (UWORD)H);
+            } else if (use_rgb && dk->work_rgb) {
+                for (i = 0; i < dk->num_dhits; i++) {
+                    const DockHit *h = &dk->dhits[i];
+                    WORD w = tile_w;
+                    if (h->kind != DHIT_WIN_ITEM || !fresh[h->index] || dk->groups[h->index].is_separator) continue;
+                    if (h->x0 + w > W) w = (WORD)(W - h->x0);
+                    gfx_write_rgb(dk->work_rgb + (ULONG)h->x0 * 3UL, (UWORD)((ULONG)W * 3UL), rp,
+                                  (UWORD)h->x0, 0, (UWORD)w, (UWORD)H);
+                }
             }
 
             /* Pass 2: draw vector overlays, labels, non-RTG icons, dots & launch clock */
@@ -3392,13 +3628,18 @@ static void draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
 
                     if (show_sep && i == pin_vis) {
                         WORD lx = (WORD)(cur_x + 5);
-                        draw_separator(dk, rp, TRUE, lx, (WORD)(6 + pad), (WORD)(H - 7 - pad));
+                        if (!some) draw_separator(dk, rp, TRUE, lx, (WORD)(6 + pad), (WORD)(H - 7 - pad));
                         cur_x = (WORD)(cur_x + 12);
                     }
 
                     if (g->is_separator) {
-                        draw_separator(dk, rp, TRUE, (WORD)(cur_x + 5), (WORD)(6 + pad), (WORD)(H - 7 - pad));
+                        if (!some) draw_separator(dk, rp, TRUE, (WORD)(cur_x + 5), (WORD)(6 + pad), (WORD)(H - 7 - pad));
                         cur_x = (WORD)(cur_x + USER_SEP);
+                        continue;
+                    }
+
+                    if (!fresh[i]) {
+                        cur_x = (WORD)(cur_x + tile_w);
                         continue;
                     }
 
@@ -3443,7 +3684,7 @@ static void draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
 
                     cur_x = (WORD)(cur_x + tile_w);
                 }
-                if (sep_x >= 0 && pin_vis >= max_items) {
+                if (sep_x >= 0 && pin_vis >= max_items && !some) {
                     WORD lx = (WORD)(sep_x + 5);
                     draw_separator(dk, rp, TRUE, lx, (WORD)(6 + pad), (WORD)(H - 7 - pad));
                 }
@@ -3777,13 +4018,14 @@ static void draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
         }
     }
     if (has_knob(dk)) draw_knob(dk, rp, W, H, txt_pen);
+    return some;
 #undef cached
 }
 
 static void render_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
     ULONG t0 = perf_now();
-    draw_dock_into_rp(dk, rp, W, H);
-    perf_end(PERF_DOCK, t0);
+    BOOL some = draw_dock_into_rp(dk, rp, W, H);
+    perf_end(some ? PERF_ITEMS : PERF_DOCK, t0);
 }
 
 #define DROP_MARK_HALF 5
@@ -3927,12 +4169,19 @@ static void render_dock(McDock *dk) {
     W = dk->win->Width;
     H = dk->win->Height;
     if (ensure_backfill_cache(&dk->bf, dk->scr, dk->dri, W, H)) {
+        BOOL stale = (BOOL)(!dk->bf.ready || dk->win_marked || dk->drop_mark_drawn || dk->drop_mark_dirty ||
+                            dk->drop_mark_idx >= 0);
         render_dock_into_rp(dk, &dk->bf.rp, W, H);
         dk->bf.ready = TRUE;
         dk->drop_mark_drawn = FALSE;
         dk->drop_mark_dirty = FALSE;
-        WaitBlit();
-        BltBitMapRastPort(dk->bf.bm, 0, 0, dk->win->RPort, 0, 0, (UWORD)W, (UWORD)H, 0xC0);
+        if (stale || dk->dirty_x1 < dk->dirty_x0) {
+            dk->dirty_x0 = 0;
+            dk->dirty_x1 = (WORD)(W - 1);
+        }
+        BltBitMapRastPort(dk->bf.bm, dk->dirty_x0, 0, dk->win->RPort, dk->dirty_x0, 0,
+                          (WORD)(dk->dirty_x1 - dk->dirty_x0 + 1), H, 0xC0);
+        dk->win_marked = (BOOL)(dk->drop_mark_idx >= 0);
         if (dk->drop_mark_idx >= 0) {
             draw_drop_marker_rp(dk, dk->win->RPort, 0, 0, W, H, dk->drop_mark_pos);
         }
@@ -4247,6 +4496,7 @@ void dock_shutdown(McDock *dk) {
     free_sub_wallpaper_cache(dk);
     free_backfill_cache(&dk->bf);
     free_backfill_cache(&dk->sub_bf);
+    free_dock_base(dk);
     if (dk->bg_raw_rgb)     { FreeVec(dk->bg_raw_rgb); dk->bg_raw_rgb = NULL; dk->bg_raw_cap = 0; }
     if (dk->sub_bg_raw_rgb) { FreeVec(dk->sub_bg_raw_rgb); dk->sub_bg_raw_rgb = NULL; dk->sub_bg_raw_cap = 0; }
     if (dk->work_rgb)       { FreeVec(dk->work_rgb); dk->work_rgb = NULL; dk->work_rgb_cap = 0; }
@@ -4662,6 +4912,7 @@ void dock_close(McDock *dk) {
         dk->win = NULL;
     }
     free_backfill_cache(&dk->bf);
+    free_dock_base(dk);
     free_under_dock(dk);
     free_dock_palette(dk);
     dk->scr = NULL;
@@ -4672,11 +4923,13 @@ void dock_close(McDock *dk) {
 static void resize_and_render_subdock(McDock *dk);
 
 void dock_backdrop_changed(McDock *dk) {
+    dock_touch(dk);
     if (!dk->is_open || !dk->win || dk->win_drag || dk->win_follow) return;
     if (uses_rtg_rgb_compositor(dk)) dock_reopen_fresh_bg(dk);
 }
 
 void dock_reapply_layout_and_bg(McDock *dk, BOOL recapture_bg) {
+    dock_touch(dk);
     if (!dk->cfg->dock_enabled) {
         dock_close(dk);
         return;
@@ -4833,6 +5086,7 @@ static WORD morph_lerp(WORD a, WORD b, LONG e) {
 
 /* Takes over the RGB buffer as the background of a Dock at x,y,w,h. */
 static void morph_set_bg(McDock *dk, UBYTE *buf, WORD x, WORD y, WORD w, WORD h) {
+    dock_touch(dk);
     if (dk->bg_raw_rgb) FreeVec(dk->bg_raw_rgb);
     dk->bg_raw_rgb = buf;
     dk->bg_raw_cap = (ULONG)w * (ULONG)h * 3UL;
@@ -5957,6 +6211,33 @@ static BOOL draw_live_icon(McDock *dk, McDockPlug *p) {
     return TRUE;
 }
 
+BOOL dock_pointer_near(const McDock *dk) {
+    BOOL near = FALSE;
+    ULONG lock;
+
+    if (!dk->is_open || !dk->win || !dk->scr) return FALSE;
+    lock = LockIBase(0);
+    if (IntuitionBase->FirstScreen == dk->scr) {
+        LONG dx = dk->scr->MouseX - dk->win->LeftEdge, dy = dk->scr->MouseY - dk->win->TopEdge;
+        near = (BOOL)(dx >= -NEAR_PX && dx < dk->win->Width + NEAR_PX &&
+                      dy >= -NEAR_PX && dy < dk->win->Height + NEAR_PX);
+    }
+    UnlockIBase(lock);
+    return near;
+}
+
+BOOL dock_calm(const McDock *dk) {
+    return (BOOL)(!dk->popup.is_open && !dk->sub_open && !dk->fl_open && !dk->tt_win && !dk->lmb_down &&
+                  !dk->drag_active && !dk->move_pick_active && !dk->win_drag && !dk->win_follow &&
+                  !dk->knob_down && !dk->launching_active && dk->bg_recapture_ticks == 0 &&
+                  dk->autohide_leave_ticks == 0 && dk->drop_mark_idx < 0 && !dk->drop_mark_drawn &&
+                  !dk->drop_mark_dirty);
+}
+
+ULONG dock_live_next_ms(const McDock *dk) {
+    return dplug_next_ms(&dk->plugs);
+}
+
 BOOL dock_wants_live(const McDock *dk) {
     return dplug_awake(&dk->plugs);
 }
@@ -6730,10 +7011,12 @@ BOOL dock_handle_events(McDock *dk, McDockActions *out_actions) {
             if (!dk->bf.ready || !dk->bf.bm ||
                 dk->bf.w != (UWORD)dk->win->Width ||
                 dk->bf.h != (UWORD)dk->win->Height) {
+                dk->win_marked = TRUE;
                 render_dock(dk);
             }
             EndRefresh(dk->win, TRUE);
         } else if (cls == IDCMP_NEWSIZE) {
+            dk->win_marked = TRUE;
             render_dock(dk);
         } else if (cls == IDCMP_RAWKEY && code == 0x45) {
             if (dk->move_pick_active) {

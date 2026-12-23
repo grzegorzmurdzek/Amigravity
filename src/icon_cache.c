@@ -58,7 +58,14 @@ void icon_cache_set_picture(BOOL allow) {
     g_picture = allow;
 }
 
+static ULONG g_age;
+
+ULONG icon_cache_age(void) {
+    return g_age;
+}
+
 static void free_slot(IconCacheSlot *s) {
+    g_age++;
     if (s->bm_large) {
         WaitBlit();
         FreeBitMap(s->bm_large);

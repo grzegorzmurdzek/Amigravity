@@ -24,6 +24,8 @@ typedef struct McCachedIcon {
 void icon_cache_init(void);
 void icon_cache_shutdown(void);
 void icon_cache_clear(void);
+/* Another number once a picture was thrown away: its address may come back for another. */
+ULONG icon_cache_age(void);
 
 /* Which of the icon's two pictures the next lookups return. The second (selected)
  * one is used only by icons that really have it. */

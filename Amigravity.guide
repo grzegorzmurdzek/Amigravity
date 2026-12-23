@@ -1,12 +1,12 @@
 @database "Amigravity.guide"
 @author "Grzegorz Murdzek"
 @(c) "Copyright (c) 2026 Grzegorz Murdzek"
-@$VER: Amigravity.guide 1.3.3 (23.12.2026)
+@$VER: Amigravity.guide 1.3.4 (23.12.2026)
 @wordwrap
 
-@node Main "Amigravity 1.3.3 - User Manual"
+@node Main "Amigravity 1.3.4 - User Manual"
 
-    @{b}Amigravity 1.3.3@{ub}
+    @{b}Amigravity 1.3.4@{ub}
     Modern Dock, Ops Window Overview & Plugins for AmigaOS 3.x (68020+)
     -------------------------------------------------------------------
 
@@ -29,7 +29,7 @@
     @{" Configuration Files         " link Config}   ENV: / ENVARC: reference
     @{" Keyboard Shortcuts          " link Keys}   Quick reference table
     @{" Troubleshooting & FAQ       " link FAQ}   Common questions
-    @{" Latest Changes              " link News}   1.3.3 of 23.12.2026
+    @{" Latest Changes              " link News}   1.3.4 of 23.12.2026
     @{" Credits & Legal             " link Credits}   Author, history & notes
 
 @endnode
@@ -456,7 +456,16 @@ DONOTWAIT), never copy the binary itself into SYS:WBStartup.
 @endnode
 
 @node News "Latest Changes"
-@{b}Amigravity 1.3.3 - 23.12.2026@{ub}
+@{b}Amigravity 1.3.4 - 23.12.2026@{ub}
+
+  * Only the icons that changed are drawn again: 13-14 times faster on the
+    68040 and 68060 with a graphics card, about 6 times on the 68030 with
+    AGA (Dock at the bottom, 15 icons, emulated Amigas).
+  * Transparent icons are blended about 40% faster.
+  * While nobody uses the Amiga the program wakes up 3-4 times a second
+    instead of 25-29, and takes no pictures of windows.
+
+@{b}Amigravity 1.3.3@{ub}
 
   * New section "System" in Preferences: processor, memory, versions of
     the system and of the libraries, and the drawing times measured.
@@ -543,7 +552,7 @@ DONOTWAIT), never copy the binary itself into SYS:WBStartup.
 @endnode
 
 @node Credits "Credits & Legal"
-@{b}Amigravity 1.3.3@{ub}
+@{b}Amigravity 1.3.4@{ub}
 
   Author:   Grzegorz Murdzek
   Website:  https://amigravity.github.io/

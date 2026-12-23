@@ -43,6 +43,8 @@ void docks_tick(struct Window *ov_win, struct Window *prefs_win, BOOL refresh);
 BOOL docks_any_open(void);
 void docks_fast_hover(void);
 BOOL docks_wants_fast_poll(void);
+BOOL docks_calm(void);
+ULONG docks_live_next_ms(void);
 BOOL docks_wants_live(void);
 void docks_live(ULONG ms);
 

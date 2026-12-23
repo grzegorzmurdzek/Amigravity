@@ -632,6 +632,24 @@ void docks_fast_hover(void) {
     }
 }
 
+BOOL docks_calm(void) {
+    int i;
+    for (i = 0; i < MC_MAX_EXTRA_DOCKS; i++) {
+        if (g_x[i] && !dock_calm(&g_x[i]->dk)) return FALSE;
+    }
+    return TRUE;
+}
+
+ULONG docks_live_next_ms(void) {
+    ULONG next = 0xFFFFUL;
+    int i;
+    for (i = 0; i < MC_MAX_EXTRA_DOCKS; i++) {
+        ULONG ms = g_x[i] ? dock_live_next_ms(&g_x[i]->dk) : next;
+        if (ms < next) next = ms;
+    }
+    return next;
+}
+
 BOOL docks_wants_live(void) {
     int i;
     for (i = 0; i < MC_MAX_EXTRA_DOCKS; i++) {
@@ -650,7 +668,7 @@ void docks_live(ULONG ms) {
 BOOL docks_wants_fast_poll(void) {
     int i;
     for (i = 0; i < MC_MAX_EXTRA_DOCKS; i++) {
-        if (g_x[i] && dock_wants_fast_poll(&g_x[i]->dk)) return TRUE;
+        if (g_x[i] && dock_wants_fast_poll(&g_x[i]->dk) && dock_pointer_near(&g_x[i]->dk)) return TRUE;
     }
     return FALSE;
 }

@@ -30,6 +30,8 @@ static volatile BOOL g_hit_middle;
 static volatile BOOL g_pending;
 static volatile BOOL g_lmb;
 static volatile BOOL g_lmb_own;   /* pressed on one of our Docks: a click, not a drop */
+static volatile ULONG g_input;   /* uses of the mouse and the keyboard */
+static volatile BOOL g_wake;     /* the main task sleeps longer: wake it at the next one */
 static struct Window *volatile g_hit_win;
 static volatile WORD g_hit_x, g_hit_y;
 
@@ -105,6 +107,14 @@ static BOOL pointer_on_zone(void) {
 /* Runs on the input.device task: no locks and no waiting here. */
 __attribute__((used)) static void trap_scan(struct InputEvent *list) {
     for (; list != NULL; list = list->ie_NextEvent) {
+        if (list->ie_Class == IECLASS_RAWMOUSE || list->ie_Class == IECLASS_RAWKEY ||
+            list->ie_Class == IECLASS_POINTERPOS || list->ie_Class == IECLASS_NEWPOINTERPOS) {
+            g_input++;
+            if (g_wake) {
+                g_wake = FALSE;
+                Signal(g_task, 1UL << g_sigbit);
+            }
+        }
         if (list->ie_Class == IECLASS_RAWMOUSE) {
             if (list->ie_Code == IECODE_LBUTTON) {
                 g_lmb_own = pointer_on_zone();
@@ -190,6 +200,15 @@ BOOL rmb_trap_lmb_from_outside(void) {
 
 BOOL rmb_trap_lmb_down(void) {
     return g_installed && g_lmb;
+}
+
+BOOL rmb_trap_input(ULONG *count) {
+    *count = g_input;
+    return g_installed;
+}
+
+void rmb_trap_wake_me(BOOL wake) {
+    g_wake = (BOOL)(wake && g_installed);
 }
 
 ULONG rmb_trap_signal(void) {

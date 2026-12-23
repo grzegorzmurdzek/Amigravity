@@ -59,6 +59,8 @@ static void arm_timer(struct timerequest *tr, BOOL *pending, ULONG ms) {
  * timer runs faster, and the tick proper happens only every 100 ms of it. */
 #define TICK_MS 100UL
 #define FAST_MS 20UL
+#define CALM_MS 250UL           /* between two ticks while nobody uses the Amiga */
+#define CALM_AFTER_MS 2000UL    /* that long without the mouse and the keyboard */
 
 static void stop_timer(struct timerequest *tr, BOOL *pending) {
     if (!tr || !*pending) return;
@@ -219,7 +221,11 @@ int amiga_main(void) {
     BOOL wb_closed = FALSE;
     BOOL wb_reopen_prefs = FALSE;
     int wb_reopen_ticks = 0;
-    int bg_tick = 0;
+    ULONG bg_ms = 0;
+    ULONG quiet_ms = 0;          /* since the mouse or a key was last used */
+    ULONG input_seen = 0;
+    LONG mouse_seen = -1;
+    BOOL calm = FALSE;
     BOOL wp_pending = FALSE;  /* a new backdrop waits for Ops to close */
     ULONG slow_due_ms = TICK_MS;   /* ms until the next full tick while polling fast */
     ULONG last_arm_ms = TICK_MS;
@@ -546,6 +552,15 @@ int amiga_main(void) {
             handle_dock_actions(&act, &running, timer_req, &timer_pending);
         }
 
+        if (calm && (sigs & rmb_trap_signal())) {
+            /* somebody is there again: do not wait for the end of the long pause */
+            stop_timer(timer_req, &timer_pending);
+            SetSignal(0, 1UL << timer_port->mp_SigBit);
+            sigs &= ~(1UL << timer_port->mp_SigBit);
+            calm = FALSE;
+            quiet_ms = 0;
+        }
+
         if (sigs & rmb_trap_signal()) {
             docks_handle_rmb();
             dock_handle_rmb(&dk);
@@ -651,12 +666,27 @@ int amiga_main(void) {
 
         if (timer_pending && (sigs & (1UL << timer_port->mp_SigBit))) {
             BOOL do_full = TRUE;
+            ULONG passed = (last_arm_ms < TICK_MS) ? TICK_MS : last_arm_ms;   /* since the last full tick */
             ULONG t0 = perf_now();
             GetMsg(timer_port);
             timer_pending = FALSE;
-            if (last_arm_ms == FAST_MS) {
+            {
+                ULONG now, lock;
+                LONG mouse = -1;
+                BOOL counted = rmb_trap_input(&now);
+                lock = LockIBase(0);
+                if (IntuitionBase->FirstScreen) {
+                    mouse = ((LONG)IntuitionBase->FirstScreen->MouseX << 16) | (UWORD)IntuitionBase->FirstScreen->MouseY;
+                }
+                UnlockIBase(lock);
+                if (!counted || now != input_seen || mouse != mouse_seen) quiet_ms = 0;
+                else if (quiet_ms < CALM_AFTER_MS) quiet_ms += last_arm_ms;
+                input_seen = now;
+                mouse_seen = mouse;
+            }
+            if (last_arm_ms < TICK_MS) {
                 /* quick poll: the full tick only once 100 ms have passed since the last one */
-                slow_due_ms = (slow_due_ms > FAST_MS) ? (ULONG)(slow_due_ms - FAST_MS) : 0;
+                slow_due_ms = (slow_due_ms > last_arm_ms) ? (ULONG)(slow_due_ms - last_arm_ms) : 0;
                 if (slow_due_ms > 0) {
                     do_full = FALSE;
                     if (running && cx_enabled && !ov.is_open && !win_mgr_layers_busy()) {
@@ -674,7 +704,7 @@ int amiga_main(void) {
             if (do_full) item_reap();
             if (do_full && running && cx_enabled && ov.is_open) {
                 /* the timer runs at 100 ms with a Dock or screen bar, else at 1 s */
-                ov_ms += (last_arm_ms == 1000) ? 1000UL : TICK_MS;
+                ov_ms += passed;
                 if (ov_ms >= 1000) {
                     ov_ms = 0;
                     overlay_tick(&ov);
@@ -719,15 +749,15 @@ int amiga_main(void) {
                     dock_tick(&dk, ov.is_open ? ov.win : NULL, prefs_mui_get_window(&g_prefs));
                     win_mgr_set_own_windows(ov.win, dk.win);
                 }
-                docks_tick(ov.is_open ? ov.win : NULL, prefs_mui_get_window(&g_prefs), bg_tick >= 9);
+                docks_tick(ov.is_open ? ov.win : NULL, prefs_mui_get_window(&g_prefs), bg_ms + passed >= 1000);
                 if (cfg.screenbar_mode != MC_SCRBAR_OFF || sb.is_open) {
                     screenbar_tick(&sb, ov.is_open ? ov.win : NULL, prefs_mui_get_window(&g_prefs));
                 }
-                bg_tick++;
-                if (bg_tick >= 10 || !dk.is_open) {
-                    bg_tick = 0;
+                bg_ms += passed;
+                if (bg_ms >= 1000) {
+                    bg_ms = 0;
                     if (cfg.snapshots && !ov.is_open) {
-                        win_mgr_capture_active();
+                        win_mgr_capture_active((BOOL)(quiet_ms >= CALM_AFTER_MS));
                     }
                     if (dk.is_open) {
                         dock_refresh_if_changed(&dk, FALSE);
@@ -750,8 +780,22 @@ int amiga_main(void) {
              (cfg.dock_enabled && cfg.dock_visibility == MC_DOCK_VIS_AUTOHIDE))) {
             ULONG next_ms = (dk.is_open || sb.is_open || docks_any_open() ||
                              (cfg.dock_enabled && cfg.dock_visibility == MC_DOCK_VIS_AUTOHIDE)) ? TICK_MS : 1000;
-            if (!ov.is_open && (dock_wants_fast_poll(&dk) || docks_wants_fast_poll() ||
-                                dock_wants_live(&dk) || docks_wants_live())) next_ms = FAST_MS;
+            calm = (BOOL)(quiet_ms >= CALM_AFTER_MS && !ov.is_open && !g_prefs.is_open && !wp_pending &&
+                          !sb.popup.is_open && !rmb_trap_lmb_down() && dock_calm(&dk) && docks_calm());
+            if (calm) {
+                if (next_ms < CALM_MS) next_ms = CALM_MS;
+            } else if (!ov.is_open && ((dock_wants_fast_poll(&dk) && dock_pointer_near(&dk)) ||
+                                       docks_wants_fast_poll())) {
+                next_ms = FAST_MS;
+            }
+            if (!ov.is_open && (dock_wants_live(&dk) || docks_wants_live())) {
+                /* a moving picture: when it asked to be called */
+                ULONG live = dock_live_next_ms(&dk), other = docks_live_next_ms();
+                if (other < live) live = other;
+                if (live < FAST_MS) live = FAST_MS;
+                if (live < next_ms) next_ms = live;
+            }
+            rmb_trap_wake_me(calm);
             arm_timer(timer_req, &timer_pending, next_ms);
             last_arm_ms = next_ms;
         }

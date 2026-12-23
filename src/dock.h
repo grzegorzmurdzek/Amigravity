@@ -187,6 +187,19 @@ typedef struct McDock {
     ULONG work_rgb_cap;
     McBackFillCache bf;
 
+    /* The empty panel, and how the items in bf look: only what changed is drawn again */
+    UBYTE *base_rgb;
+    ULONG base_cap;
+    struct BitMap *base_bm;     /* the same on a planar screen */
+    WORD base_w, base_h;
+    ULONG base_key;
+    BOOL base_ok;
+    ULONG drawn_key;
+    ULONG drawn_look[MC_MAX_DOCK_ITEMS];
+    BOOL drawn_ok;
+    WORD dirty_x0, dirty_x1;    /* the columns the last drawing changed */
+    BOOL win_marked;            /* the window shows more than bf, or less */
+
     /* Interactive icon reordering (LMB drag OR context-menu Move mode) */
     BOOL lmb_down;
     BOOL drag_active;
@@ -342,6 +355,11 @@ void dock_tick(McDock *dk, struct Window *ov_win, struct Window *prefs_win);
 BOOL dock_wants_fast_poll(const McDock *dk);
 void dock_fast_hover(McDock *dk);
 /* Plugins with moving pictures (API 2). */
+/* The pointer is on the Dock or close enough to be there soon. */
+BOOL dock_pointer_near(const McDock *dk);
+/* Nothing is open, moving or being counted down. */
+BOOL dock_calm(const McDock *dk);
+ULONG dock_live_next_ms(const McDock *dk);
 BOOL dock_wants_live(const McDock *dk);
 void dock_live(McDock *dk, ULONG ms);
 

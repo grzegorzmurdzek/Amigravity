@@ -86,6 +86,7 @@ static void draw(McDockPlug *p, UBYTE *rgba, UWORD size) {
     struct McDockCanvas c;
     c.rgba = rgba;
     c.size = size;
+    p->pictures++;
     memset(rgba, 0, (ULONG)size * size * 4UL);
     if (p->builtin_ops) {
         ops_icon_render(rgba, size, p->selected);
@@ -143,6 +144,19 @@ void dplug_pick(McDockPlug *p, ULONG entry) {
     plug_call(p->lib, MCDOCK_LVO_PICK, p->inst, 0, entry);
     changed(p);
     p->wait_ms = 1;
+}
+
+ULONG dplug_next_ms(const McDockPlugs *t) {
+    ULONG next = 0xFFFFUL;
+    int i;
+    for (i = 0; i < t->count; i++) {
+        const McDockPlug *p = &t->slot[i];
+        ULONG left;
+        if (!p->lib || !p->wait_ms) continue;
+        left = (p->since_ms < p->wait_ms) ? (ULONG)(p->wait_ms - p->since_ms) : 0;
+        if (left < next) next = left;
+    }
+    return next;
 }
 
 BOOL dplug_awake(const McDockPlugs *t) {

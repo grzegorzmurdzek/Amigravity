@@ -439,8 +439,8 @@ static void capture_window_internal(struct Window *target_win) {
         return;
     }
 
-    /* Clear scratch bitmap cleanly */
-    {
+    /* Clear scratch bitmap cleanly, where a part of the window is hidden */
+    if (vis_area < total_area) {
         struct RastPort srp;
         InitRastPort(&srp);
         srp.BitMap = g_scratch_bm;
@@ -529,10 +529,14 @@ void win_mgr_attach_thumb(McWindowEntry *entry) {
     }
 }
 
-void win_mgr_capture_active(void) {
+void win_mgr_capture_active(BOOL calm) {
+    static BOOL calm_done;
     ULONG lock;
     struct Window *aw;
     WORD aw_w = 0, aw_h = 0;
+
+    if (!calm) calm_done = FALSE;
+    else if (calm_done) return;
 
     lock = LockIBase(0);
     aw = IntuitionBase->ActiveWindow;
@@ -562,6 +566,7 @@ void win_mgr_capture_active(void) {
     /* the longer it takes, the more seldom: about a hundredth of the time at most */
     g_bg_cooldown = (g_thumb_ms > 40) ? (g_thumb_ms < 1200 ? (int)(g_thumb_ms / 10) : 120) : 4;
 
+    calm_done = calm;
     prune_closed_windows();
     capture_window_internal(NULL);
 }

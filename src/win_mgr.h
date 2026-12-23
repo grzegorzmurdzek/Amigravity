@@ -62,7 +62,8 @@ BOOL win_mgr_layers_busy(void);
  * the other program's window directly behind it (NULL if none). */
 struct Window *win_mgr_window_behind(struct Window *win);
 void win_mgr_restore_depth(struct Window *win, struct Window *behind);
-void win_mgr_capture_active(void);
+/* calm: nobody uses the Amiga; one last picture, then none until somebody does. */
+void win_mgr_capture_active(BOOL calm);
 void win_mgr_capture_window(struct Window *target_win);
 void win_mgr_attach_thumb(McWindowEntry *entry);
 void win_mgr_capture_front_screen(struct Window *ignore_win, BOOL enable_snapshots);

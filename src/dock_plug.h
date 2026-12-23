@@ -30,6 +30,7 @@ typedef struct McDockPlug {
     UBYTE *under;            /* two pictures of live_cap pixels: behind, and the result */
     ULONG under_cap;
     UBYTE *rgba, *rgba_small;
+    ULONG pictures;          /* how many were drawn: another one looks different */
     BOOL drawn, drawn_small; /* the two pictures are as the plugin looks now */
     UWORD size;
     struct BitMap *bm, *bm_small;  /* for icons that are not blended */
@@ -53,6 +54,8 @@ void dplug_text(McDockPlug *p, char *buf, ULONG size);
 void dplug_menu(McDockPlug *p, struct McDockMenu *menu);
 void dplug_pick(McDockPlug *p, ULONG entry);
 /* TRUE while some plugin wants to be asked for its next picture. */
+/* How long until one of them wants its next call, in ms. */
+ULONG dplug_next_ms(const McDockPlugs *t);
 BOOL dplug_awake(const McDockPlugs *t);
 /* Asks those whose time has come; marks the ones to draw as dirty. win_x, win_y: the
  * Dock window on the screen. */

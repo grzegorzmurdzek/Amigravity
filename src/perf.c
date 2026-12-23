@@ -110,7 +110,7 @@ static void put(char *out, ULONG size, const char *name, ULONG v) {
 
 void perf_times(char *out, ULONG size) {
     static const char *const names[PERF_COUNT] = {
-        "Menu:             ", "  what is behind: ", "Dock drawn:       ", "Dock changed:     ",
+        "Menu:             ", "  what is behind: ", "Dock drawn:       ", "  some icons:     ", "Dock changed:     ",
         "  one step:       ", "Window picture:   ", "Timer tick:       "
     };
     int i;
