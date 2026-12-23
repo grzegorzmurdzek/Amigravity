@@ -1,7 +1,9 @@
 /* Running what a Dock item is set to do. */
 #include "item.h"
+#include "app_ctl.h"
 #include "amiga_rt.h"
 
+#include <exec/memory.h>
 #include <dos/dos.h>
 #include <dos/dosextens.h>
 #include <dos/dostags.h>
@@ -69,6 +71,146 @@ static BOOL is_shell_tool(const char *tool) {
                   rt_stricmp(bn, "Shell") == 0);
 }
 
+/* ---- Starting a program the way Workbench does ------------------------------ */
+
+/* One started program. It hands the message back when it ends. The port has no
+ * signal: item_reap() looks at it. */
+typedef struct WbRun {
+    struct WBStartup msg;
+    struct WBArg arg[2];      /* the program, then its project */
+    char tool[108];
+    char project[108];
+} WbRun;
+
+static struct MsgPort *run_port;
+static LONG run_count;
+
+static void wb_free(WbRun *r) {
+    int i;
+    if (r->msg.sm_Segment) UnLoadSeg(r->msg.sm_Segment);
+    for (i = 0; i < 2; i++) if (r->arg[i].wa_Lock) UnLock(r->arg[i].wa_Lock);
+    FreeVec(r);
+}
+
+/* Lets go of what the finished programs used. */
+void item_reap(void) {
+    WbRun *r;
+    while (run_port && (r = (WbRun *)GetMsg(run_port)) != NULL) {
+        run_count--;
+        wb_free(r);
+    }
+}
+
+/* At the end: a program that still runs keeps its message and the port. */
+void item_cleanup(void) {
+    item_reap();
+    if (run_port && run_count == 0) {
+        FreeVec(run_port);
+        run_port = NULL;
+    }
+}
+
+/* The drawer holding a file, or 0 if the file is not there. */
+static BPTR drawer_of(const char *file) {
+    BPTR lock = Lock((CONST_STRPTR)file, ACCESS_READ);
+    BPTR dir;
+    if (!lock) return 0;
+    dir = ParentDir(lock);
+    UnLock(lock);
+    return dir;
+}
+
+/* Finds a default tool given by name only, as Workbench would. */
+static BPTR find_tool(const char *tool, BPTR project_dir, char *full, ULONG len) {
+    static const char *const dirs[] = {
+        "C:", "SYS:Utilities", "SYS:Tools", "SYS:System", "SYS:"
+    };
+    BPTR old = CurrentDir(project_dir);
+    BPTR dir = drawer_of(tool);
+    ULONG i;
+
+    CurrentDir(old);
+    rt_strncpy(full, tool, len);
+    for (i = 0; !dir && i < sizeof(dirs) / sizeof(dirs[0]); i++) {
+        rt_strncpy(full, dirs[i], len);
+        if (AddPart((STRPTR)full, (CONST_STRPTR)tool, len)) dir = drawer_of(full);
+    }
+    return dir;
+}
+
+/* Starts tool with the project's icon as its argument, so the program finds the
+ * tool types there. The project itself need not exist, only its icon: WHDLoad
+ * games are made like that. */
+static BOOL wb_start(const char *tool, const char *project, LONG stack) {
+    struct TagItem t[8];
+    struct Process *pr;
+    char full[256];
+    WbRun *r;
+    BPTR old;
+    int n;
+
+    item_reap();
+    if (!run_port) {
+        run_port = (struct MsgPort *)AllocVec(sizeof(*run_port), MEMF_PUBLIC | MEMF_CLEAR);
+        if (!run_port) return FALSE;
+        run_port->mp_Node.ln_Type = NT_MSGPORT;
+        run_port->mp_Flags = PA_IGNORE;
+        rt_newlist(&run_port->mp_MsgList);
+    }
+    r = (WbRun *)AllocVec(sizeof(*r), MEMF_PUBLIC | MEMF_CLEAR);
+    if (!r) return FALSE;
+
+    /* the project's drawer */
+    n = (int)((const char *)PathPart((CONST_STRPTR)project) - project);
+    if (n >= (int)sizeof(full)) n = sizeof(full) - 1;
+    memcpy(full, project, (ULONG)n);
+    full[n] = '\0';
+    r->arg[1].wa_Lock = Lock((CONST_STRPTR)full, ACCESS_READ);
+    if (r->arg[1].wa_Lock) r->arg[0].wa_Lock = find_tool(tool, r->arg[1].wa_Lock, full, sizeof(full));
+    if (!r->arg[0].wa_Lock) {
+        wb_free(r);
+        return FALSE;
+    }
+    rt_strncpy(r->tool, (const char *)FilePart((CONST_STRPTR)full), sizeof(r->tool));
+    rt_strncpy(r->project, (const char *)FilePart((CONST_STRPTR)project), sizeof(r->project));
+    r->arg[0].wa_Name = (STRPTR)r->tool;
+    r->arg[1].wa_Name = (STRPTR)r->project;
+
+    old = CurrentDir(r->arg[0].wa_Lock);
+    r->msg.sm_Segment = LoadSeg((CONST_STRPTR)r->tool);
+    CurrentDir(old);
+    if (!r->msg.sm_Segment) {      /* a script, for one */
+        wb_free(r);
+        return FALSE;
+    }
+
+    if (stack < 8192) stack = 8192;
+    t[0].ti_Tag = NP_Seglist;     t[0].ti_Data = (ULONG)r->msg.sm_Segment;
+    t[1].ti_Tag = NP_FreeSeglist; t[1].ti_Data = FALSE;
+    t[2].ti_Tag = NP_Name;        t[2].ti_Data = (ULONG)r->tool;
+    t[3].ti_Tag = NP_StackSize;   t[3].ti_Data = (ULONG)stack;
+    t[4].ti_Tag = NP_WindowPtr;   t[4].ti_Data = 0;    /* ours is silenced just now */
+    t[5].ti_Tag = NP_HomeDir;     t[5].ti_Data = (ULONG)DupLock(r->arg[0].wa_Lock);
+    t[6].ti_Tag = NP_CurrentDir;  t[6].ti_Data = (ULONG)DupLock(r->arg[1].wa_Lock);
+    t[7].ti_Tag = TAG_DONE;       t[7].ti_Data = 0;
+    pr = CreateNewProc(t);
+    if (!pr) {
+        if (t[5].ti_Data) UnLock((BPTR)t[5].ti_Data);
+        if (t[6].ti_Data) UnLock((BPTR)t[6].ti_Data);
+        wb_free(r);
+        return FALSE;
+    }
+    r->msg.sm_Message.mn_Node.ln_Type = NT_MESSAGE;
+    r->msg.sm_Message.mn_ReplyPort = run_port;
+    r->msg.sm_Message.mn_Length = sizeof(struct WBStartup);
+    r->msg.sm_Process = &pr->pr_MsgPort;
+    r->msg.sm_NumArgs = 2;
+    r->msg.sm_ArgList = r->arg;
+    run_count++;
+    PutMsg(&pr->pr_MsgPort, &r->msg.sm_Message);
+    return TRUE;
+}
+
 /* Fallback launcher for WBPROJECT icons (such as SYS:System/Shell) when
  * OpenWorkbenchObjectA() returns FALSE (e.g. under DOpus5 or older OS). */
 static BOOL launch_project_icon(const char *path) {
@@ -99,6 +241,8 @@ static BOOL launch_project_icon(const char *path) {
                 }
                 run_shell(line);
                 handled = TRUE;
+            } else if (wb_start(def_tool, path, dobj->do_StackSize)) {
+                handled = TRUE;
             } else {
                 line[0] = '\0';
                 add_quoted(line, def_tool);
@@ -117,6 +261,34 @@ static BOOL launch_project_icon(const char *path) {
     return handled;
 }
 
+/* A drawer or disk while Directory Opus 5 stands in for Workbench: a lister. */
+static BOOL open_lister(const char *path) {
+    static struct FileInfoBlock fib __attribute__((aligned(4)));
+    char full[256];
+    char line[300];
+    char port[8];
+    BPTR lock = Lock((CONST_STRPTR)path, ACCESS_READ);
+    BOOL drawer;
+    int i;
+
+    if (!lock) return FALSE;
+    /* the full name: PROGDIR: and the like mean something else over there */
+    drawer = (BOOL)(Examine(lock, &fib) && fib.fib_DirEntryType > 0 &&
+                    NameFromLock(lock, (STRPTR)full, sizeof(full)));
+    UnLock(lock);
+    if (!drawer) return FALSE;
+
+    /* no quotes: Opus takes the rest of the line, spaces too, as the name */
+    rt_strncpy(line, "lister new ", sizeof(line));
+    rt_strcat_safe(line, full, sizeof(line));
+    rt_strncpy(port, "DOPUS.1", sizeof(port));
+    for (i = 1; i <= 4; i++) {
+        port[6] = (char)('0' + i);
+        if (app_ctl_command(port, line)) return TRUE;
+    }
+    return FALSE;
+}
+
 void item_launch(const char *path) {
     APTR old;
     BOOL ok = FALSE;
@@ -127,7 +299,7 @@ void item_launch(const char *path) {
         ok = OpenWorkbenchObjectA((CONST_STRPTR)path, NULL);
     }
     if (!ok) {
-        if (!launch_project_icon(path)) {
+        if (!open_lister(path) && !launch_project_icon(path)) {
             BPTR lock = Lock((CONST_STRPTR)path, ACCESS_READ);
             if (lock) {
                 /* a volume, drawer or program name may hold spaces */

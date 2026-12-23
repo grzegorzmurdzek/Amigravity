@@ -1,5 +1,5 @@
-; $VER: Install-Amigravity 1.2 (22.12.2026)
-; AmigaOS Installer script for Amigravity 1.2 (10 languages)
+; $VER: Install-Amigravity 1.2.1 (23.12.2026)
+; AmigaOS Installer script for Amigravity 1.2.1 (10 languages)
 
 (set #app-name "Amigravity")
 (set #src-dir (pathonly @icon))
@@ -21,8 +21,8 @@
   (set #lang (getenv "Language"))
 )
 
-(set #m-welcome "Welcome to the installer of Amigravity 1.2!\n\nAmigravity is a modern Dock in the style of macOS / MorphOS Ambient, with a window overview called Ops (thumbnails and a screen map), MUI Preferences, screen title bar plugins and live icons.")
-(set #m-done1 "Amigravity 1.2 has been installed.\n\nThe program is in: ")
+(set #m-welcome "Welcome to the installer of Amigravity 1.2.1!\n\nAmigravity is a modern Dock in the style of macOS / MorphOS Ambient, with a window overview called Ops (thumbnails and a screen map), MUI Preferences, screen title bar plugins and live icons.")
+(set #m-done1 "Amigravity 1.2.1 has been installed.\n\nThe program is in: ")
 (set #m-done2 "\n\nOps hotkey: Left Amiga + Tab\nDock menu: right mouse button on its background or an icon.")
 (set #p-dest "Choose the drawer in which the Amigravity drawer will be made:")
 (set #h-dest "The installer makes a drawer named 'Amigravity' with the program files in the drawer you choose.")
@@ -63,8 +63,8 @@
 
 (if (patmatch "pol#?" #lang)
   (
-    (set #m-welcome "Witaj w instalatorze programu Amigravity 1.2!\n\nAmigravity to nowoczesny Dock w stylu macOS / MorphOS Ambient, z przegl±dem okien Ops (miniatury i mapa ekranu), Preferencjami MUI, wtyczkami belki ekranu i ¿ywymi ikonkami.")
-    (set #m-done1 "Instalacja Amigravity 1.2 zosta³a zakoñczona!\n\nProgram znajduje siê w: ")
+    (set #m-welcome "Witaj w instalatorze programu Amigravity 1.2.1!\n\nAmigravity to nowoczesny Dock w stylu macOS / MorphOS Ambient, z przegl±dem okien Ops (miniatury i mapa ekranu), Preferencjami MUI, wtyczkami belki ekranu i ¿ywymi ikonkami.")
+    (set #m-done1 "Instalacja Amigravity 1.2.1 zosta³a zakoñczona!\n\nProgram znajduje siê w: ")
     (set #m-done2 "\n\nSkrót klawiaturowy Ops: Left Amiga + Tab\nMenu Docka: prawy przycisk myszy na tle lub ikonce.")
     (set #p-dest "Wybierz szufladê, w której zostanie utworzony katalog Amigravity:")
     (set #h-dest "W wybranej szufladzie instalator utworzy katalog 'Amigravity' z plikami programu.")
@@ -107,8 +107,8 @@
 
 (if (patmatch "deu#?" #lang)
   (
-    (set #m-welcome "Willkommen beim Installationsprogramm von Amigravity 1.2!\n\nAmigravity ist ein modernes Dock im Stil von macOS / MorphOS Ambient mit der Fensterübersicht Ops (Vorschaubilder und Bildschirmkarte), MUI-Voreinstellungen, Plugins für die Titelleiste und lebendigen Symbolen.")
-    (set #m-done1 "Amigravity 1.2 wurde installiert.\n\nDas Programm liegt in: ")
+    (set #m-welcome "Willkommen beim Installationsprogramm von Amigravity 1.2.1!\n\nAmigravity ist ein modernes Dock im Stil von macOS / MorphOS Ambient mit der Fensterübersicht Ops (Vorschaubilder und Bildschirmkarte), MUI-Voreinstellungen, Plugins für die Titelleiste und lebendigen Symbolen.")
+    (set #m-done1 "Amigravity 1.2.1 wurde installiert.\n\nDas Programm liegt in: ")
     (set #m-done2 "\n\nTastenkürzel für Ops: Linke Amiga + Tab\nDock-Menü: rechte Maustaste auf dem Hintergrund oder einem Symbol.")
     (set #p-dest "Wählen Sie die Schublade, in der die Schublade Amigravity angelegt wird:")
     (set #h-dest "In der gewählten Schublade wird die Schublade 'Amigravity' mit den Programmdateien angelegt.")
@@ -151,8 +151,8 @@
 
 (if (patmatch "ita#?" #lang)
   (
-    (set #m-welcome "Benvenuti nel programma di installazione di Amigravity 1.2!\n\nAmigravity è un Dock moderno nello stile di macOS / MorphOS Ambient, con la panoramica delle finestre Ops (miniature e mappa dello schermo), Preferenze MUI, plugin per la barra dello schermo e icone animate.")
-    (set #m-done1 "Amigravity 1.2 è stato installato.\n\nIl programma si trova in: ")
+    (set #m-welcome "Benvenuti nel programma di installazione di Amigravity 1.2.1!\n\nAmigravity è un Dock moderno nello stile di macOS / MorphOS Ambient, con la panoramica delle finestre Ops (miniature e mappa dello schermo), Preferenze MUI, plugin per la barra dello schermo e icone animate.")
+    (set #m-done1 "Amigravity 1.2.1 è stato installato.\n\nIl programma si trova in: ")
     (set #m-done2 "\n\nTasti per Ops: Amiga sinistro + Tab\nMenu del Dock: tasto destro del mouse sullo sfondo o su un'icona.")
     (set #p-dest "Scegliere il cassetto in cui creare il cassetto Amigravity:")
     (set #h-dest "Nel cassetto scelto verrà creato il cassetto 'Amigravity' con i file del programma.")
@@ -195,8 +195,8 @@
 
 (if (patmatch "esp#?" #lang)
   (
-    (set #m-welcome "¡Bienvenido al instalador de Amigravity 1.2!\n\nAmigravity es un Dock moderno al estilo de macOS / MorphOS Ambient, con la vista de ventanas Ops (miniaturas y mapa de la pantalla), Preferencias MUI, plugins para la barra de la pantalla e iconos vivos.")
-    (set #m-done1 "Amigravity 1.2 se ha instalado.\n\nEl programa está en: ")
+    (set #m-welcome "¡Bienvenido al instalador de Amigravity 1.2.1!\n\nAmigravity es un Dock moderno al estilo de macOS / MorphOS Ambient, con la vista de ventanas Ops (miniaturas y mapa de la pantalla), Preferencias MUI, plugins para la barra de la pantalla e iconos vivos.")
+    (set #m-done1 "Amigravity 1.2.1 se ha instalado.\n\nEl programa está en: ")
     (set #m-done2 "\n\nTeclas de Ops: Amiga izquierda + Tab\nMenú del Dock: botón derecho del ratón sobre el fondo o un icono.")
     (set #p-dest "Elija el cajón en el que se creará el cajón Amigravity:")
     (set #h-dest "En el cajón elegido se creará el cajón 'Amigravity' con los archivos del programa.")
@@ -239,8 +239,8 @@
 
 (if (patmatch "port#?" #lang)
   (
-    (set #m-welcome "Bem-vindo ao instalador do Amigravity 1.2!\n\nO Amigravity é um Dock moderno ao estilo do macOS / MorphOS Ambient, com a vista de janelas Ops (miniaturas e mapa do ecrã), Preferências MUI, plugins para a barra do ecrã e ícones vivos.")
-    (set #m-done1 "O Amigravity 1.2 foi instalado.\n\nO programa está em: ")
+    (set #m-welcome "Bem-vindo ao instalador do Amigravity 1.2.1!\n\nO Amigravity é um Dock moderno ao estilo do macOS / MorphOS Ambient, com a vista de janelas Ops (miniaturas e mapa do ecrã), Preferências MUI, plugins para a barra do ecrã e ícones vivos.")
+    (set #m-done1 "O Amigravity 1.2.1 foi instalado.\n\nO programa está em: ")
     (set #m-done2 "\n\nTeclas do Ops: Amiga esquerda + Tab\nMenu do Dock: botão direito do rato no fundo ou num ícone.")
     (set #p-dest "Escolha a gaveta onde será criada a gaveta Amigravity:")
     (set #h-dest "Na gaveta escolhida será criada a gaveta 'Amigravity' com os ficheiros do programa.")
@@ -283,8 +283,8 @@
 
 (if (patmatch "fran#?" #lang)
   (
-    (set #m-welcome "Bienvenue dans l'installateur d'Amigravity 1.2 !\n\nAmigravity est un Dock moderne dans le style de macOS / MorphOS Ambient, avec la vue des fenêtres Ops (miniatures et carte de l'écran), des Préférences MUI, des plugins pour la barre d'écran et des icônes animées.")
-    (set #m-done1 "Amigravity 1.2 est installé.\n\nLe programme se trouve dans : ")
+    (set #m-welcome "Bienvenue dans l'installateur d'Amigravity 1.2.1 !\n\nAmigravity est un Dock moderne dans le style de macOS / MorphOS Ambient, avec la vue des fenêtres Ops (miniatures et carte de l'écran), des Préférences MUI, des plugins pour la barre d'écran et des icônes animées.")
+    (set #m-done1 "Amigravity 1.2.1 est installé.\n\nLe programme se trouve dans : ")
     (set #m-done2 "\n\nRaccourci d'Ops : Amiga gauche + Tab\nMenu du Dock : bouton droit de la souris sur le fond ou une icône.")
     (set #p-dest "Choisissez le tiroir dans lequel créer le tiroir Amigravity :")
     (set #h-dest "Le tiroir 'Amigravity' avec les fichiers du programme sera créé dans le tiroir choisi.")
@@ -327,8 +327,8 @@
 
 (if (patmatch "sve#?" #lang)
   (
-    (set #m-welcome "Välkommen till installationen av Amigravity 1.2!\n\nAmigravity är en modern Dock i samma stil som macOS / MorphOS Ambient, med fönsteröversikten Ops (miniatyrer och skärmkarta), MUI-inställningar, insticksprogram för skärmlisten och levande ikoner.")
-    (set #m-done1 "Amigravity 1.2 har installerats.\n\nProgrammet finns i: ")
+    (set #m-welcome "Välkommen till installationen av Amigravity 1.2.1!\n\nAmigravity är en modern Dock i samma stil som macOS / MorphOS Ambient, med fönsteröversikten Ops (miniatyrer och skärmkarta), MUI-inställningar, insticksprogram för skärmlisten och levande ikoner.")
+    (set #m-done1 "Amigravity 1.2.1 har installerats.\n\nProgrammet finns i: ")
     (set #m-done2 "\n\nKortkommando för Ops: Vänster Amiga + Tab\nDockens meny: höger musknapp på bakgrunden eller en ikon.")
     (set #p-dest "Välj lådan där lådan Amigravity ska skapas:")
     (set #h-dest "I den valda lådan skapas lådan 'Amigravity' med programmets filer.")
@@ -371,8 +371,8 @@
 
 (if (patmatch "ned#?" #lang)
   (
-    (set #m-welcome "Welkom bij het installatieprogramma van Amigravity 1.2!\n\nAmigravity is een modern Dock in de stijl van macOS / MorphOS Ambient, met het vensteroverzicht Ops (miniaturen en schermkaart), MUI-voorkeuren, plugins voor de schermbalk en levende pictogrammen.")
-    (set #m-done1 "Amigravity 1.2 is geïnstalleerd.\n\nHet programma staat in: ")
+    (set #m-welcome "Welkom bij het installatieprogramma van Amigravity 1.2.1!\n\nAmigravity is een modern Dock in de stijl van macOS / MorphOS Ambient, met het vensteroverzicht Ops (miniaturen en schermkaart), MUI-voorkeuren, plugins voor de schermbalk en levende pictogrammen.")
+    (set #m-done1 "Amigravity 1.2.1 is geïnstalleerd.\n\nHet programma staat in: ")
     (set #m-done2 "\n\nSneltoets voor Ops: Linker Amiga + Tab\nMenu van het Dock: rechtermuisknop op de achtergrond of een pictogram.")
     (set #p-dest "Kies de lade waarin de lade Amigravity wordt gemaakt:")
     (set #h-dest "In de gekozen lade wordt de lade 'Amigravity' met de programmabestanden gemaakt.")
@@ -415,8 +415,8 @@
 
 (if (patmatch "(cze#?|ces#?)" #lang)
   (
-    (set #m-welcome "Vítejte v instalátoru programu Amigravity 1.2!\n\nAmigravity je moderní Dock ve stylu macOS / MorphOS Ambient s pøehledem oken Ops (náhledy a mapa obrazovky), nastavením v MUI, pluginy pro li¹tu obrazovky a ¾ivými ikonami.")
-    (set #m-done1 "Instalace Amigravity 1.2 je dokonèena.\n\nProgram najdete v: ")
+    (set #m-welcome "Vítejte v instalátoru programu Amigravity 1.2.1!\n\nAmigravity je moderní Dock ve stylu macOS / MorphOS Ambient s pøehledem oken Ops (náhledy a mapa obrazovky), nastavením v MUI, pluginy pro li¹tu obrazovky a ¾ivými ikonami.")
+    (set #m-done1 "Instalace Amigravity 1.2.1 je dokonèena.\n\nProgram najdete v: ")
     (set #m-done2 "\n\nKlávesová zkratka Ops: levá Amiga + Tab\nNabídka Docku: pravé tlaèítko my¹i na pozadí nebo ikonì.")
     (set #p-dest "Vyberte zásuvku, ve které se vytvoøí zásuvka Amigravity:")
     (set #h-dest "Ve vybrané zásuvce se vytvoøí zásuvka 'Amigravity' se soubory programu.")

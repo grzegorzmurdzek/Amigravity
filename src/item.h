@@ -27,5 +27,8 @@ void item_launch(const char *path);
 void item_run(const char *cmd);
 /* Files dropped on an item whose drop_mode is not MC_DROP_ADD. */
 void item_drop(const char *program, const McItemExtra *x, const struct WBArg *args, LONG count);
+/* Now and then: frees what programs started from project icons left behind. */
+void item_reap(void);
+void item_cleanup(void);
 
 #endif

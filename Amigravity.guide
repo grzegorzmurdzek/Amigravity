@@ -1,12 +1,12 @@
 @database "Amigravity.guide"
 @author "Grzegorz Murdzek"
 @(c) "Copyright (c) 2026 Grzegorz Murdzek"
-@$VER: Amigravity.guide 1.2 (22.12.2026)
+@$VER: Amigravity.guide 1.2.1 (23.12.2026)
 @wordwrap
 
-@node Main "Amigravity 1.2 - User Manual"
+@node Main "Amigravity 1.2.1 - User Manual"
 
-    @{b}Amigravity 1.2@{ub}
+    @{b}Amigravity 1.2.1@{ub}
     Modern Dock, Ops Window Overview & Plugins for AmigaOS 3.x (68020+)
     -------------------------------------------------------------------
 
@@ -29,7 +29,7 @@
     @{" Configuration Files         " link Config}   ENV: / ENVARC: reference
     @{" Keyboard Shortcuts          " link Keys}   Quick reference table
     @{" Troubleshooting & FAQ       " link FAQ}   Common questions
-    @{" Latest Changes              " link News}   Update of 22.12.2026
+    @{" Latest Changes              " link News}   1.2.1 of 23.12.2026
     @{" Credits & Legal             " link Credits}   Author, history & notes
 
 @endnode
@@ -213,7 +213,8 @@ the group, or open the group settings.
 @{b}Folder Lists (FOLDERLIST:)@{ub}
 
 Pin any drawer or disk to the Dock. By default it opens in Workbench
-(via workbench.library, so Magellan/Scalos are supported too).
+(via workbench.library). When Directory Opus 5 Magellan replaces
+Workbench, it opens in a new lister.
 Right-click it -> @{b}"Show as list"@{ub} to turn it into a quick popup
 menu with mini AmigaOS icons (drawers first, up to 20 entries, ending
 with "More... (open folder)"). Saved as @{i}FOLDERLIST:<path>@{ui}.
@@ -419,7 +420,14 @@ DONOTWAIT), never copy the binary itself into SYS:WBStartup.
 @endnode
 
 @node News "Latest Changes"
-@{b}Amigravity 1.2 - update of 22.12.2026@{ub}
+@{b}Amigravity 1.2.1 - 23.12.2026@{ub}
+
+  * WHDLoad games and other project icons start with their tool types also
+    when Directory Opus replaces Workbench.
+  * Drawers and disks open in a lister when Directory Opus 5 replaces
+    Workbench.
+
+@{b}Amigravity 1.2@{ub}
 
   * Programs whose path holds a space (e.g. "AmigaOS 3.2:Tools/...") start
     from the Dock also when Directory Opus replaces Workbench.
@@ -445,7 +453,7 @@ DONOTWAIT), never copy the binary itself into SYS:WBStartup.
 @endnode
 
 @node Credits "Credits & Legal"
-@{b}Amigravity 1.2@{ub}
+@{b}Amigravity 1.2.1@{ub}
 
   Author:   Grzegorz Murdzek
   GitHub:   https://github.com/grzegorzmurdzek/Amigravity
