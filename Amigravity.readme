@@ -1,12 +1,12 @@
-Short:        Modern Dock, Ops overview, presets & plugins for AmigaOS
+Short:        Dock with window control and overview
 Uploader:     grzegorzmurdzek (https://github.com/grzegorzmurdzek/Amigravity)
 Author:       Grzegorz Murdzek
 Type:         util/wb
-Version:      1.2.1
-Architecture: m68k-amigaos >= 3.0
-Requires:     AmigaOS 3.x (68020+), MUI 3.8+ (for Preferences); RTG recommended
+Version:      1.2.2
+Architecture: m68k-amigaos >= 3.0.0
+Requires:     68020+, util/libs/mui38usr.lha (Preferences); RTG recommended
 
-Amigravity 1.2.1 - Modern Dock & Window Overview for AmigaOS 3.x
+Amigravity 1.2.2 - Modern Dock & Window Overview for AmigaOS 3.x
 ================================================================
 
 Amigravity brings a clean, responsive, customizable Dock, an interactive
@@ -22,7 +22,7 @@ Key Features
 * Window control from the Dock: click to switch, pick a window from the
   hover preview, send to back, group or split the windows of a program
 * Clean Dock bar (icon dock or taskbar style) on Bottom, Left or Right edge
-* Smooth animated RTG resizing, auto-hide edge reveal and optional fold arrow
+* Smooth animated RTG resizing, auto-hide edge reveal, optional fold arrow
 * Built-in launch indicator (Busy clock + pulsing border)
 * Direct drag-and-drop reordering of icons and separators
 * Drop files on a program in the Dock to open them with it
@@ -47,8 +47,13 @@ Key Features
     - Included catalogs: polski (ISO-8859-2 + AmigaPL), deutsch, italiano,
       espanol, portugues, francais, svenska, nederlands, czech
 
-Changes in 1.2.1 (23.12.2026)
+Changes in 1.2.2 (23.12.2026)
 -----------------------------
+* New icons, drawn for Amigravity, for the drawers, presets and example
+  screenshots. The program itself works as in 1.2.1.
+
+Changes in 1.2.1
+----------------
 * WHDLoad games and other project icons get their tool types also when
   Directory Opus replaces Workbench, so they start from the Dock
 * Drawers and disks open in a lister when Directory Opus 5 replaces
@@ -91,6 +96,10 @@ It lets you choose:
 Documentation
 -------------
 Open Amigravity.guide with MultiView for the full manual.
+
+License
+-------
+Freeware with source, MIT License. Copyright (c) 2026 Grzegorz Murdzek.
 
 Support & Source
 ----------------

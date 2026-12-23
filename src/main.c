@@ -25,7 +25,7 @@
 #include "screenbar.h"
 #include "prefs_mui.h"
 
-const char ver_tag[] = "$VER: Amigravity 1.2.1 (23.12.2026)";
+const char ver_tag[] = "$VER: Amigravity 1.2.2 (23.12.2026)";
 
 struct ExecBase *SysBase = NULL;
 struct DosLibrary *DOSBase = NULL;
@@ -304,7 +304,7 @@ int amiga_main(void) {
     memset(&nb, 0, sizeof(nb));
     nb.nb_Version = NB_VERSION;
     nb.nb_Name    = (STRPTR)"Amigravity";
-    nb.nb_Title   = (STRPTR)"Amigravity 1.2.1";
+    nb.nb_Title   = (STRPTR)"Amigravity 1.2.2";
     nb.nb_Descr   = (STRPTR)mc_str(MC_MSG_CX_DESCR);
     nb.nb_Unique  = NBU_UNIQUE | NBU_NOTIFY;
     nb.nb_Flags   = COF_SHOW_HIDE;

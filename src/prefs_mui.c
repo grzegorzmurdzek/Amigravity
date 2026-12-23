@@ -1622,7 +1622,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     {
         struct TagItem at[8];
         at[0].ti_Tag = MUIA_Application_Title;   at[0].ti_Data = (ULONG)"Amigravity Prefs";
-        at[1].ti_Tag = MUIA_Application_Version; at[1].ti_Data = (ULONG)"$VER: Amigravity 1.2.1 (23.12.2026)";
+        at[1].ti_Tag = MUIA_Application_Version; at[1].ti_Data = (ULONG)"$VER: Amigravity 1.2.2 (23.12.2026)";
         at[2].ti_Tag = MUIA_Application_Author;  at[2].ti_Data = (ULONG)"Amigravity";
         at[3].ti_Tag = MUIA_Application_Base;    at[3].ti_Data = (ULONG)"AMIGRAVITY";
         at[4].ti_Tag = MUIA_Application_Window;  at[4].ti_Data = (ULONG)pm->win;
