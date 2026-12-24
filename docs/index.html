@@ -131,6 +131,18 @@ h2 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -.015em; margin: 0 0 8px
 .gallery figure.wide { grid-column: span 2; }
 @media (max-width: 680px) { .gallery figure.wide { grid-column: auto; } }
 
+.vers { max-width: 820px; margin: 0 auto; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 6px 24px; }
+.vers .row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 18px; padding: 15px 0; border-top: 1px solid var(--line); align-items: baseline; }
+.vers .row:first-child { border-top: 0; }
+.vers b { color: var(--accent); font-size: 16px; font-variant-numeric: tabular-nums; }
+.vers p, .vers li { margin: 0; color: var(--soft); font-size: 15.5px; }
+.vers ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 9px; }
+.vers strong { color: var(--ink); }
+.vers summary { cursor: pointer; padding: 15px 0; color: var(--ink); font-weight: 600; font-size: 15.5px; }
+.vers details { border-top: 1px solid var(--line); }
+.vers details ul { padding: 0 0 18px; }
+.vers-all { text-align: center; margin: 18px 0 0; font-size: 15.5px; }
+@media (max-width: 560px) { .vers { padding: 4px 18px; } .vers .row { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
 .steps { counter-reset: s; list-style: none; padding: 0; margin: 0 auto; max-width: 820px; display: grid; gap: 14px; }
 .steps li {
   counter-increment: s; background: var(--card); border: 1px solid var(--line);
@@ -392,16 +404,33 @@ footer a { margin: 0 8px; }
 
   <section id="news" class="wrap">
     <h2 data-i18n="news_title">Latest changes</h2>
-    <p class="sub" data-i18n="news_sub">Version 1.4 of 24 December 2026 brings seven new Dock plugins, a section for them in the Preferences, new separators and labels that can be set for each icon. Version 1.3.6 looks for newer versions and installs them at the press of a button, signature checked. Version 1.3.5 opens the lists in the Preferences with a plain click on MUI 3.8, too, and lets slow graphics cards make the window pictures themselves. Version 1.3.4 redraws only the icons that changed, 6 to 14 times faster in tests on emulated Amigas. Version 1.3.3 shows your system and library versions in Preferences, ready to copy into a problem report. Version 1.3.2 opens menus about three times faster on the 68060 (measured in emulation) and draws window pictures faster on AGA. Version 1.3 added two Dock plugins: a live magnifier with a cover, and a restart panel with a countdown you can cancel. The points below came with 1.2.</p>
-    <ol class="steps">
-      <li data-i18n="n1"><strong>Under Directory Opus</strong> WHDLoad games and other project icons now start from the Dock with their own settings, and drawers open in a lister. Programs with spaces in their path work too.</li>
-      <li data-i18n="n2"><strong>Open files by dropping them</strong> on a program in the Dock. Pick this right away in the settings that follow “Add program...”.</li>
-      <li data-i18n="n3"><strong>Clear drops:</strong> a bar shows where the icon will land, and a message tells you when icons do not fit.</li>
-      <li data-i18n="n4"><strong>Screen changes</strong> are handled: the Dock reopens by itself after a Workbench reset, and long menus use several columns on small screens.</li>
-      <li data-i18n="n5"><strong>Choose what the top bar shows:</strong> tick Ops, thumbnails, map, clock and free memory separately.</li>
-      <li data-i18n="n6"><strong>Test button</strong> in Preferences tries the settings, hotkey included, without saving them. Menus and the top bar now also open reliably while Preferences are open.</li>
-      <li data-i18n="n7"><strong>New top bar icons</strong> suit any palette and the system gadgets, and each can be replaced with your own picture with transparency. Preferences now have a list of sections instead of tabs, SubDocks have a settings window of their own, and the installer speaks ten languages.</li>
-    </ol>
+    <p class="sub" data-i18n="news_sub">Newest version: 1.4, 24 December 2026.</p>
+    <div class="vers">
+      <div class="row"><b>1.4</b><ul>
+        <li data-i18n="v14a"><strong>Seven new Dock plugins:</strong> Monitor, Disks, Screenshot, Timer with a stopwatch, Trash, Clipboard and Note.</li>
+        <li data-i18n="v14b"><strong>Plugins have their own section</strong> in the Preferences: tick what is to be in the Dock.</li>
+        <li data-i18n="v14c"><strong>More ways to set the look:</strong> three new separators, a label setting for each icon, and a clock with the date in any font.</li>
+      </ul></div>
+      <div class="row"><b>1.3.6</b><p data-i18n="v136">Looks for newer versions and installs them at the press of a button, signature checked.</p></div>
+      <div class="row"><b>1.3.5</b><p data-i18n="v135">Lists in the Preferences open with a plain click on MUI 3.8 too. Slow graphics cards make the window pictures themselves.</p></div>
+      <div class="row"><b>1.3.4</b><p data-i18n="v134">Redraws only the icons that changed: 6 to 14 times faster in tests on emulated Amigas.</p></div>
+      <div class="row"><b>1.3.3</b><p data-i18n="v133">Shows your system and library versions, ready to copy into a problem report.</p></div>
+      <div class="row"><b>1.3.2</b><p data-i18n="v132">Menus open about three times faster on the 68060 (measured in emulation), window pictures are drawn faster on AGA.</p></div>
+      <div class="row"><b>1.3</b><p data-i18n="v13">Two Dock plugins: a live magnifier with a cover, and a restart panel with a countdown you can cancel.</p></div>
+      <details>
+        <summary data-i18n="news_more">What came with 1.2</summary>
+        <ul>
+          <li data-i18n="n1"><strong>Under Directory Opus</strong> WHDLoad games and other project icons now start from the Dock with their own settings, and drawers open in a lister. Programs with spaces in their path work too.</li>
+          <li data-i18n="n2"><strong>Open files by dropping them</strong> on a program in the Dock. Pick this right away in the settings that follow “Add program...”.</li>
+          <li data-i18n="n3"><strong>Clear drops:</strong> a bar shows where the icon will land, and a message tells you when icons do not fit.</li>
+          <li data-i18n="n4"><strong>Screen changes</strong> are handled: the Dock reopens by itself after a Workbench reset, and long menus use several columns on small screens.</li>
+          <li data-i18n="n5"><strong>Choose what the top bar shows:</strong> tick Ops, thumbnails, map, clock and free memory separately.</li>
+          <li data-i18n="n6"><strong>Test button</strong> in Preferences tries the settings, hotkey included, without saving them. Menus and the top bar now also open reliably while Preferences are open.</li>
+          <li data-i18n="n7"><strong>New top bar icons</strong> suit any palette and the system gadgets, and each can be replaced with your own picture with transparency. Preferences now have a list of sections instead of tabs, SubDocks have a settings window of their own, and the installer speaks ten languages.</li>
+        </ul>
+      </details>
+    </div>
+    <p class="vers-all"><a href="https://github.com/grzegorzmurdzek/Amigravity/releases" data-i18n="news_all">All versions on GitHub</a></p>
   </section>
 
   <section id="install" class="wrap">
@@ -522,7 +551,18 @@ const I18N = {
     sep_t: "Separators",
     sep_p: "Seven styles in turn: 3D bevel, thin line, dotted, gap only, double bevel (AmiDock), 3D bar (ToolManager) and your own picture.",
     news_title: "Latest changes",
-    news_sub: "Version 1.4 of 24 December 2026 brings seven new Dock plugins, a section for them in the Preferences, new separators and labels that can be set for each icon. Version 1.3.6 looks for newer versions and installs them at the press of a button, signature checked. Version 1.3.5 opens the lists in the Preferences with a plain click on MUI 3.8, too, and lets slow graphics cards make the window pictures themselves. Version 1.3.4 redraws only the icons that changed, 6 to 14 times faster in tests on emulated Amigas. Version 1.3.3 shows your system and library versions in Preferences, ready to copy into a problem report. Version 1.3.2 opens menus about three times faster on the 68060 (measured in emulation) and draws window pictures faster on AGA. Version 1.3 added two Dock plugins: a live magnifier with a cover, and a restart panel with a countdown you can cancel. The points below came with 1.2.",
+    news_sub: "Newest version: 1.4, 24 December 2026.",
+    news_more: "What came with 1.2",
+    news_all: "All versions on GitHub",
+    v14a: "<strong>Seven new Dock plugins:</strong> Monitor, Disks, Screenshot, Timer with a stopwatch, Trash, Clipboard and Note.",
+    v14b: "<strong>Plugins have their own section</strong> in the Preferences: tick what is to be in the Dock.",
+    v14c: "<strong>More ways to set the look:</strong> three new separators, a label setting for each icon, and a clock with the date in any font.",
+    v136: "Looks for newer versions and installs them at the press of a button, signature checked.",
+    v135: "Lists in the Preferences open with a plain click on MUI 3.8 too. Slow graphics cards make the window pictures themselves.",
+    v134: "Redraws only the icons that changed: 6 to 14 times faster in tests on emulated Amigas.",
+    v133: "Shows your system and library versions, ready to copy into a problem report.",
+    v132: "Menus open about three times faster on the 68060 (measured in emulation), window pictures are drawn faster on AGA.",
+    v13: "Two Dock plugins: a live magnifier with a cover, and a restart panel with a countdown you can cancel.",
     n1: '<strong>Under Directory Opus</strong> WHDLoad games and other project icons now start from the Dock with their own settings, and drawers open in a lister. Programs with spaces in their path work too.',
     n2: '<strong>Open files by dropping them</strong> on a program in the Dock. Pick this right away in the settings that follow “Add program...”.',
     n3: '<strong>Clear drops:</strong> a bar shows where the icon will land, and a message tells you when icons do not fit.',
@@ -595,7 +635,18 @@ const I18N = {
     sep_t: "Rowki między ikonami",
     sep_p: "Siedem stylów po kolei: wypukły 3D, cienka linia, kropki, sam odstęp, podwójny rowek (AmiDock), listwa 3D (ToolManager) i własny obrazek.",
     news_title: "Ostatnie zmiany",
-    news_sub: "Wersja 1.4 z 24 grudnia 2026 ma siedem nowych wtyczek Docka, sekcję dla nich w Preferencjach, nowe rowki i podpisy ustawiane osobno dla każdej ikonki. Wersja 1.3.6 sprawdza, czy jest nowsza, i instaluje ją po naciśnięciu przycisku, ze sprawdzeniem podpisu. Wersja 1.3.5 otwiera listy w Preferencjach zwykłym kliknięciem także na MUI 3.8, a na wolnych kartach graficznych miniatury okien robi sama karta. Wersja 1.3.4 rysuje tylko zmienione ikony, w testach na emulowanych Amigach 6 do 14 razy szybciej. Wersja 1.3.3 pokazuje w Preferencjach wersje systemu i bibliotek, gotowe do skopiowania przy zgłaszaniu problemu. Wersja 1.3.2 otwiera menu około trzy razy szybciej na 68060 (pomiar na emulatorze) i szybciej rysuje miniatury okien na AGA. Wersja 1.3 dodała dwie wtyczki Docka: lupkę na żywo z pokrowcem oraz panel restartu z odliczaniem, które można anulować. Poniższe punkty pojawiły się w 1.2.",
+    news_sub: "Najnowsza wersja: 1.4 z 24 grudnia 2026.",
+    news_more: "Co pojawiło się w 1.2",
+    news_all: "Wszystkie wersje na GitHubie",
+    v14a: "<strong>Siedem nowych wtyczek Docka:</strong> Monitor, Dyski, Zrzut ekranu, Minutnik ze stoperem, Kosz, Schowek i Notatka.",
+    v14b: "<strong>Wtyczki mają własną sekcję</strong> w Preferencjach: zaznaczasz, co ma być w Docku.",
+    v14c: "<strong>Więcej ustawień wyglądu:</strong> trzy nowe rowki, podpis ustawiany osobno dla każdej ikonki i zegar z datą dowolną czcionką.",
+    v136: "Sprawdza, czy jest nowsza wersja, i instaluje ją po naciśnięciu przycisku, ze sprawdzeniem podpisu.",
+    v135: "Listy w Preferencjach otwierają się zwykłym kliknięciem także na MUI 3.8. Na wolnych kartach graficznych miniatury okien robi sama karta.",
+    v134: "Rysuje tylko zmienione ikony: w testach na emulowanych Amigach 6 do 14 razy szybciej.",
+    v133: "Pokazuje wersje systemu i bibliotek, gotowe do skopiowania przy zgłaszaniu problemu.",
+    v132: "Menu otwiera się około trzy razy szybciej na 68060 (pomiar na emulatorze), a miniatury okien szybciej rysują się na AGA.",
+    v13: "Dwie wtyczki Docka: lupka na żywo z pokrowcem oraz panel restartu z odliczaniem, które można anulować.",
     n1: '<strong>Pod Directory Opusem</strong> gry WHDLoad i inne ikony projektów uruchamiają się z Docka ze swoimi ustawieniami, a katalogi otwierają się w listerze. Działają też programy ze spacjami w ścieżce.',
     n2: '<strong>Otwieranie plików przez upuszczenie</strong> na program w Docku. Wybierzesz to od razu w ustawieniach po „Dodaj program...”.',
     n3: '<strong>Czytelne upuszczanie:</strong> kreska pokazuje, gdzie trafi ikona, a komunikat mówi, gdy ikony się nie mieszczą.',
