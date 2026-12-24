@@ -241,7 +241,8 @@ static UBYTE parse_name_idx(const char *val, const char *const *names, UBYTE n, 
 }
 
 static const char *const dot_names[4] = { "ROUND", "SQUARE", "BAR", "NONE" };
-static const char *const sep_names[MC_SEP_COUNT] = { "BEVEL", "LINE", "DOTS", "NONE", "AMIDOCK", "TOOLMANAGER", "IMAGE" };
+static const char *const sep_names[MC_SEP_COUNT] = { "BEVEL", "LINE", "DOTS", "NONE", "AMIDOCK", "TOOLMANAGER", "IMAGE",
+    "GRIP", "FAINT", "GRIPLINE" };
 static const char *const hilite_names[3] = { "ROUND", "SQUARE", "NONE" };
 
 static void parse_hex_rgb(const char *s, UBYTE *r, UBYTE *g, UBYTE *b) {

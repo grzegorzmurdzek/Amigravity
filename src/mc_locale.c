@@ -260,8 +260,8 @@ static const char *const g_en_strings[MC_MSG_COUNT] = {
     "Program (left click):", /* MC_MSG_IT_PROGRAM */
     "Custom icon:", /* MC_MSG_IT_ICON */
     "Middle button:", /* MC_MSG_IT_MIDDLE */
-    "Menu item - label:", /* MC_MSG_IT_MENU_NAME */
-    "Menu item - command:", /* MC_MSG_IT_MENU_CMD */
+    "Extra menu entry:", /* MC_MSG_IT_MENU_NAME */
+    "Command of that entry:", /* MC_MSG_IT_MENU_CMD */
     "Command ({} = files):", /* MC_MSG_IT_DROP_CMD */
     "Dropped file:", /* MC_MSG_IT_DROP */
     "Add to Dock", /* MC_MSG_IT_DROP_ADD */
@@ -351,6 +351,37 @@ static const char *const g_en_strings[MC_MSG_COUNT] = {
     "The new version is installed.\nThe previous program stays as Amigravity.old.", /* MC_MSG_UPD_DONE */
     "Restart Amigravity", /* MC_MSG_UPD_RESTART */
     "Check now", /* MC_MSG_UPD_NOW */
+    "Grip of dots", /* MC_MSG_SEP_GRIP */
+    "Faint line", /* MC_MSG_SEP_FAINT */
+    "Grip, then faint lines", /* MC_MSG_SEP_GRIPLINE */
+    "Plugins", /* MC_MSG_SEC_PLUGINS */
+    "Ticked plugins are in the Dock. Each has its own settings\nin the menu under the right mouse button on its icon.", /* MC_MSG_PLUG_HINT */
+    "Clock", /* MC_MSG_PLUG_CLOCK */
+    "Digital clock", /* MC_MSG_PLUG_DIGITAL */
+    "Calendar", /* MC_MSG_PLUG_CALENDAR */
+    "Loupe", /* MC_MSG_PLUG_LOUPE */
+    "Reboot", /* MC_MSG_PLUG_REBOOT */
+    "CPU and memory", /* MC_MSG_PLUG_MONITOR */
+    "Disk space", /* MC_MSG_PLUG_DISKS */
+    "Timer", /* MC_MSG_PLUG_TIMER */
+    "Trashcan", /* MC_MSG_PLUG_TRASH */
+    "Screenshot", /* MC_MSG_PLUG_SHOT */
+    "Clipboard", /* MC_MSG_PLUG_CLIP */
+    "Note", /* MC_MSG_PLUG_NOTE */
+    "Name under icon:", /* MC_MSG_IT_CAPTION */
+    "As in the settings", /* MC_MSG_CAP_COMMON */
+    "Always shown", /* MC_MSG_CAP_SHOW */
+    "Hidden", /* MC_MSG_CAP_HIDE */
+    "The name under the icon.\nEmpty = the usual name.", /* MC_MSG_HELP_IT_LABEL */
+    "Whether this icon has its name under it,\nwhatever the settings of the Dock say.", /* MC_MSG_HELP_IT_CAPTION */
+    "What a click with the left button opens.", /* MC_MSG_HELP_IT_PROGRAM */
+    "A picture instead of the usual one: an icon (.info)\nor an image, e.g. PNG. Empty = the usual icon.", /* MC_MSG_HELP_IT_ICON */
+    "What the middle mouse button starts:\na program, a drawer or a Shell command.\nEmpty = nothing.", /* MC_MSG_HELP_IT_MIDDLE */
+    "The name of an extra entry in this icon's menu\n(right mouse button), for example: Show startup", /* MC_MSG_HELP_IT_MENU_NAME */
+    "What that entry starts: a program, a drawer\nor a Shell command, for example:\nSYS:Utilities/MultiView S:User-Startup\nEmpty = no entry.\nA plain click on the icon does not start it.", /* MC_MSG_HELP_IT_MENU_CMD */
+    "What happens to a file dropped on this icon.", /* MC_MSG_HELP_IT_DROP */
+    "For: Run command.\n{} stands for the dropped files, for example:\nC:LhA x {} RAM:", /* MC_MSG_HELP_IT_DROP_CMD */
+    "The program a click on this plugin opens.", /* MC_MSG_HELP_IT_OPEN */
 };
 
 /* Small transcode pool if Polish AmigaPL locale is detected with ISO-8859-2 catalog */

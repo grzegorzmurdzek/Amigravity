@@ -6,6 +6,8 @@
 /* Call often. TRUE once, when the Workbench backdrop was changed in the
  * WBPattern preferences and the new one has had time to appear. */
 BOOL wbwatch_tick(void);
+/* Before the Dock opens: what it will have seen. */
+void wbwatch_start(void);
 
 /* Workbench Setup/Cleanup hook (workbench.library V45+, OS 3.5+/3.2) plus
  * DOS StartNotify on ENV:Sys display/GUI prefs files (OS 2.x/3.x):

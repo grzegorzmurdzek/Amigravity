@@ -9,10 +9,13 @@
 struct DosLibrary *DOSBase;
 
 const char mcdock_name[] = "Calendar.mcdock";
-const char mcdock_id[] = "Calendar.mcdock 1.0 (19.12.2026)\r\n";
+const char mcdock_id[] = "Calendar.mcdock 1.1 (24.12.2026)\r\n";
+
+static BOOL g_polish;
 
 ULONG mcdock_lib_init(void) {
     DOSBase = (struct DosLibrary *)OpenLibrary((CONST_STRPTR)"dos.library", 39);
+    g_polish = mcdock_polish();
     return DOSBase != NULL;
 }
 
@@ -69,6 +72,9 @@ void mcdock_draw(ULONG inst, struct McDockCanvas *c) {
     static const char *const month[12] = {
         "STY", "LUT", "MAR", "KWI", "MAJ", "CZE", "LIP", "SIE", "WRZ", "PAZ", "LIS", "GRU"
     };
+    static const char *const month_en[12] = {
+        "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"
+    };
     struct Date d;
     char num[3];
 
@@ -79,7 +85,7 @@ void mcdock_draw(ULONG inst, struct McDockCanvas *c) {
     md_round_rect(c, 22, 72, 234, 100, 0, 0xFFD23B30);
     md_round_rect(c, 66, 6, 86, 48, 10, 0xFF4A4D55);
     md_round_rect(c, 170, 6, 190, 48, 10, 0xFF4A4D55);
-    md_text(c, 128, 68, 46, month[d.month - 1], 0xFFFFFFFF);
+    md_text(c, 128, 68, 46, (g_polish ? month : month_en)[d.month - 1], 0xFFFFFFFF);
     num[0] = (char)('0' + d.day / 10);
     num[1] = (char)('0' + d.day % 10);
     num[2] = '\0';
@@ -114,16 +120,23 @@ void mcdock_text(ULONG inst, char *buf, ULONG size) {
         "stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca",
         "sierpnia", "wrze\xb6nia", "pa\xbc" "dziernika", "listopada", "grudnia"
     };
+    static const char *const day_en[7] = {
+        "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"
+    };
+    static const char *const month_en[12] = {
+        "January", "February", "March", "April", "May", "June", "July",
+        "August", "September", "October", "November", "December"
+    };
     struct Date d;
 
     if (!size) return;
     date_of(*(LONG *)inst, &d);
     buf[0] = '\0';
-    add(buf, size, day[d.weekday]);
+    add(buf, size, (g_polish ? day : day_en)[d.weekday]);
     add(buf, size, ", ");
     add_number(buf, size, d.day);
     add(buf, size, " ");
-    add(buf, size, month[d.month - 1]);
+    add(buf, size, (g_polish ? month : month_en)[d.month - 1]);
     add(buf, size, " ");
     add_number(buf, size, d.year);
 }

@@ -726,10 +726,10 @@ MC_MSG_IT_MIDDLE
 Botón central:
 ;
 MC_MSG_IT_MENU_NAME
-Menú - nombre:
+Entrada extra del menú:
 ;
 MC_MSG_IT_MENU_CMD
-Menú - comando:
+Comando de esa entrada:
 ;
 MC_MSG_IT_DROP_CMD
 Comando ({} = archivos):
@@ -997,4 +997,97 @@ Reiniciar Amigravity
 ;
 MC_MSG_UPD_NOW
 Buscar ahora
+;
+MC_MSG_SEP_GRIP
+Asa de puntos
+;
+MC_MSG_SEP_FAINT
+Línea tenue
+;
+MC_MSG_SEP_GRIPLINE
+Asa, luego líneas
+;
+MC_MSG_SEC_PLUGINS
+Plugins
+;
+MC_MSG_PLUG_HINT
+Los plugins marcados están en el Dock. Cada uno tiene sus ajustes\nen el menú del botón derecho sobre su icono.
+;
+MC_MSG_PLUG_CLOCK
+Reloj
+;
+MC_MSG_PLUG_DIGITAL
+Reloj digital
+;
+MC_MSG_PLUG_CALENDAR
+Calendario
+;
+MC_MSG_PLUG_LOUPE
+Lupa
+;
+MC_MSG_PLUG_REBOOT
+Reiniciar
+;
+MC_MSG_PLUG_MONITOR
+CPU y memoria
+;
+MC_MSG_PLUG_DISKS
+Espacio en disco
+;
+MC_MSG_PLUG_TIMER
+Temporizador
+;
+MC_MSG_PLUG_TRASH
+Papelera
+;
+MC_MSG_PLUG_SHOT
+Captura de pantalla
+;
+MC_MSG_PLUG_CLIP
+Portapapeles
+;
+MC_MSG_PLUG_NOTE
+Nota
+;
+MC_MSG_IT_CAPTION
+Etiqueta:
+;
+MC_MSG_CAP_COMMON
+Según los ajustes
+;
+MC_MSG_CAP_SHOW
+Mostrar siempre
+;
+MC_MSG_CAP_HIDE
+Oculta
+;
+MC_MSG_HELP_IT_LABEL
+El nombre bajo el icono.\nVacío = el nombre habitual.
+;
+MC_MSG_HELP_IT_CAPTION
+Si este icono lleva etiqueta,\nsin importar los ajustes del Dock.
+;
+MC_MSG_HELP_IT_PROGRAM
+Lo que abre un clic con el botón izquierdo.
+;
+MC_MSG_HELP_IT_ICON
+Una imagen en lugar de la habitual: un icono (.info)\no un gráfico, p. ej. PNG. Vacío = el icono habitual.
+;
+MC_MSG_HELP_IT_MIDDLE
+Lo que inicia el botón central:\nun programa, un cajón o un comando de Shell.\nVacío = nada.
+;
+MC_MSG_HELP_IT_MENU_NAME
+El nombre de una entrada más en el menú del icono\n(botón derecho), por ejemplo: Ver startup
+;
+MC_MSG_HELP_IT_MENU_CMD
+Lo que inicia esa entrada: un programa, un cajón\no un comando de Shell, por ejemplo:\nSYS:Utilities/MultiView S:User-Startup\nVacío = sin entrada.\nUn simple clic en el icono no lo inicia.
+;
+MC_MSG_HELP_IT_DROP
+Qué pasa con un archivo soltado en este icono.
+;
+MC_MSG_HELP_IT_DROP_CMD
+Para la opción: Ejecutar comando.\n{} representa los archivos soltados, por ejemplo:\nC:LhA x {} RAM:
+;
+MC_MSG_HELP_IT_OPEN
+El programa que abre un clic en este complemento.
 ;

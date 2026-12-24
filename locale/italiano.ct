@@ -726,10 +726,10 @@ MC_MSG_IT_MIDDLE
 Tasto centrale:
 ;
 MC_MSG_IT_MENU_NAME
-Voce menu - nome:
+Voce di menu in più:
 ;
 MC_MSG_IT_MENU_CMD
-Voce menu - comando:
+Comando della voce:
 ;
 MC_MSG_IT_DROP_CMD
 Comando ({} = file):
@@ -997,4 +997,97 @@ Riavvia Amigravity
 ;
 MC_MSG_UPD_NOW
 Cerca ora
+;
+MC_MSG_SEP_GRIP
+Maniglia di punti
+;
+MC_MSG_SEP_FAINT
+Linea tenue
+;
+MC_MSG_SEP_GRIPLINE
+Maniglia, poi linee
+;
+MC_MSG_SEC_PLUGINS
+Plugin
+;
+MC_MSG_PLUG_HINT
+I plugin spuntati sono nel Dock. Ognuno ha le sue impostazioni\nnel menu del tasto destro sulla sua icona.
+;
+MC_MSG_PLUG_CLOCK
+Orologio
+;
+MC_MSG_PLUG_DIGITAL
+Orologio digitale
+;
+MC_MSG_PLUG_CALENDAR
+Calendario
+;
+MC_MSG_PLUG_LOUPE
+Lente
+;
+MC_MSG_PLUG_REBOOT
+Riavvio
+;
+MC_MSG_PLUG_MONITOR
+CPU e memoria
+;
+MC_MSG_PLUG_DISKS
+Spazio su disco
+;
+MC_MSG_PLUG_TIMER
+Timer
+;
+MC_MSG_PLUG_TRASH
+Cestino
+;
+MC_MSG_PLUG_SHOT
+Cattura schermo
+;
+MC_MSG_PLUG_CLIP
+Appunti
+;
+MC_MSG_PLUG_NOTE
+Nota
+;
+MC_MSG_IT_CAPTION
+Etichetta:
+;
+MC_MSG_CAP_COMMON
+Come da impostazioni
+;
+MC_MSG_CAP_SHOW
+Sempre visibile
+;
+MC_MSG_CAP_HIDE
+Nascosta
+;
+MC_MSG_HELP_IT_LABEL
+Il nome sotto l'icona.\nVuoto = il nome solito.
+;
+MC_MSG_HELP_IT_CAPTION
+Se questa icona ha l'etichetta,\nqualunque sia l'impostazione del Dock.
+;
+MC_MSG_HELP_IT_PROGRAM
+Cosa apre un clic con il tasto sinistro.
+;
+MC_MSG_HELP_IT_ICON
+Un'immagine al posto della solita: un'icona (.info)\no un'immagine, ad es. PNG. Vuoto = la solita icona.
+;
+MC_MSG_HELP_IT_MIDDLE
+Cosa avvia il tasto centrale:\nun programma, un cassetto o un comando Shell.\nVuoto = niente.
+;
+MC_MSG_HELP_IT_MENU_NAME
+Il nome di una voce in più nel menu dell'icona\n(tasto destro), ad esempio: Mostra startup
+;
+MC_MSG_HELP_IT_MENU_CMD
+Cosa avvia quella voce: un programma, un cassetto\no un comando Shell, ad esempio:\nSYS:Utilities/MultiView S:User-Startup\nVuoto = nessuna voce.\nUn semplice clic sull'icona non lo avvia.
+;
+MC_MSG_HELP_IT_DROP
+Cosa succede a un file rilasciato su questa icona.
+;
+MC_MSG_HELP_IT_DROP_CMD
+Per la scelta: Esegui comando.\n{} sta per i file rilasciati, ad esempio:\nC:LhA x {} RAM:
+;
+MC_MSG_HELP_IT_OPEN
+Il programma aperto da un clic su questo plugin.
 ;

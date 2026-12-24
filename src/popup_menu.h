@@ -58,7 +58,7 @@ typedef enum McPopupAction {
     PM_ACT_RESTORE_DOCK,
     PM_ACT_ABOUT,
     PM_ACT_PLUG_FIRST,     /* a Dock plugin's own entries */
-    PM_ACT_PLUG_LAST = PM_ACT_PLUG_FIRST + 7,
+    PM_ACT_PLUG_LAST = PM_ACT_PLUG_FIRST + 9,
     PM_ACT_SB_PLUGIN       /* + index of the plugin; keep last */
 } McPopupAction;
 

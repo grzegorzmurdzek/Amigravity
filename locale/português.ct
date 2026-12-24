@@ -726,10 +726,10 @@ MC_MSG_IT_MIDDLE
 Botão do meio:
 ;
 MC_MSG_IT_MENU_NAME
-Menu - nome:
+Item de menu extra:
 ;
 MC_MSG_IT_MENU_CMD
-Menu - comando:
+Comando desse item:
 ;
 MC_MSG_IT_DROP_CMD
 Comando ({} = ficheiros):
@@ -997,4 +997,97 @@ Reiniciar o Amigravity
 ;
 MC_MSG_UPD_NOW
 Procurar agora
+;
+MC_MSG_SEP_GRIP
+Pega de pontos
+;
+MC_MSG_SEP_FAINT
+Linha suave
+;
+MC_MSG_SEP_GRIPLINE
+Pega, depois linhas
+;
+MC_MSG_SEC_PLUGINS
+Plugins
+;
+MC_MSG_PLUG_HINT
+Os plugins marcados estão no Dock. Cada um tem as suas opções\nno menu do botão direito sobre o seu ícone.
+;
+MC_MSG_PLUG_CLOCK
+Relógio
+;
+MC_MSG_PLUG_DIGITAL
+Relógio digital
+;
+MC_MSG_PLUG_CALENDAR
+Calendário
+;
+MC_MSG_PLUG_LOUPE
+Lupa
+;
+MC_MSG_PLUG_REBOOT
+Reiniciar
+;
+MC_MSG_PLUG_MONITOR
+CPU e memória
+;
+MC_MSG_PLUG_DISKS
+Espaço em disco
+;
+MC_MSG_PLUG_TIMER
+Temporizador
+;
+MC_MSG_PLUG_TRASH
+Lixo
+;
+MC_MSG_PLUG_SHOT
+Captura de ecrã
+;
+MC_MSG_PLUG_CLIP
+Área de transferência
+;
+MC_MSG_PLUG_NOTE
+Nota
+;
+MC_MSG_IT_CAPTION
+Legenda:
+;
+MC_MSG_CAP_COMMON
+Como nas definições
+;
+MC_MSG_CAP_SHOW
+Mostrar sempre
+;
+MC_MSG_CAP_HIDE
+Oculta
+;
+MC_MSG_HELP_IT_LABEL
+O nome sob o ícone.\nVazio = o nome habitual.
+;
+MC_MSG_HELP_IT_CAPTION
+Se este ícone tem legenda,\nsejam quais forem as opções da Dock.
+;
+MC_MSG_HELP_IT_PROGRAM
+O que abre um clique com o botão esquerdo.
+;
+MC_MSG_HELP_IT_ICON
+Uma imagem em vez da habitual: um ícone (.info)\nou um gráfico, p. ex. PNG. Vazio = o ícone habitual.
+;
+MC_MSG_HELP_IT_MIDDLE
+O que inicia o botão do meio:\num programa, uma gaveta ou um comando Shell.\nVazio = nada.
+;
+MC_MSG_HELP_IT_MENU_NAME
+O nome de mais um item no menu deste ícone\n(botão direito), por exemplo: Ver startup
+;
+MC_MSG_HELP_IT_MENU_CMD
+O que inicia esse item: um programa, uma gaveta\nou um comando Shell, por exemplo:\nSYS:Utilities/MultiView S:User-Startup\nVazio = sem item.\nUm simples clique no ícone não o inicia.
+;
+MC_MSG_HELP_IT_DROP
+O que acontece a um ficheiro largado neste ícone.
+;
+MC_MSG_HELP_IT_DROP_CMD
+Para a opção: Executar comando.\n{} representa os ficheiros largados, por exemplo:\nC:LhA x {} RAM:
+;
+MC_MSG_HELP_IT_OPEN
+O programa que abre um clique neste plugin.
 ;

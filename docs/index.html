@@ -126,6 +126,8 @@ h2 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -.015em; margin: 0 0 8px
 .winrow li { color: var(--soft); font-size: 16px; }
 .winrow li strong { color: var(--ink); }
 @media (max-width: 860px) { .winrow { grid-template-columns: minmax(0, 1fr); } }
+.gallery figure.strip { grid-column: 1 / -1; }
+.gallery figure.strip .thumb { aspect-ratio: auto; }
 .gallery figure.wide { grid-column: span 2; }
 @media (max-width: 680px) { .gallery figure.wide { grid-column: auto; } }
 
@@ -170,6 +172,7 @@ footer a { margin: 0 8px; }
     <nav>
       <a class="hide-s" href="#windows" data-i18n="nav_windows">Windows</a>
       <a class="hide-s" href="#features" data-i18n="nav_features">Features</a>
+      <a class="hide-s" href="#plugins" data-i18n="nav_plugins">Plugins</a>
       <a class="hide-s" href="#styles" data-i18n="nav_styles">Styles</a>
       <a class="hide-s" href="#screenshots" data-i18n="nav_shots">Screenshots</a>
       <a class="hide-s" href="#install" data-i18n="nav_install">Install</a>
@@ -188,7 +191,7 @@ footer a { margin: 0 8px; }
     <h1>Amigravity</h1>
     <p class="lead" data-i18n="hero_lead">A modern Dock, live window overview (Ops), nested SubDocks, folder listing popups, MUI preferences, visual presets and plugins — built natively for AmigaOS 3.x.</p>
     <div class="cta">
-      <a class="btn primary" href="https://github.com/grzegorzmurdzek/Amigravity/releases/download/v1.3.6/Amigravity-1.3.6.lha" data-i18n="cta_download">Download v1.3.6</a>
+      <a class="btn primary" href="https://github.com/grzegorzmurdzek/Amigravity/releases/download/v1.4/Amigravity-1.4.lha" data-i18n="cta_download">Download v1.4</a>
       <a class="btn" href="https://github.com/grzegorzmurdzek/Amigravity" data-i18n="cta_github">View on GitHub</a>
     </div>
     <p class="meta" data-i18n="hero_meta">AmigaOS 3.x (68020+) &middot; MUI 3.8+ &middot; RTG &amp; AGA &middot; 10 languages</p>
@@ -241,12 +244,12 @@ footer a { margin: 0 8px; }
       <div class="card">
         <div class="ico" style="--c:#e07a38"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></div>
         <h3 data-i18n="f4_t">Separators &amp; Extra Docks</h3>
-        <p data-i18n="f4_p">Insert draggable separators (7 styles incl. AmiDock, ToolManager &amp; custom PNG) and create up to 4 additional floating Docks.</p>
+        <p data-i18n="f4_p">Insert draggable separators (10 styles incl. grip, AmiDock, ToolManager &amp; custom PNG) and create up to 4 additional floating Docks.</p>
       </div>
       <div class="card">
         <div class="ico" style="--c:#b04fd8"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 3"/></svg></div>
         <h3 data-i18n="f5_t">Plugins (*.mcbar &amp; *.mcdock)</h3>
-        <p data-i18n="f5_p">Add a screenbar clock and free RAM indicator, plus live Dock icon plugins: analog clock, digital clock, calendar, Ops, a magnifier and a restart panel. Open C SDK included.</p>
+        <p data-i18n="f5_p">Add a screenbar clock and free RAM indicator, plus live Dock icon plugins: analog clock, digital clock, calendar, monitor, disks, screenshots, timer, trash, clipboard, note, a magnifier and a restart panel. Open C SDK included.</p>
       </div>
       <div class="card">
         <div class="ico" style="--c:#3892c9"><svg viewBox="0 0 24 24"><path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5l9 4.5 9-4.5"/></svg></div>
@@ -256,13 +259,56 @@ footer a { margin: 0 8px; }
       <div class="card">
         <div class="ico" style="--c:#d64f78"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M9 14h6"/></svg></div>
         <h3 data-i18n="f7_t">Native MUI Preferences</h3>
-        <p data-i18n="f7_p">A list of clear sections (Dock, Style, Icons, Labels, Windows, Ops, Top bar) with live preview on screen, Save/Use/Test/Cancel buttons and Exchange Commodity integration.</p>
+        <p data-i18n="f7_p">A list of clear sections (Dock, Style, Icons, Labels, Plugins, Windows, Ops, Top bar) with live preview on screen, Save/Use/Test/Cancel buttons and Exchange Commodity integration.</p>
       </div>
       <div class="card">
         <div class="ico" style="--c:#5c7498"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div>
         <h3 data-i18n="f8_t">10 Amiga locales</h3>
         <p data-i18n="f8_p">English built-in default plus compiled AmigaOS catalogs for Polish (with AmigaPL), German, Italian, Spanish, Portuguese, French, Swedish, Dutch and Czech.</p>
       </div>
+    </div>
+  </section>
+
+  <section id="plugins" class="wrap">
+    <h2 data-i18n="plug_title">Plugins in the Dock</h2>
+    <p class="sub" data-i18n="plug_sub">Live icons that do small jobs. A click does the main thing, the right mouse button opens the settings.</p>
+    <div class="gallery">
+      <figure class="strip">
+        <div class="thumb"><img data-shot="screenshots/plugins/strip" src="screenshots/plugins/strip-en.jpg" alt="All in the Dock" loading="lazy"></div>
+        <figcaption><strong data-i18n="p_strip_t">All in the Dock</strong><span data-i18n="p_strip_p">Clock and date, calendar, monitor, disks, screenshot, timer, clipboard, note, magnifier, restart panel and trash.</span></figcaption>
+      </figure>
+      <figure>
+        <div class="thumb"><img data-shot="screenshots/plugins/trash" src="screenshots/plugins/trash-en.jpg" alt="Trash" loading="lazy"></div>
+        <figcaption><strong data-i18n="p_trash_t">Trash</strong><span data-i18n="p_trash_p">Drop icons on it: they move to the Trashcan of the same disk, the one Workbench uses. Emptying asks first. A Dock icon dragged here leaves the Dock, its file stays.</span></figcaption>
+      </figure>
+      <figure>
+        <div class="thumb"><img data-shot="screenshots/plugins/shot" src="screenshots/plugins/shot-en.jpg" alt="Screenshot" loading="lazy"></div>
+        <figcaption><strong data-i18n="p_shot_t">Screenshot</strong><span data-i18n="p_shot_p">The whole screen, the active window or a part marked with the mouse, at once or after 3 or 10 seconds. Saved as IFF or PNG.</span></figcaption>
+      </figure>
+      <figure>
+        <div class="thumb"><img data-shot="screenshots/plugins/timer" src="screenshots/plugins/timer-en.jpg" alt="Timer" loading="lazy"></div>
+        <figcaption><strong data-i18n="p_timer_t">Timer</strong><span data-i18n="p_timer_p">One click starts the countdown, which runs in the icon. At the end it rings, shows a window and can start a program. It is a stopwatch too.</span></figcaption>
+      </figure>
+      <figure>
+        <div class="thumb"><img data-shot="screenshots/plugins/monitor" src="screenshots/plugins/monitor-en.jpg" alt="Monitor" loading="lazy"></div>
+        <figcaption><strong data-i18n="p_monitor_t">Monitor</strong><span data-i18n="p_monitor_p">Processor, Chip and Fast memory as bars; a click changes to a graph of the processor.</span></figcaption>
+      </figure>
+      <figure>
+        <div class="thumb"><img data-shot="screenshots/plugins/disks" src="screenshots/plugins/disks-en.jpg" alt="Disks" loading="lazy"></div>
+        <figcaption><strong data-i18n="p_disks_t">Disks</strong><span data-i18n="p_disks_p">How full a disk is. A click opens it, the menu chooses another one.</span></figcaption>
+      </figure>
+      <figure>
+        <div class="thumb"><img data-shot="screenshots/plugins/clip" src="screenshots/plugins/clip-en.jpg" alt="Clipboard" loading="lazy"></div>
+        <figcaption><strong data-i18n="p_clip_t">Clipboard</strong><span data-i18n="p_clip_p">The texts copied last. Choose one and it is on the clipboard again. They are kept in memory only.</span></figcaption>
+      </figure>
+      <figure>
+        <div class="thumb"><img data-shot="screenshots/plugins/note" src="screenshots/plugins/note-en.jpg" alt="Note" loading="lazy"></div>
+        <figcaption><strong data-i18n="p_note_t">Note</strong><span data-i18n="p_note_p">A small note, one click away, that saves itself.</span></figcaption>
+      </figure>
+      <figure class="wide">
+        <div class="thumb"><img data-shot="screenshots/plugins/prefs" src="screenshots/plugins/prefs-en.jpg" alt="Choose them in Preferences" loading="lazy"></div>
+        <figcaption><strong data-i18n="p_prefs_t">Choose them in Preferences</strong><span data-i18n="p_prefs_p">Tick what you want in the Dock. Plugins that are in no Dock are not kept in memory.</span></figcaption>
+      </figure>
     </div>
   </section>
 
@@ -346,7 +392,7 @@ footer a { margin: 0 8px; }
 
   <section id="news" class="wrap">
     <h2 data-i18n="news_title">Latest changes</h2>
-    <p class="sub" data-i18n="news_sub">Version 1.3.6 of 24 December 2026 looks for newer versions and installs them at the press of a button, signature checked. Version 1.3.5 opens the lists in the Preferences with a plain click on MUI 3.8, too, and lets slow graphics cards make the window pictures themselves. Version 1.3.4 redraws only the icons that changed, 6 to 14 times faster in tests on emulated Amigas. Version 1.3.3 shows your system and library versions in Preferences, ready to copy into a problem report. Version 1.3.2 opens menus about three times faster on the 68060 (measured in emulation) and draws window pictures faster on AGA. Version 1.3 added two Dock plugins: a live magnifier with a cover, and a restart panel with a countdown you can cancel. The points below came with 1.2.</p>
+    <p class="sub" data-i18n="news_sub">Version 1.4 of 24 December 2026 brings seven new Dock plugins, a section for them in the Preferences, new separators and labels that can be set for each icon. Version 1.3.6 looks for newer versions and installs them at the press of a button, signature checked. Version 1.3.5 opens the lists in the Preferences with a plain click on MUI 3.8, too, and lets slow graphics cards make the window pictures themselves. Version 1.3.4 redraws only the icons that changed, 6 to 14 times faster in tests on emulated Amigas. Version 1.3.3 shows your system and library versions in Preferences, ready to copy into a problem report. Version 1.3.2 opens menus about three times faster on the 68060 (measured in emulation) and draws window pictures faster on AGA. Version 1.3 added two Dock plugins: a live magnifier with a cover, and a restart panel with a countdown you can cancel. The points below came with 1.2.</p>
     <ol class="steps">
       <li data-i18n="n1"><strong>Under Directory Opus</strong> WHDLoad games and other project icons now start from the Dock with their own settings, and drawers open in a lister. Programs with spaces in their path work too.</li>
       <li data-i18n="n2"><strong>Open files by dropping them</strong> on a program in the Dock. Pick this right away in the settings that follow “Add program...”.</li>
@@ -397,7 +443,7 @@ footer a { margin: 0 8px; }
 <footer>
   <div class="wrap">
     <p>
-      <strong>Amigravity 1.3.6</strong> &middot; Grzegorz Murdzek &middot;
+      <strong>Amigravity 1.4</strong> &middot; Grzegorz Murdzek &middot;
       <a href="https://github.com/grzegorzmurdzek/Amigravity">GitHub</a> &middot;
       <a href="https://github.com/grzegorzmurdzek/Amigravity/releases">Releases</a> &middot;
       <a href="https://github.com/grzegorzmurdzek/Amigravity/blob/main/Amigravity.readme">Aminet .readme</a> &middot;
@@ -417,6 +463,17 @@ footer a { margin: 0 8px; }
 <script>
 const I18N = {
   en: {
+    nav_plugins: 'Plugins', plug_title: 'Plugins in the Dock',
+    plug_sub: 'Live icons that do small jobs. A click does the main thing, the right mouse button opens the settings.',
+    p_strip_t: 'All in the Dock', p_strip_p: 'Clock and date, calendar, monitor, disks, screenshot, timer, clipboard, note, magnifier, restart panel and trash.',
+    p_trash_t: 'Trash', p_trash_p: 'Drop icons on it: they move to the Trashcan of the same disk, the one Workbench uses. Emptying asks first. A Dock icon dragged here leaves the Dock, its file stays.',
+    p_shot_t: 'Screenshot', p_shot_p: 'The whole screen, the active window or a part marked with the mouse, at once or after 3 or 10 seconds. Saved as IFF or PNG.',
+    p_timer_t: 'Timer', p_timer_p: 'One click starts the countdown, which runs in the icon. At the end it rings, shows a window and can start a program. It is a stopwatch too.',
+    p_monitor_t: 'Monitor', p_monitor_p: 'Processor, Chip and Fast memory as bars; a click changes to a graph of the processor.',
+    p_disks_t: 'Disks', p_disks_p: 'How full a disk is. A click opens it, the menu chooses another one.',
+    p_clip_t: 'Clipboard', p_clip_p: 'The texts copied last. Choose one and it is on the clipboard again. They are kept in memory only.',
+    p_note_t: 'Note', p_note_p: 'A small note, one click away, that saves itself.',
+    p_prefs_t: 'Choose them in Preferences', p_prefs_p: 'Tick what you want in the Dock. Plugins that are in no Dock are not kept in memory.',
     nav_windows: "Windows",
     win_title: "A Dock that knows what is running",
     win_sub: "More than a row of shortcuts: it shows which programs are open and manages their windows.",
@@ -429,7 +486,7 @@ const I18N = {
     n7: '<strong>New top bar icons</strong> suit any palette and the system gadgets, and each can be replaced with your own picture with transparency. Preferences now have a list of sections instead of tabs, SubDocks have a settings window of their own, and the installer speaks ten languages.',
     nav_features: "Features", nav_shots: "Screenshots", nav_install: "Install", nav_locales: "Languages",
     hero_lead: "A modern Dock, live window overview (Ops), nested SubDocks, folder listing popups, MUI preferences, visual presets and plugins — built natively for AmigaOS 3.x.",
-    cta_download: "Download v1.3.6", cta_github: "View on GitHub",
+    cta_download: "Download v1.4", cta_github: "View on GitHub",
     hero_meta: "AmigaOS 3.x (68020+) · MUI 3.8+ · RTG & AGA · 10 languages",
     btn_play: "▶ Watch live demo", btn_pause: "⏸ Pause",
     feat_title: "Everything your Workbench was missing",
@@ -437,10 +494,10 @@ const I18N = {
     f1_t: "Smooth animated Dock", f1_p: "Icon Dock or Taskbar mode on Bottom, Left or Right edge with RTG animations: launch clock, pulsing highlight, auto-hide and folding arrow.",
     f2_t: "Ops overview & tiling", f2_p: "Press Left Amiga + Tab for live window thumbnails, interactive screen minimap, instant search filter and F5–F8 tiling.",
     f3_t: "SubDocks & Folder Lists", f3_p: "Group Workbench icons in frosted nested SubDocks, or turn any pinned drawer into a popup menu with mini AmigaOS icons (FOLDERLIST:).",
-    f4_t: "Separators & Extra Docks", f4_p: "Insert draggable separators (7 styles incl. AmiDock, ToolManager & custom PNG) and create up to 4 additional floating Docks.",
-    f5_t: "Plugins (*.mcbar & *.mcdock)", f5_p: "Add a screenbar clock and free RAM indicator, plus live Dock icon plugins: analog clock, digital clock, calendar, Ops, a magnifier and a restart panel. Open C SDK included.",
+    f4_t: "Separators & Extra Docks", f4_p: "Insert draggable separators (10 styles incl. grip, AmiDock, ToolManager & custom PNG) and create up to 4 additional floating Docks.",
+    f5_t: "Plugins (*.mcbar & *.mcdock)", f5_p: "Add a screenbar clock and free RAM indicator, plus live Dock icon plugins: analog clock, digital clock, calendar, monitor, disks, screenshots, timer, trash, clipboard, note, a magnifier and a restart panel. Open C SDK included.",
     f6_t: "Presets & 3D Glass Skins", f6_p: "Switch between Default, Clear Glass, Glass, Glass Table (3D shelf), Graphite, Midnight, Silver, Slate Blue and Compact Bar — or save your own themes.",
-    f7_t: "Native MUI Preferences", f7_p: "A list of clear sections (Dock, Style, Icons, Labels, Windows, Ops, Top bar) with live preview on screen, Save/Use/Test/Cancel buttons and Exchange Commodity integration.",
+    f7_t: "Native MUI Preferences", f7_p: "A list of clear sections (Dock, Style, Icons, Labels, Plugins, Windows, Ops, Top bar) with live preview on screen, Save/Use/Test/Cancel buttons and Exchange Commodity integration.",
     f8_t: "10 Amiga locales", f8_p: "English built-in default plus compiled AmigaOS catalogs for Polish (with AmigaPL), German, Italian, Spanish, Portuguese, French, Swedish, Dutch and Czech.",
     shots_title: "Captured live on AmigaOS 3.2",
     shots_sub: "Click any screenshot to zoom in. No mockups — straight from Amiberry RTG 1920×1080.",
@@ -465,7 +522,7 @@ const I18N = {
     sep_t: "Separators",
     sep_p: "Seven styles in turn: 3D bevel, thin line, dotted, gap only, double bevel (AmiDock), 3D bar (ToolManager) and your own picture.",
     news_title: "Latest changes",
-    news_sub: "Version 1.3.6 of 24 December 2026 looks for newer versions and installs them at the press of a button, signature checked. Version 1.3.5 opens the lists in the Preferences with a plain click on MUI 3.8, too, and lets slow graphics cards make the window pictures themselves. Version 1.3.4 redraws only the icons that changed, 6 to 14 times faster in tests on emulated Amigas. Version 1.3.3 shows your system and library versions in Preferences, ready to copy into a problem report. Version 1.3.2 opens menus about three times faster on the 68060 (measured in emulation) and draws window pictures faster on AGA. Version 1.3 added two Dock plugins: a live magnifier with a cover, and a restart panel with a countdown you can cancel. The points below came with 1.2.",
+    news_sub: "Version 1.4 of 24 December 2026 brings seven new Dock plugins, a section for them in the Preferences, new separators and labels that can be set for each icon. Version 1.3.6 looks for newer versions and installs them at the press of a button, signature checked. Version 1.3.5 opens the lists in the Preferences with a plain click on MUI 3.8, too, and lets slow graphics cards make the window pictures themselves. Version 1.3.4 redraws only the icons that changed, 6 to 14 times faster in tests on emulated Amigas. Version 1.3.3 shows your system and library versions in Preferences, ready to copy into a problem report. Version 1.3.2 opens menus about three times faster on the 68060 (measured in emulation) and draws window pictures faster on AGA. Version 1.3 added two Dock plugins: a live magnifier with a cover, and a restart panel with a countdown you can cancel. The points below came with 1.2.",
     n1: '<strong>Under Directory Opus</strong> WHDLoad games and other project icons now start from the Dock with their own settings, and drawers open in a lister. Programs with spaces in their path work too.',
     n2: '<strong>Open files by dropping them</strong> on a program in the Dock. Pick this right away in the settings that follow “Add program...”.',
     n3: '<strong>Clear drops:</strong> a bar shows where the icon will land, and a message tells you when icons do not fit.',
@@ -479,6 +536,17 @@ const I18N = {
     loc_sub: "English is built in. Nine compiled locale.library catalogs switch automatically with your Workbench Locale preferences."
   },
   pl: {
+    nav_plugins: 'Wtyczki', plug_title: 'Wtyczki w Docku',
+    plug_sub: 'Żywe ikonki do drobnych zadań. Klik robi to, co najważniejsze, a prawy przycisk myszy otwiera ustawienia.',
+    p_strip_t: 'Wszystkie w Docku', p_strip_p: 'Godzina z datą, kalendarz, monitor, dyski, zrzut ekranu, minutnik, schowek, notatka, lupka, panel restartu i kosz.',
+    p_trash_t: 'Kosz', p_trash_p: 'Upuść na nim ikony: trafią do Trashcan na tym samym dysku, tego co w Workbenchu. Opróżnianie najpierw pyta. Ikonka z Docka przeciągnięta tutaj znika z Docka, a plik zostaje.',
+    p_shot_t: 'Zrzut ekranu', p_shot_p: 'Cały ekran, aktywne okno albo fragment zaznaczony myszą, od razu lub po 3 czy 10 sekundach. Zapis w IFF albo PNG.',
+    p_timer_t: 'Minutnik', p_timer_p: 'Jeden klik zaczyna odliczanie widoczne w ikonce. Na koniec dzwoni, pokazuje okno i może uruchomić program. Jest też stoperem.',
+    p_monitor_t: 'Monitor', p_monitor_p: 'Procesor oraz pamięć Chip i Fast jako słupki; klik zmienia je na wykres procesora.',
+    p_disks_t: 'Dyski', p_disks_p: 'Pokazuje, jak pełny jest dysk. Klik go otwiera, a menu pozwala wybrać inny.',
+    p_clip_t: 'Schowek', p_clip_p: 'Ostatnio skopiowane teksty. Wybierz jeden, a wróci do schowka. Są trzymane tylko w pamięci.',
+    p_note_t: 'Notatka', p_note_p: 'Mała notatka pod jednym kliknięciem, która sama się zapisuje.',
+    p_prefs_t: 'Wybór w Preferencjach', p_prefs_p: 'Zaznacz, co ma być w Docku. Wtyczki, których nie ma w żadnym Docku, nie zajmują pamięci.',
     nav_windows: "Okna",
     win_title: "Dock, który wie, co jest uruchomione",
     win_sub: "To więcej niż rząd skrótów: pokazuje, które programy są otwarte, i zarządza ich oknami.",
@@ -491,7 +559,7 @@ const I18N = {
     n7: '<strong>Nowe ikonki górnej belki</strong> pasują do każdej palety i gadżetów systemu, a każdą można zastąpić własnym obrazkiem z przezroczystością. Preferencje mają teraz listę działów zamiast kart, SubDocki mają własne okno ustawień, a instalator mówi w dziesięciu językach.',
     nav_features: "Funkcje", nav_shots: "Zrzuty ekranu", nav_install: "Instalacja", nav_locales: "Języki",
     hero_lead: "Nowoczesny Dock, podgląd okien (Ops), podrzędne SubDocki, listowanie katalogów, preferencje MUI, gotowe zestawy wyglądu i wtyczki — natywnie dla AmigaOS 3.x.",
-    cta_download: "Pobierz v1.3.6", cta_github: "Zobacz na GitHubie",
+    cta_download: "Pobierz v1.4", cta_github: "Zobacz na GitHubie",
     hero_meta: "AmigaOS 3.x (68020+) · MUI 3.8+ · RTG i AGA · 10 języków",
     btn_play: "▶ Obejrzyj film demo", btn_pause: "⏸ Pauza",
     feat_title: "Wszystko, czego brakowało w Workbenchu",
@@ -499,10 +567,10 @@ const I18N = {
     f1_t: "Płynnie animowany Dock", f1_p: "Tryb ikon lub paska zadań na dolnej, lewej lub prawej krawędzi z animacjami RTG: zegarek Busy, pulsowanie, autoukrywanie i zwijak.",
     f2_t: "Ops i kafelkowanie okien", f2_p: "Left Amiga + Tab otwiera miniatury otwartych okien, mapę ekranu (minimapę), szybkie filtrowanie i kafelkowanie F5–F8.",
     f3_t: "SubDocki i listy katalogów", f3_p: "Grupuj ikony z Workbencha w półprzezroczystych poddockach lub zamień dowolny katalog w menu z mini-ikonami AmigaOS (FOLDERLIST:).",
-    f4_t: "Separatory i dodatkowe Docki", f4_p: "Przeciągane separatory (7 stylów, m.in. AmiDock, ToolManager i własny PNG) oraz do 4 dodatkowych niezależnych Docków.",
-    f5_t: "Wtyczki (*.mcbar i *.mcdock)", f5_p: "Zegar i wskaźnik wolnego RAM na belce ekranu oraz żywe ikonki: zegar analogowy, cyfrowy, kalendarz, Ops, lupka i panel restartu. Otwarte SDK w C.",
+    f4_t: "Separatory i dodatkowe Docki", f4_p: "Przeciągane separatory (10 stylów, m.in. uchwyt, AmiDock, ToolManager i własny PNG) oraz do 4 dodatkowych niezależnych Docków.",
+    f5_t: "Wtyczki (*.mcbar i *.mcdock)", f5_p: "Zegar i wskaźnik wolnego RAM na belce ekranu oraz żywe ikonki: zegar analogowy, cyfrowy, kalendarz, monitor, dyski, zrzuty ekranu, minutnik, kosz, schowek, notatka, lupka i panel restartu. Otwarte SDK w C.",
     f6_t: "Presety i skórki 3D", f6_p: "Przełączaj Default, Clear Glass, Glass, Glass Table (szklany blat 3D), Graphite, Midnight, Silver, Slate Blue i Mały pasek — lub zapisuj własne.",
-    f7_t: "Natywne Preferencje MUI", f7_p: "Lista czytelnych działów (Dock, Styl, Ikony, Podpisy, Okna, Ops, Górna belka) z podglądem na żywo, przyciskiem Testuj, obsługą ENV:/ENVARC: i Commodity (Exchange).",
+    f7_t: "Natywne Preferencje MUI", f7_p: "Lista czytelnych działów (Dock, Styl, Ikony, Podpisy, Wtyczki, Okna, Ops, Górna belka) z podglądem na żywo, przyciskiem Testuj, obsługą ENV:/ENVARC: i Commodity (Exchange).",
     f8_t: "10 języków w paczce", f8_p: "Domyślny angielski oraz skompilowane katalogi: polski (z obsługą AmigaPL), niemiecki, włoski, hiszpański, portugalski, francuski, szwedzki, holenderski i czeski.",
     shots_title: "Ujęcia na żywo z AmigaOS 3.2",
     shots_sub: "Kliknij dowolny zrzut, aby powiększyć. Bez makiet — prosto z Amiberry RTG 1920×1080.",
@@ -527,7 +595,7 @@ const I18N = {
     sep_t: "Rowki między ikonami",
     sep_p: "Siedem stylów po kolei: wypukły 3D, cienka linia, kropki, sam odstęp, podwójny rowek (AmiDock), listwa 3D (ToolManager) i własny obrazek.",
     news_title: "Ostatnie zmiany",
-    news_sub: "Wersja 1.3.6 z 24 grudnia 2026 sprawdza, czy jest nowsza, i instaluje ją po naciśnięciu przycisku, ze sprawdzeniem podpisu. Wersja 1.3.5 otwiera listy w Preferencjach zwykłym kliknięciem także na MUI 3.8, a na wolnych kartach graficznych miniatury okien robi sama karta. Wersja 1.3.4 rysuje tylko zmienione ikony, w testach na emulowanych Amigach 6 do 14 razy szybciej. Wersja 1.3.3 pokazuje w Preferencjach wersje systemu i bibliotek, gotowe do skopiowania przy zgłaszaniu problemu. Wersja 1.3.2 otwiera menu około trzy razy szybciej na 68060 (pomiar na emulatorze) i szybciej rysuje miniatury okien na AGA. Wersja 1.3 dodała dwie wtyczki Docka: lupkę na żywo z pokrowcem oraz panel restartu z odliczaniem, które można anulować. Poniższe punkty pojawiły się w 1.2.",
+    news_sub: "Wersja 1.4 z 24 grudnia 2026 ma siedem nowych wtyczek Docka, sekcję dla nich w Preferencjach, nowe rowki i podpisy ustawiane osobno dla każdej ikonki. Wersja 1.3.6 sprawdza, czy jest nowsza, i instaluje ją po naciśnięciu przycisku, ze sprawdzeniem podpisu. Wersja 1.3.5 otwiera listy w Preferencjach zwykłym kliknięciem także na MUI 3.8, a na wolnych kartach graficznych miniatury okien robi sama karta. Wersja 1.3.4 rysuje tylko zmienione ikony, w testach na emulowanych Amigach 6 do 14 razy szybciej. Wersja 1.3.3 pokazuje w Preferencjach wersje systemu i bibliotek, gotowe do skopiowania przy zgłaszaniu problemu. Wersja 1.3.2 otwiera menu około trzy razy szybciej na 68060 (pomiar na emulatorze) i szybciej rysuje miniatury okien na AGA. Wersja 1.3 dodała dwie wtyczki Docka: lupkę na żywo z pokrowcem oraz panel restartu z odliczaniem, które można anulować. Poniższe punkty pojawiły się w 1.2.",
     n1: '<strong>Pod Directory Opusem</strong> gry WHDLoad i inne ikony projektów uruchamiają się z Docka ze swoimi ustawieniami, a katalogi otwierają się w listerze. Działają też programy ze spacjami w ścieżce.',
     n2: '<strong>Otwieranie plików przez upuszczenie</strong> na program w Docku. Wybierzesz to od razu w ustawieniach po „Dodaj program...”.',
     n3: '<strong>Czytelne upuszczanie:</strong> kreska pokazuje, gdzie trafi ikona, a komunikat mówi, gdy ikony się nie mieszczą.',
@@ -549,6 +617,7 @@ const vwrap = document.getElementById("video-wrap");
 const btnPlay = document.getElementById("btn-play");
 
 function setLang(l) {
+  document.querySelectorAll("img[data-shot]").forEach(i => { i.src = i.dataset.shot + "-" + l + ".jpg"; });
   curLang = l;
   document.documentElement.lang = l;
   document.getElementById("btn-en").setAttribute("aria-pressed", l === "en");

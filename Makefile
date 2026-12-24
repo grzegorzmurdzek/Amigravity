@@ -17,12 +17,15 @@ TARGET   = Amigravity
 ELF      = build/$(TARGET).elf
 
 PLUGINS  = dist/Plugins/clock.mcbar dist/Plugins/memory.mcbar \
-           dist/Plugins/Clock.mcdock dist/Plugins/DigitalClock.mcdock \
+           dist/Plugins/Clock.mcdock \
            dist/Plugins/Calendar.mcdock dist/Plugins/Ops.mcdock \
-           dist/Plugins/Loupe.mcdock dist/Plugins/Reboot.mcdock
+           dist/Plugins/Loupe.mcdock dist/Plugins/Reboot.mcdock \
+           $(PLUGINS3:%=dist/Plugins/%.mcdock)
 
 # those written for API 2 of sdk/mcdock.h
 PLUGINS2 = Loupe Reboot
+# for API 3, with a process of their own and smooth writing
+PLUGINS3 = DigitalClock Monitor Disks Timer Trash Screenshot Clipboard Note
 
 all: $(TARGET) $(PLUGINS)
 
@@ -47,6 +50,9 @@ build/dk_entry.o: sdk/mcdock_entry.S | build
 build/dk_entry2.o: sdk/mcdock_entry.S | build
 	$(CC) -m68020-60 -DMCDOCK_API=2 -c $< -o $@
 
+build/dk_entry3.o: sdk/mcdock_entry.S | build
+	$(CC) -m68020-60 -DMCDOCK_API=3 -c $< -o $@
+
 build/dk_%.o: sdk/mcdock_%.c sdk/mcdock.h | build
 	$(CC) $(CFLAGS) -MF build/dk_$*.d -Isdk -c $< -o $@
 
@@ -56,6 +62,15 @@ build/dkplugin_%.o: plugins/dock/%.c sdk/mcdock.h | build
 $(PLUGINS2:%=dist/Plugins/%.mcdock): dist/Plugins/%.mcdock: build/dk_entry2.o build/dk_lib.o build/dk_draw.o build/dkplugin_%.o amiga.ld
 	mkdir -p dist/Plugins
 	$(CC) $(LDFLAGS) build/dk_entry2.o build/dk_lib.o build/dk_draw.o build/dkplugin_$*.o -o build/$*.elf
+	$(ELF2HUNK) build/$*.elf $@ -s
+
+SDK3 = build/dk_entry3.o build/dk_lib.o build/dk_draw.o build/dk_proc.o
+# those that write; the letters take 20 KB
+WRITE3 = DigitalClock Timer
+
+$(PLUGINS3:%=dist/Plugins/%.mcdock): dist/Plugins/%.mcdock: $(SDK3) build/dk_type.o build/dkplugin_%.o amiga.ld
+	mkdir -p dist/Plugins
+	$(CC) $(LDFLAGS) $(SDK3) $(if $(filter $*,$(WRITE3)),build/dk_type.o) build/dkplugin_$*.o -o build/$*.elf
 	$(ELF2HUNK) build/$*.elf $@ -s
 
 dist/Plugins/%.mcdock: build/dk_entry.o build/dk_lib.o build/dk_draw.o build/dkplugin_%.o amiga.ld

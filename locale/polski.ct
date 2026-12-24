@@ -726,10 +726,10 @@ MC_MSG_IT_MIDDLE
 ¦rodkowy przycisk:
 ;
 MC_MSG_IT_MENU_NAME
-Pozycja w menu - nazwa:
+Dodatkowa pozycja menu:
 ;
 MC_MSG_IT_MENU_CMD
-Pozycja w menu - polecenie:
+Polecenie tej pozycji:
 ;
 MC_MSG_IT_DROP_CMD
 Polecenie ({} = pliki):
@@ -997,4 +997,97 @@ Uruchom ponownie
 ;
 MC_MSG_UPD_NOW
 Sprawd¼ teraz
+;
+MC_MSG_SEP_GRIP
+Uchwyt z kropek
+;
+MC_MSG_SEP_FAINT
+Delikatna kreska
+;
+MC_MSG_SEP_GRIPLINE
+Uchwyt, dalej kreski
+;
+MC_MSG_SEC_PLUGINS
+Wtyczki
+;
+MC_MSG_PLUG_HINT
+Zaznaczone wtyczki s± w Docku. Ka¿da ma swoje ustawienia\nw menu pod prawym przyciskiem myszy na jej ikonie.
+;
+MC_MSG_PLUG_CLOCK
+Zegar
+;
+MC_MSG_PLUG_DIGITAL
+Zegar cyfrowy
+;
+MC_MSG_PLUG_CALENDAR
+Kalendarz
+;
+MC_MSG_PLUG_LOUPE
+Lupa
+;
+MC_MSG_PLUG_REBOOT
+Restart
+;
+MC_MSG_PLUG_MONITOR
+Procesor i pamiêæ
+;
+MC_MSG_PLUG_DISKS
+Miejsce na dysku
+;
+MC_MSG_PLUG_TIMER
+Minutnik
+;
+MC_MSG_PLUG_TRASH
+Kosz
+;
+MC_MSG_PLUG_SHOT
+Zrzut ekranu
+;
+MC_MSG_PLUG_CLIP
+Schowek
+;
+MC_MSG_PLUG_NOTE
+Notatka
+;
+MC_MSG_IT_CAPTION
+Podpis:
+;
+MC_MSG_CAP_COMMON
+Jak w ustawieniach
+;
+MC_MSG_CAP_SHOW
+Zawsze widoczny
+;
+MC_MSG_CAP_HIDE
+Ukryty
+;
+MC_MSG_HELP_IT_LABEL
+Nazwa pod ikonk±.\nPuste = zwyk³a nazwa.
+;
+MC_MSG_HELP_IT_CAPTION
+Czy ta ikonka ma podpis,\nniezale¿nie od ustawieñ Docka.
+;
+MC_MSG_HELP_IT_PROGRAM
+Co otwiera klikniêcie lewym przyciskiem.
+;
+MC_MSG_HELP_IT_ICON
+Obrazek zamiast zwyk³ej ikony: plik .info\nalbo grafika, np. PNG. Puste = zwyk³a ikona.
+;
+MC_MSG_HELP_IT_MIDDLE
+Co uruchamia ¶rodkowy przycisk myszy:\nprogram, szuflada albo polecenie Shella.\nPuste = nic.
+;
+MC_MSG_HELP_IT_MENU_NAME
+Nazwa dodatkowej pozycji w menu tej ikonki\n(prawy przycisk myszy), np. Poka¿ startup
+;
+MC_MSG_HELP_IT_MENU_CMD
+Co uruchamia ta pozycja: program, szufladê\nalbo polecenie Shella, np.\nSYS:Utilities/MultiView S:User-Startup\nPuste = nie ma tej pozycji.\nSamo klikniêcie ikonki tego nie uruchamia.
+;
+MC_MSG_HELP_IT_DROP
+Co siê dzieje z plikiem upuszczonym na tê ikonkê.
+;
+MC_MSG_HELP_IT_DROP_CMD
+Dotyczy: Uruchamia polecenie.\n{} zastêpuj± upuszczone pliki, np.\nC:LhA x {} RAM:
+;
+MC_MSG_HELP_IT_OPEN
+Program, który otwiera klikniêcie tej wtyczki.
 ;

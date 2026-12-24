@@ -205,6 +205,7 @@ typedef struct McDock {
     BOOL drag_active;
     WORD drag_start_x;
     WORD drag_start_y;
+    int trash_pidx;          /* the trashcan the dragged icon is over, or -1 */
     int drag_pinned_idx;
     BOOL move_pick_active;
     int move_pinned_idx;
@@ -336,6 +337,10 @@ typedef struct McDockActions {
 /* id 0 is the main Dock; x and y place any other. */
 void dock_init(McDock *dk, McConfig *cfg, struct MsgPort *app_port, UBYTE id, WORD x, WORD y);
 void dock_shutdown(McDock *dk);
+/* For the preferences: the plugins (file names in PROGDIR:Plugins) a Dock shows. */
+McDock *dock_by_id(int id);
+BOOL dock_has_plugin(const McDock *dk, const char *file);
+void dock_set_plugin(McDock *dk, const char *file, BOOL on);
 /* Whether a Dock is folded is kept apart from the preferences. */
 void dock_set_folded(McDock *dk, BOOL folded);
 void dock_forget_folded(int id);

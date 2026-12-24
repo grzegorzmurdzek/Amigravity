@@ -375,10 +375,22 @@ static void add_quoted(char *line, const char *s) {
     line[n] = '\0';
 }
 
+/* A program or a script, as opposed to a file some program shows. */
+static BOOL is_runnable(const char *path, LONG protection) {
+    BPTR fh;
+    ULONG head = 0;
+    if (protection & FIBF_SCRIPT) return TRUE;
+    fh = Open((CONST_STRPTR)path, MODE_OLDFILE);
+    if (!fh) return TRUE;
+    if (Read(fh, &head, 4) != 4) head = 0;
+    Close(fh);
+    return (BOOL)(head == 0x000003F3UL);
+}
+
 void item_run(const char *cmd) {
     APTR old;
     BPTR lock;
-    BOOL workbench = FALSE, exists = FALSE;
+    BOOL workbench = FALSE, exists = FALSE, shown = FALSE;
 
     if (!cmd || !cmd[0]) return;
     old = quiet_on();
@@ -389,7 +401,10 @@ void item_run(const char *cmd) {
         BPTR il;
 
         exists = TRUE;
-        if (Examine(lock, &fib) && fib.fib_DirEntryType > 0) workbench = TRUE;
+        if (Examine(lock, &fib)) {
+            if (fib.fib_DirEntryType > 0) workbench = TRUE;
+            else shown = (BOOL)!is_runnable(cmd, fib.fib_Protection);
+        }
         UnLock(lock);
         rt_strncpy(info, cmd, sizeof(info));
         rt_strcat_safe(info, ".info", sizeof(info));
@@ -404,9 +419,11 @@ void item_run(const char *cmd) {
     if (workbench) {
         item_launch(cmd);
     } else if (exists) {
-        /* a script or a program without an icon; the name may hold spaces */
+        /* no icon: a script or a program, or a file for MultiView (Workbench says it has
+         * opened one and does nothing); the name may hold spaces */
         char line[LINE_MAX];
         line[0] = '\0';
+        if (shown) rt_strncpy(line, "SYS:Utilities/MultiView", sizeof(line));
         add_quoted(line, cmd);
         old = quiet_on();
         run_shell(line);

@@ -726,10 +726,10 @@ MC_MSG_IT_MIDDLE
 Mittenknapp:
 ;
 MC_MSG_IT_MENU_NAME
-Menypost - namn:
+Extra menypost:
 ;
 MC_MSG_IT_MENU_CMD
-Menypost - kommando:
+Postens kommando:
 ;
 MC_MSG_IT_DROP_CMD
 Kommando ({} = filer):
@@ -997,4 +997,97 @@ Starta om Amigravity
 ;
 MC_MSG_UPD_NOW
 Sök nu
+;
+MC_MSG_SEP_GRIP
+Handtag av punkter
+;
+MC_MSG_SEP_FAINT
+Svag linje
+;
+MC_MSG_SEP_GRIPLINE
+Handtag, sedan linjer
+;
+MC_MSG_SEC_PLUGINS
+Insticksprogram
+;
+MC_MSG_PLUG_HINT
+Markerade insticksprogram finns i Dock. Alla har egna inställningar\ni högerknappens meny på ikonen.
+;
+MC_MSG_PLUG_CLOCK
+Klocka
+;
+MC_MSG_PLUG_DIGITAL
+Digitalklocka
+;
+MC_MSG_PLUG_CALENDAR
+Kalender
+;
+MC_MSG_PLUG_LOUPE
+Lupp
+;
+MC_MSG_PLUG_REBOOT
+Omstart
+;
+MC_MSG_PLUG_MONITOR
+CPU och minne
+;
+MC_MSG_PLUG_DISKS
+Diskutrymme
+;
+MC_MSG_PLUG_TIMER
+Timer
+;
+MC_MSG_PLUG_TRASH
+Papperskorg
+;
+MC_MSG_PLUG_SHOT
+Skärmbild
+;
+MC_MSG_PLUG_CLIP
+Urklipp
+;
+MC_MSG_PLUG_NOTE
+Anteckning
+;
+MC_MSG_IT_CAPTION
+Etikett:
+;
+MC_MSG_CAP_COMMON
+Enligt inställningarna
+;
+MC_MSG_CAP_SHOW
+Visa alltid
+;
+MC_MSG_CAP_HIDE
+Dold
+;
+MC_MSG_HELP_IT_LABEL
+Namnet under ikonen.\nTomt = det vanliga namnet.
+;
+MC_MSG_HELP_IT_CAPTION
+Om ikonen har en etikett,\noavsett inställningarna för Dock.
+;
+MC_MSG_HELP_IT_PROGRAM
+Vad ett klick med vänster knapp öppnar.
+;
+MC_MSG_HELP_IT_ICON
+En bild i stället för den vanliga: en ikon (.info)\neller en bildfil, t.ex. PNG. Tomt = den vanliga ikonen.
+;
+MC_MSG_HELP_IT_MIDDLE
+Vad mittenknappen startar:\nett program, en låda eller ett Shell-kommando.\nTomt = inget.
+;
+MC_MSG_HELP_IT_MENU_NAME
+Namnet på en extra post i ikonens meny\n(höger musknapp), till exempel: Visa startup
+;
+MC_MSG_HELP_IT_MENU_CMD
+Vad posten startar: ett program, en låda\neller ett Shell-kommando, till exempel:\nSYS:Utilities/MultiView S:User-Startup\nTomt = ingen post.\nEtt vanligt klick på ikonen startar det inte.
+;
+MC_MSG_HELP_IT_DROP
+Vad som händer med en fil som släpps på ikonen.
+;
+MC_MSG_HELP_IT_DROP_CMD
+För valet: Kör kommando.\n{} står för de släppta filerna, till exempel:\nC:LhA x {} RAM:
+;
+MC_MSG_HELP_IT_OPEN
+Programmet som ett klick på tillägget öppnar.
 ;

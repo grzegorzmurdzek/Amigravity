@@ -726,10 +726,10 @@ MC_MSG_IT_MIDDLE
 Prostøední tlaè.:
 ;
 MC_MSG_IT_MENU_NAME
-Menu - název:
+Dal¹í polo¾ka menu:
 ;
 MC_MSG_IT_MENU_CMD
-Menu - pøíkaz:
+Pøíkaz této polo¾ky:
 ;
 MC_MSG_IT_DROP_CMD
 Pøíkaz ({} = soubory):
@@ -997,4 +997,97 @@ Restartovat Amigravity
 ;
 MC_MSG_UPD_NOW
 Zkontrolovat
+;
+MC_MSG_SEP_GRIP
+Úchyt z teèek
+;
+MC_MSG_SEP_FAINT
+Jemná èára
+;
+MC_MSG_SEP_GRIPLINE
+Úchyt, dále èáry
+;
+MC_MSG_SEC_PLUGINS
+Pluginy
+;
+MC_MSG_PLUG_HINT
+Za¹krtnuté pluginy jsou v Docku. Ka¾dý má svá nastavení\nv nabídce pod pravým tlaèítkem my¹i na své ikonì.
+;
+MC_MSG_PLUG_CLOCK
+Hodiny
+;
+MC_MSG_PLUG_DIGITAL
+Digitální hodiny
+;
+MC_MSG_PLUG_CALENDAR
+Kalendáø
+;
+MC_MSG_PLUG_LOUPE
+Lupa
+;
+MC_MSG_PLUG_REBOOT
+Restart
+;
+MC_MSG_PLUG_MONITOR
+Procesor a pamì»
+;
+MC_MSG_PLUG_DISKS
+Místo na disku
+;
+MC_MSG_PLUG_TIMER
+Minutka
+;
+MC_MSG_PLUG_TRASH
+Ko¹
+;
+MC_MSG_PLUG_SHOT
+Snímek obrazovky
+;
+MC_MSG_PLUG_CLIP
+Schránka
+;
+MC_MSG_PLUG_NOTE
+Poznámka
+;
+MC_MSG_IT_CAPTION
+Popisek:
+;
+MC_MSG_CAP_COMMON
+Podle nastavení
+;
+MC_MSG_CAP_SHOW
+V¾dy zobrazit
+;
+MC_MSG_CAP_HIDE
+Skrýt
+;
+MC_MSG_HELP_IT_LABEL
+Název pod ikonou.\nPrázdné = bì¾ný název.
+;
+MC_MSG_HELP_IT_CAPTION
+Zda má tato ikona popisek,\nbez ohledu na nastavení Docku.
+;
+MC_MSG_HELP_IT_PROGRAM
+Co otevøe kliknutí levým tlaèítkem.
+;
+MC_MSG_HELP_IT_ICON
+Obrázek místo bì¾né ikony: soubor .info\nnebo grafika, napø. PNG. Prázdné = bì¾ná ikona.
+;
+MC_MSG_HELP_IT_MIDDLE
+Co spustí prostøední tlaèítko my¹i:\nprogram, zásuvka nebo pøíkaz Shellu.\nPrázdné = nic.
+;
+MC_MSG_HELP_IT_MENU_NAME
+Název dal¹í polo¾ky v menu této ikony\n(pravé tlaèítko my¹i), napø. Ukázat startup
+;
+MC_MSG_HELP_IT_MENU_CMD
+Co tato polo¾ka spustí: program, zásuvku\nnebo pøíkaz Shellu, napø.\nSYS:Utilities/MultiView S:User-Startup\nPrázdné = bez polo¾ky.\nPouhé kliknutí na ikonu ho nespustí.
+;
+MC_MSG_HELP_IT_DROP
+Co se stane se souborem pøeta¾eným na tuto ikonu.
+;
+MC_MSG_HELP_IT_DROP_CMD
+Pro volbu: Spustit pøíkaz.\n{} zastupuje pøeta¾ené soubory, napø.\nC:LhA x {} RAM:
+;
+MC_MSG_HELP_IT_OPEN
+Program, který otevøe kliknutí na tento plugin.
 ;

@@ -308,9 +308,10 @@ static void pinned_ensure_mc_icon(McDock *dk) {
 /* The settings that follow an item's line in the Dock file. */
 static const char *const g_attr_keys[] = {
     "ITEMLABEL:", "ITEMICON:", "ITEMMIDDLE:", "ITEMMENUNAME:", "ITEMMENU:", "ITEMDROP:", "ITEMDROPCMD:",
-    "ITEMOPEN:"
+    "ITEMOPEN:", "ITEMCAPTION:"
 };
-#define ATTR_COUNT 8
+#define ATTR_COUNT 9
+#define ATTR_CAPTION 8   /* a digit, as is number 5, the drop mode */
 
 static char *attr_field(McItemExtra *x, int i, ULONG *len) {
     switch (i) {
@@ -340,7 +341,7 @@ static BOOL pinned_apply_attr(McDock *dk, const char *line) {
         x = &dk->pinned[dk->pinned_count - 1].x;
         field = attr_field(x, i, &len);
         if (field) rt_strncpy(field, line + kl, len);
-        else x->drop_mode = (UBYTE)((line[kl] >= '0' && line[kl] <= '2') ? line[kl] - '0' : 0);
+        else *(i == ATTR_CAPTION ? &x->caption : &x->drop_mode) = (UBYTE)((line[kl] >= '0' && line[kl] <= '2') ? line[kl] - '0' : 0);
         return TRUE;
     }
     return FALSE;
@@ -570,8 +571,9 @@ static void pinned_save_to_file(McDock *dk, const char *fname) {
                 const char *field = attr_field(&x, a, &len);
                 char mode[2];
                 if (!field) {
-                    if (x.drop_mode == MC_DROP_ADD) continue;
-                    mode[0] = (char)('0' + x.drop_mode);
+                    UBYTE v = a == ATTR_CAPTION ? x.caption : x.drop_mode;
+                    if (!v) continue;          /* MC_DROP_ADD, MC_CAPTION_COMMON */
+                    mode[0] = (char)('0' + v);
                     mode[1] = '\0';
                     field = mode;
                 }
@@ -1418,6 +1420,8 @@ static void free_dock_palette(McDock *dk) {
         if (dk->pv_bg_alloc)   { ReleasePen(cm, dk->pen_pv_bg);   dk->pv_bg_alloc = FALSE; }
         if (dk->pv_text_alloc) { ReleasePen(cm, dk->pen_pv_text); dk->pv_text_alloc = FALSE; }
         if (dk->pv_hi_alloc)   { ReleasePen(cm, dk->pen_pv_hi);   dk->pv_hi_alloc = FALSE; }
+        dplug_free_pens(&dk->plugs, cm);
+        dk->ops_icon.pens_ok = FALSE;
     }
     if (dk->dri && dk->scr) {
         FreeScreenDrawInfo(dk->scr, dk->dri);
@@ -2645,8 +2649,81 @@ static void draw_sep_image(McDock *dk, struct RastPort *rp, BOOL vertical, WORD 
     gfx_write_rgb(rgb, (UWORD)(rw * 3), rp, (UWORD)x, (UWORD)y, (UWORD)rw, (UWORD)rh);
 }
 
+static BOOL g_light_ink;    /* the Dock being drawn is dark: light writing */
+
+/* Mixes a colour into a rectangle of rgb, w pixels to a row. */
+static void mix_rect(UBYTE *rgb, LONG w, LONG x, LONG y, LONG rw, LONG rh, UBYTE c, ULONG alpha) {
+    LONG i, j;
+    for (j = y; j < y + rh; j++) {
+        UBYTE *d = rgb + (j * w + x) * 3;
+        for (i = rw * 3; i > 0; i--, d++) *d = (UBYTE)rt_div255((ULONG)c * alpha + (ULONG)*d * (255UL - alpha));
+    }
+}
+
+/* Two rows of three dots, each with an edge of the other brightness. */
+static void draw_sep_grip(McDock *dk, struct RastPort *rp, BOOL vertical, WORD a, WORD b0, WORD b1) {
+    static UBYTE rgb[7 * 13 * 3];
+    LONG w = vertical ? 7 : 13, h = vertical ? 13 : 7, i, k;
+    LONG x = vertical ? a - 3 : (b0 + b1) / 2 - 6, y = vertical ? (b0 + b1) / 2 - 6 : a - 3;
+    BOOL mix = uses_rtg_rgb_compositor(dk);
+
+    if (x < 0 || y < 0 || b1 - b0 < 12) return;
+    if (mix) gfx_read_rgb(rgb, (UWORD)(w * 3), rp, (UWORD)x, (UWORD)y, (UWORD)w, (UWORD)h);
+    for (i = 0; i < 3; i++) {
+        for (k = 0; k < 2; k++) {
+            LONG dx = vertical ? k * 4 : i * 5, dy = vertical ? i * 5 : k * 4;
+            if (mix) {
+                mix_rect(rgb, w, dx + 1, dy + 1, 2, 2, g_light_ink ? 0 : 255, g_light_ink ? 170 : 220);
+                mix_rect(rgb, w, dx, dy, 2, 2, g_light_ink ? 235 : 90, 225);
+            } else {
+                d_fill_rect(rp, (WORD)(x + dx + 1), (WORD)(y + dy + 1), (WORD)(x + dx + 2), (WORD)(y + dy + 2),
+                            g_light_ink ? dk->pen_shadow : dk->pen_shine);
+                d_fill_rect(rp, (WORD)(x + dx), (WORD)(y + dy), (WORD)(x + dx + 1), (WORD)(y + dy + 1),
+                            g_light_ink ? dk->pen_shine : dk->pen_shadow);
+            }
+        }
+    }
+    if (mix) gfx_write_rgb(rgb, (UWORD)(w * 3), rp, (UWORD)x, (UWORD)y, (UWORD)w, (UWORD)h);
+}
+
+/* One pixel wide, two thirds of the height, the Dock seen through it. */
+static void draw_sep_faint(McDock *dk, struct RastPort *rp, BOOL vertical, WORD a, WORD b0, WORD b1) {
+    static UBYTE rgb[256 * 3];
+    LONG len = (b1 - b0 + 1) * 2 / 3, at, w, h, x, y;
+
+    if (len > 256) len = 256;
+    if (len < 2) return;
+    at = b0 + (b1 - b0 + 1 - len) / 2;
+    if (!uses_rtg_rgb_compositor(dk)) {
+        SetAPen(rp, g_light_ink ? dk->pen_shine : dk->pen_shadow);
+        if (vertical) { Move(rp, a, (WORD)at); Draw(rp, a, (WORD)(at + len - 1)); }
+        else          { Move(rp, (WORD)at, a); Draw(rp, (WORD)(at + len - 1), a); }
+        return;
+    }
+    x = vertical ? a : at; y = vertical ? at : a;
+    w = vertical ? 1 : len; h = vertical ? len : 1;
+    gfx_read_rgb(rgb, (UWORD)(w * 3), rp, (UWORD)x, (UWORD)y, (UWORD)w, (UWORD)h);
+    mix_rect(rgb, w, 0, 0, w, h, g_light_ink ? 255 : 0, g_light_ink ? 80 : 60);
+    gfx_write_rgb(rgb, (UWORD)(w * 3), rp, (UWORD)x, (UWORD)y, (UWORD)w, (UWORD)h);
+}
+
+/* Is there no other separator before this one? */
+static BOOL sep_is_first(const McDock *dk, BOOL vertical, WORD a) {
+    int i;
+    for (i = 0; i < dk->num_dhits; i++) {
+        const DockHit *h = &dk->dhits[i];
+        if ((h->kind == DHIT_SEPARATOR ||
+             (h->kind == DHIT_WIN_ITEM && h->index < dk->group_count && dk->groups[h->index].is_separator)) &&
+            (vertical ? h->x1 : h->y1) < a) return FALSE;
+    }
+    return TRUE;
+}
+
 static void draw_separator(McDock *dk, struct RastPort *rp, BOOL vertical, WORD a, WORD b0, WORD b1) {
     UBYTE style = dk->cfg->dock_sep_style;
+    if (style == MC_SEP_GRIPLINE) style = sep_is_first(dk, vertical, a) ? MC_SEP_GRIP : MC_SEP_FAINT;
+    if (style == MC_SEP_GRIP)  { draw_sep_grip(dk, rp, vertical, a, b0, b1); return; }
+    if (style == MC_SEP_FAINT) { draw_sep_faint(dk, rp, vertical, a, b0, b1); return; }
     if (style == MC_SEP_NONE) return;
     if (style == MC_SEP_IMAGE && dk->sep_argb && uses_rtg_rgb_compositor(dk)) {
         draw_sep_image(dk, rp, vertical, a, b0, b1);
@@ -2857,12 +2934,11 @@ static void fetch_group_icon(McDock *dk, McDockGroup *g, UWORD icon_sz, McCached
     icon_cache_set_selected(selected);
     if (g->is_separator) {
         memset(out, 0, sizeof(*out));
-    } else if (g->is_mc_icon && gfx_is_rtg_truecolor(dk->scr->RastPort.BitMap)) {
+    } else if (g->is_mc_icon) {
         dk->ops_icon.builtin_ops = TRUE;
+        dk->ops_icon.owner = &dk->plugs;
         dk->ops_icon.selected = selected;
         dplug_icon(&dk->ops_icon, icon_sz, (BOOL)!dk->cfg->dock_transparent_icons, dk->scr, dk->pen_bg, out);
-    } else if (g->is_mc_icon) {
-        icon_cache_get_by_path_sized("PROGDIR:Amigravity", dk->scr, dk->dri, dk->pen_bg, icon_sz, out);
     } else if (g->is_subdock) {
         McSubDock *sd = find_subdock(dk, g->subdock_id);
         const char *ipath = (sd && sd->icon_path[0]) ? sd->icon_path : "ENV:Sys/def_drawer";
@@ -2871,7 +2947,7 @@ static void fetch_group_icon(McDock *dk, McDockGroup *g, UWORD icon_sz, McCached
         icon_cache_set_picture(FALSE);
     } else if (g->is_pinned && dk->pinned[g->pinned_idx].is_plugin && !dk->pinned[g->pinned_idx].x.icon[0]) {
         McDockPlug *pl = dplug_get(&dk->plugs, dk->pinned[g->pinned_idx].path);
-        if (pl && gfx_is_rtg_truecolor(dk->scr->RastPort.BitMap)) {
+        if (pl) {
             dplug_icon(pl, icon_sz, (BOOL)!dk->cfg->dock_transparent_icons, dk->scr, dk->pen_bg, out);
         } else {
             memset(out, 0, sizeof(*out));
@@ -2923,16 +2999,31 @@ static WORD icon_margin(const McDock *dk, WORD isz) {
     return (WORD)(5 + isz / 6 + (e > 0 ? e : 0));
 }
 
+/* Names under the icons: whether there is room for them at all, and whether this one
+ * is shown. An icon without its name sits in the middle. */
+static BOOL label_room(const McDock *dk) {
+    int i;
+    if (dk->cfg->dock_show_labels) return TRUE;
+    for (i = 0; i < dk->pinned_count; i++) if (dk->pinned[i].x.caption == MC_CAPTION_SHOW) return TRUE;
+    return FALSE;
+}
+
+static BOOL shows_label(const McDock *dk, const McDockGroup *g) {
+    UBYTE c = (g->is_pinned && g->pinned_idx >= 0 && g->pinned_idx < dk->pinned_count)
+              ? dk->pinned[g->pinned_idx].x.caption : MC_CAPTION_COMMON;
+    return (BOOL)(c == MC_CAPTION_COMMON ? dk->cfg->dock_show_labels : c == MC_CAPTION_SHOW);
+}
+
 /* Where the running mark starts under an icon. */
-static WORD mark_top(const McDock *dk, WORD iy, WORD isz) {
-    if (dk->cfg->dock_show_labels) return (WORD)(iy + isz + 2);
+static WORD mark_top(const McDock *dk, WORD iy, WORD isz, BOOL label) {
+    if (label) return (WORD)(iy + isz + 2);
     return (WORD)(iy + isz + (icon_margin(dk, isz) - 5) / 2);
 }
 
 /* Without labels the icon sits in the middle of its tile and the running mark goes
  * into the margin below it; with labels the mark and the text are below. */
-static WORD row_icon_y(const McDock *dk, WORD H, WORD isz) {
-    WORD y = dk->cfg->dock_show_labels ? (WORD)(5 + dock_pad_px(dk) + tile_extra(dk))
+static WORD row_icon_y(const McDock *dk, WORD H, WORD isz, BOOL label) {
+    WORD y = label ? (WORD)(5 + dock_pad_px(dk) + tile_extra(dk))
                                        : (WORD)((H - isz) / 2);
     if (dk->cfg->dock_bg_mode == MC_BG_SKIN && dk->skin_argb) {
         y = (WORD)(y - dk->cfg->dock_skin_lift);
@@ -2942,8 +3033,8 @@ static WORD row_icon_y(const McDock *dk, WORD H, WORD isz) {
     return y;
 }
 
-static WORD column_icon_y(const McDock *dk, WORD ty0, WORD tile_h, WORD isz) {
-    if (!dk->cfg->dock_show_labels) return (WORD)(ty0 + (tile_h - 2 - isz) / 2);
+static WORD column_icon_y(const McDock *dk, WORD ty0, WORD tile_h, WORD isz, BOOL label) {
+    if (!label) return (WORD)(ty0 + (tile_h - 2 - isz) / 2);
     return (WORD)(ty0 + 3 + tile_extra(dk));
 }
 
@@ -3014,7 +3105,7 @@ void dock_forget_folded(int id) {
 static WORD row_tile_w(const McDock *dk, WORD isz) {
     WORD w = (WORD)(isz + 2 * (WORD)dk->cfg->dock_tile_pad + (WORD)dk->cfg->dock_spacing);
     WORD min_w;
-    if (dk->cfg->dock_show_labels) {
+    if (label_room(dk)) {
         w = (WORD)(w + 8);
         min_w = 38;              /* room for a few letters */
     } else {
@@ -3028,7 +3119,7 @@ static WORD row_tile_w(const McDock *dk, WORD isz) {
 static WORD column_tile_h(const McDock *dk, WORD isz, WORD tx_h) {
     WORD space = (WORD)((WORD)dk->cfg->dock_spacing - 8);
     WORD h, min_h;
-    if (dk->cfg->dock_show_labels) {
+    if (label_room(dk)) {
         h = (WORD)(isz + tx_h + 12 + 2 * (WORD)dk->cfg->dock_tile_pad + space);
         min_h = (WORD)(isz + tx_h + 8);
     } else {
@@ -3074,7 +3165,7 @@ static void compute_dock_geometry(McDock *dk, struct Screen *scr, int n_items,
     if (dk->cfg->dock_pos == MC_DOCK_BOTTOM) {
         if (dk->cfg->dock_style == MC_DOCK_MACOS) {
             WORD tile_w = row_tile_w(dk, (WORD)isz);
-            dh = (WORD)(isz + (dk->cfg->dock_show_labels ? (tx_h + 14 + 2 * (WORD)dk->cfg->dock_tile_pad)
+            dh = (WORD)(isz + (label_room(dk) ? (tx_h + 14 + 2 * (WORD)dk->cfg->dock_tile_pad)
                                                           : 2 * icon_margin(dk, (WORD)isz)) + 2 * pad);
             dw = (WORD)(icons_n * tile_w + sep_w + (has_sep ? 12 : 0) + 14 + 2 * pad);
             if (n_items == 0 && dw < 220) dw = 220;
@@ -3104,7 +3195,7 @@ static void compute_dock_geometry(McDock *dk, struct Screen *scr, int n_items,
         WORD avail_h = (WORD)(sh - bar_top - 8);
         if (dk->cfg->dock_style == MC_DOCK_MACOS) {
             WORD tile_h = column_tile_h(dk, (WORD)isz, tx_h);
-            dw = (WORD)(isz + (dk->cfg->dock_show_labels ? 32 : 16) + 2 * tile_extra(dk) + 2 * pad);
+            dw = (WORD)(isz + (label_room(dk) ? 32 : 16) + 2 * tile_extra(dk) + 2 * pad);
             if (dw < 48) dw = 48;
             dh = (WORD)(icons_n * tile_h + sep_w + (has_sep ? 12 : 0) + 12 + 2 * pad);
             if (n_items == 0 && dh < 90) dh = 90;
@@ -3387,7 +3478,7 @@ static ULONG item_look(McDock *dk, McDockGroup *g, const McCachedIcon *ic, const
 }
 
 static const char *item_label(const McDock *dk, const McDockGroup *g) {
-    if (g->is_separator) return "";
+    if (g->is_separator || !shows_label(dk, g)) return "";
     return (g->is_pinned || g->count > 1) ? g->display_name : dk->wins.items[g->rep_idx].title;
 }
 
@@ -3422,6 +3513,11 @@ static BOOL draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
     use_rgb = uses_rtg_rgb_compositor(dk);
     light_txt = text_should_be_light_p(dk, &bgp);
     txt_pen = light_txt ? (ULONG)dk->pen_shine : (ULONG)dk->pen_text;
+    g_light_ink = light_txt;
+    dplug_set_ink(&dk->plugs, dk->cfg->dock_label_custom_color
+                  ? 0xFF000000UL | ((ULONG)dk->cfg->dock_label_r << 16) | ((ULONG)dk->cfg->dock_label_g << 8) |
+                    dk->cfg->dock_label_b
+                  : light_txt ? 0xFFFFFFFFUL : 0xFF101418UL);
 
     clear_dhits(dk);
     memset(g_dock_cached, 0, sizeof(McCachedIcon) * (ULONG)(n > 0 ? n : 1));
@@ -3492,7 +3588,7 @@ static BOOL draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
                 for (i = 0; i < max_items; i++) {
                     McDockGroup *g = &dk->groups[i];
                     BOOL is_moving = (g->is_pinned &&
-                                      ((dk->drag_active && g->pinned_idx == dk->drag_pinned_idx) ||
+                                      ((dk->drag_active && (g->pinned_idx == dk->drag_pinned_idx || g->pinned_idx == dk->trash_pidx)) ||
                                        (dk->move_pick_active && g->pinned_idx == dk->move_pinned_idx)));
                     if (!g->is_separator) fetch_group_icon(dk, g, isz, &cached[i]);
                     look[i] = item_look(dk, g, &cached[i], item_label(dk, g), is_moving);
@@ -3542,7 +3638,7 @@ static BOOL draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
                     McDockGroup *g = &dk->groups[i];
                     WORD tx0, tx1, ty0, ty1, ix, iy;
                     BOOL is_moving = (g->is_pinned &&
-                                      ((dk->drag_active && g->pinned_idx == dk->drag_pinned_idx) ||
+                                      ((dk->drag_active && (g->pinned_idx == dk->drag_pinned_idx || g->pinned_idx == dk->trash_pidx)) ||
                                        (dk->move_pick_active && g->pinned_idx == dk->move_pinned_idx)));
 
                     if (show_sep && i == pin_vis) {
@@ -3564,10 +3660,10 @@ static BOOL draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
 
                     tx0 = cur_x;
                     tx1 = (WORD)(tx0 + tile_w - 3);
-                    ty0 = (WORD)((dk->cfg->dock_show_labels ? 3 : 2) + pad);
-                    ty1 = (WORD)(H - (dk->cfg->dock_show_labels ? 4 : 3) - pad);
+                    ty0 = (WORD)((label_room(dk) ? 3 : 2) + pad);
+                    ty1 = (WORD)(H - (label_room(dk) ? 4 : 3) - pad);
                     ix = (WORD)(tx0 + (tile_w - 3 - (WORD)isz) / 2);
-                    iy = row_icon_y(dk, H, (WORD)isz);
+                    iy = row_icon_y(dk, H, (WORD)isz, shows_label(dk, g));
 
                     add_dhit(dk, tx0, ty0, tx1, ty1, DHIT_WIN_ITEM, (WORD)i);
                     if (!fresh[i]) {
@@ -3621,7 +3717,7 @@ static BOOL draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
                     WORD tx0, tx1, ty0, ty1, ix, iy, dot_x, dot_y, lbl_y;
                     const char *short_lbl;
                     BOOL is_moving = (g->is_pinned &&
-                                      ((dk->drag_active && g->pinned_idx == dk->drag_pinned_idx) ||
+                                      ((dk->drag_active && (g->pinned_idx == dk->drag_pinned_idx || g->pinned_idx == dk->trash_pidx)) ||
                                        (dk->move_pick_active && g->pinned_idx == dk->move_pinned_idx)));
                     BOOL is_launching = (g->is_pinned && dk->launching_active &&
                                          g->pinned_idx == dk->launching_pinned_idx);
@@ -3645,12 +3741,12 @@ static BOOL draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
 
                     tx0 = cur_x;
                     tx1 = (WORD)(tx0 + tile_w - 3);
-                    ty0 = (WORD)((dk->cfg->dock_show_labels ? 3 : 2) + pad);
-                    ty1 = (WORD)(H - (dk->cfg->dock_show_labels ? 4 : 3) - pad);
+                    ty0 = (WORD)((label_room(dk) ? 3 : 2) + pad);
+                    ty1 = (WORD)(H - (label_room(dk) ? 4 : 3) - pad);
                     ix = (WORD)(tx0 + (tile_w - 3 - (WORD)isz) / 2);
-                    iy = row_icon_y(dk, H, (WORD)isz);
+                    iy = row_icon_y(dk, H, (WORD)isz, shows_label(dk, g));
                     dot_x = (WORD)(tx0 + (tile_w - 3) / 2);
-                    dot_y = mark_top(dk, iy, (WORD)isz);
+                    dot_y = mark_top(dk, iy, (WORD)isz, shows_label(dk, g));
                     lbl_y = label_base_y(dk, rp, ty1);
                     short_lbl = (g->is_pinned || g->count > 1)
                                 ? g->display_name
@@ -3678,7 +3774,7 @@ static BOOL draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
                     draw_running_dots(dk, rp, dot_x, dot_y,
                                       indicator_count(g),
                                       g->is_active, is_launching, dk->launch_phase);
-                    if (dk->cfg->dock_show_labels) {
+                    if (shows_label(dk, g)) {
                         d_text_icon_label(dk, rp, (WORD)(tx0 + 3), lbl_y, short_lbl, (WORD)(tile_w - 8), txt_pen);
                     }
 
@@ -3705,7 +3801,7 @@ static BOOL draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
                     McDockGroup *g = &dk->groups[i];
                     WORD x1, y0, y1, iy;
                     BOOL is_moving = (g->is_pinned &&
-                                      ((dk->drag_active && g->pinned_idx == dk->drag_pinned_idx) ||
+                                      ((dk->drag_active && (g->pinned_idx == dk->drag_pinned_idx || g->pinned_idx == dk->trash_pidx)) ||
                                        (dk->move_pick_active && g->pinned_idx == dk->move_pinned_idx)));
                     if (pin_vis > 0 && i == pin_vis) {
                         px = (WORD)(px + 10);
@@ -3743,7 +3839,7 @@ static BOOL draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
                     char lbl[64];
                     WORD x1, y0, y1, iy, base_y;
                     BOOL is_moving = (g->is_pinned &&
-                                      ((dk->drag_active && g->pinned_idx == dk->drag_pinned_idx) ||
+                                      ((dk->drag_active && (g->pinned_idx == dk->drag_pinned_idx || g->pinned_idx == dk->trash_pidx)) ||
                                        (dk->move_pick_active && g->pinned_idx == dk->move_pinned_idx)));
 
                     if (pin_vis > 0 && i == pin_vis) {
@@ -3812,7 +3908,7 @@ static BOOL draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
                     McDockGroup *g = &dk->groups[i];
                     WORD tx0 = (WORD)(4 + pad), tx1 = (WORD)(W - 5 - pad), ty0, ty1, ix, iy;
                     BOOL is_moving = (g->is_pinned &&
-                                      ((dk->drag_active && g->pinned_idx == dk->drag_pinned_idx) ||
+                                      ((dk->drag_active && (g->pinned_idx == dk->drag_pinned_idx || g->pinned_idx == dk->trash_pidx)) ||
                                        (dk->move_pick_active && g->pinned_idx == dk->move_pinned_idx)));
                     if (pin_vis > 0 && i == pin_vis) {
                         add_dhit(dk, (WORD)(2 + pad), cy, (WORD)(W - 3 - pad), (WORD)(cy + 9), DHIT_SEPARATOR, 0);
@@ -3830,7 +3926,7 @@ static BOOL draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
                     ty0 = cy;
                     ty1 = (WORD)(cy + tile_h - 3);
                     ix = (WORD)(tx0 + (tx1 - tx0 + 1 - (WORD)isz) / 2);
-                    iy = column_icon_y(dk, ty0, tile_h, (WORD)isz);
+                    iy = column_icon_y(dk, ty0, tile_h, (WORD)isz, shows_label(dk, g));
                     add_dhit(dk, tx0, ty0, tx1, ty1, DHIT_WIN_ITEM, (WORD)i);
                     fetch_group_icon(dk, g, isz, &cached[i]);
                     shade_tile(dk, W, H, tx0, ty0, tx1, ty1, is_moving,
@@ -3852,7 +3948,7 @@ static BOOL draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
                     WORD tx0 = (WORD)(4 + pad), tx1 = (WORD)(W - 5 - pad), ty0, ty1, ix, iy, dot_x, dot_y, lbl_y;
                     const char *short_lbl;
                     BOOL is_moving = (g->is_pinned &&
-                                      ((dk->drag_active && g->pinned_idx == dk->drag_pinned_idx) ||
+                                      ((dk->drag_active && (g->pinned_idx == dk->drag_pinned_idx || g->pinned_idx == dk->trash_pidx)) ||
                                        (dk->move_pick_active && g->pinned_idx == dk->move_pinned_idx)));
                     BOOL is_launching = (g->is_pinned && dk->launching_active &&
                                          g->pinned_idx == dk->launching_pinned_idx);
@@ -3875,10 +3971,10 @@ static BOOL draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
                     ty0 = y;
                     ty1 = (WORD)(y + tile_h - 3);
                     ix = (WORD)(tx0 + (tx1 - tx0 + 1 - (WORD)isz) / 2);
-                    iy = column_icon_y(dk, ty0, tile_h, (WORD)isz);
+                    iy = column_icon_y(dk, ty0, tile_h, (WORD)isz, shows_label(dk, g));
                     dot_x = (WORD)(tx0 + (tx1 - tx0 + 1) / 2);
-                    dot_y = mark_top(dk, iy, (WORD)isz);
-                    if (!dk->cfg->dock_show_labels && dot_y > ty0 + tile_h - 4) dot_y = (WORD)(ty0 + tile_h - 4);
+                    dot_y = mark_top(dk, iy, (WORD)isz, shows_label(dk, g));
+                    if (!shows_label(dk, g) && dot_y > ty0 + tile_h - 4) dot_y = (WORD)(ty0 + tile_h - 4);
                     lbl_y = (WORD)(label_base_y(dk, rp, ty1) - 1);
                     short_lbl = (g->is_pinned || g->count > 1)
                                 ? g->display_name
@@ -3911,7 +4007,7 @@ static BOOL draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
                     draw_running_dots(dk, rp, dot_x, dot_y,
                                       indicator_count(g),
                                       g->is_active, is_launching, dk->launch_phase);
-                    if (dk->cfg->dock_show_labels) {
+                    if (shows_label(dk, g)) {
                         d_text_icon_label(dk, rp, (WORD)(tx0 + 3), lbl_y, short_lbl, (WORD)(tx1 - tx0 - 5), txt_pen);
                     }
 
@@ -3930,7 +4026,7 @@ static BOOL draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
                     McDockGroup *g = &dk->groups[i];
                     WORD x0 = (WORD)(5 + pad), x1 = (WORD)(W - 6 - pad), y1, iy;
                     BOOL is_moving = (g->is_pinned &&
-                                      ((dk->drag_active && g->pinned_idx == dk->drag_pinned_idx) ||
+                                      ((dk->drag_active && (g->pinned_idx == dk->drag_pinned_idx || g->pinned_idx == dk->trash_pidx)) ||
                                        (dk->move_pick_active && g->pinned_idx == dk->move_pinned_idx)));
                     if (pin_vis > 0 && i == pin_vis) {
                         py = (WORD)(py + 9);
@@ -3964,7 +4060,7 @@ static BOOL draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
                     char lbl[64];
                     WORD x0 = (WORD)(5 + pad), x1 = (WORD)(W - 6 - pad), y1, iy, base_y;
                     BOOL is_moving = (g->is_pinned &&
-                                      ((dk->drag_active && g->pinned_idx == dk->drag_pinned_idx) ||
+                                      ((dk->drag_active && (g->pinned_idx == dk->drag_pinned_idx || g->pinned_idx == dk->trash_pidx)) ||
                                        (dk->move_pick_active && g->pinned_idx == dk->move_pinned_idx)));
 
                     if (pin_vis > 0 && i == pin_vis) {
@@ -4459,8 +4555,65 @@ static void open_subdock_at(McDock *dk, UBYTE id, WORD anchor_sx, WORD anchor_sy
 static void close_edge_strip(McDock *dk);
 struct McMorphItem;
 static void dock_items_changed(McDock *dk);
+static BOOL pinned_insert_at(McDock *dk, const char *raw_path, int at);
 static BOOL dock_morph(McDock *dk, const struct McMorphItem *old_it, int old_n, BOOL fresh);
 static void fl_close(McDock *dk);
+
+static McDock *g_dock_by_id[MC_MAX_EXTRA_DOCKS + 1];
+
+McDock *dock_by_id(int id) {
+    return (id >= 0 && id <= MC_MAX_EXTRA_DOCKS) ? g_dock_by_id[id] : NULL;
+}
+
+static int plugin_pin(const McDock *dk, const char *file) {
+    int i;
+    for (i = 0; i < dk->pinned_count; i++) {
+        if (dk->pinned[i].is_plugin && rt_stricmp(dock_basename(dk->pinned[i].path), file) == 0) return i;
+    }
+    return -1;
+}
+
+BOOL dock_has_plugin(const McDock *dk, const char *file) {
+    return (BOOL)(plugin_pin(dk, file) >= 0);
+}
+
+/* What was switched off comes back where it was, with its settings, as long as the
+ * program runs. */
+void dock_set_plugin(McDock *dk, const char *file, BOOL on) {
+    static struct { McPinnedApp item; UBYTE dock, at; } gone[MC_MAX_DOCK_PLUGINS];
+    static int next;
+    int at = plugin_pin(dk, file), i;
+
+    if ((at >= 0) == (on != 0)) return;
+    if (!on) {
+        for (i = 0; i < MC_MAX_DOCK_PLUGINS; i++) {
+            if (gone[i].item.path[0] && gone[i].dock == dk->dock_id &&
+                rt_stricmp(gone[i].item.path, dk->pinned[at].path) == 0) break;
+        }
+        if (i == MC_MAX_DOCK_PLUGINS) { i = next; next = (next + 1) % MC_MAX_DOCK_PLUGINS; }
+        gone[i].item = dk->pinned[at];
+        gone[i].dock = dk->dock_id;
+        gone[i].at = (UBYTE)at;
+        pinned_remove(dk, at);
+    } else {
+        char path[160];
+        int before = dk->pinned_count;
+        rt_strncpy(path, "PROGDIR:Plugins/", sizeof(path));
+        rt_strcat_safe(path, file, sizeof(path));
+        for (i = 0; i < MC_MAX_DOCK_PLUGINS; i++) {
+            if (gone[i].item.path[0] && gone[i].dock == dk->dock_id &&
+                rt_stricmp(dock_basename(gone[i].item.path), file) == 0) break;
+        }
+        if (i < MC_MAX_DOCK_PLUGINS) rt_strncpy(path, gone[i].item.path, sizeof(path));
+        pinned_insert_at(dk, path, i < MC_MAX_DOCK_PLUGINS ? gone[i].at : before);
+        if (dk->pinned_count == before + 1 && i < MC_MAX_DOCK_PLUGINS) {
+            dk->pinned[gone[i].at < before ? gone[i].at : before] = gone[i].item;
+            gone[i].item.path[0] = '\0';
+        }
+        pinned_save(dk);
+    }
+    dock_items_changed(dk);
+}
 
 void dock_init(McDock *dk, McConfig *cfg, struct MsgPort *app_port, UBYTE id, WORD x, WORD y) {
     memset(dk, 0, sizeof(*dk));
@@ -4478,6 +4631,8 @@ void dock_init(McDock *dk, McConfig *cfg, struct MsgPort *app_port, UBYTE id, WO
     dk->tt_dock_idx = -1;
     dk->fh_idx = -1;
     dk->drop_mark_idx = -1;
+    dk->trash_pidx = -1;
+    if (id < MC_MAX_EXTRA_DOCKS + 1) g_dock_by_id[id] = dk;
     popup_menu_init(&dk->popup);
     if (!id) app_ctl_init();
     pinned_load(dk);
@@ -4485,6 +4640,7 @@ void dock_init(McDock *dk, McConfig *cfg, struct MsgPort *app_port, UBYTE id, WO
 }
 
 void dock_shutdown(McDock *dk) {
+    if (dk->dock_id <= MC_MAX_EXTRA_DOCKS && g_dock_by_id[dk->dock_id] == dk) g_dock_by_id[dk->dock_id] = NULL;
     close_edge_strip(dk);
     fl_close(dk);
     close_tooltip(dk);
@@ -5338,7 +5494,25 @@ static BOOL dock_morph(McDock *dk, const McMorphItem *old_it, int old_n, BOOL fr
 }
 
 /* A program was kept in the Dock or removed from it: show that without reopening. */
+/* Plugins that have left the Dock end: they may have been at work all the time. */
+static void drop_unused_plugins(McDock *dk) {
+    int i, k;
+    for (i = dk->plugs.count - 1; i >= 0; i--) {
+        for (k = 0; k < dk->pinned_count; k++) {
+            if (dk->pinned[k].is_plugin && rt_stricmp(dk->pinned[k].path, dk->plugs.slot[i].path) == 0) break;
+        }
+        if (k == dk->pinned_count) dplug_unload(&dk->plugs, i);
+    }
+}
+
+static void items_changed(McDock *dk);
+
 static void dock_items_changed(McDock *dk) {
+    items_changed(dk);
+    drop_unused_plugins(dk);
+}
+
+static void items_changed(McDock *dk) {
     if (dk->is_open && dk->win && dk->cfg->dock_enabled) {
         int n = morph_snapshot(dk, g_morph_old);
         rebuild_dock_groups(dk);
@@ -5594,6 +5768,8 @@ static void render_hover_preview(McDock *dk) {
     }
 }
 
+static char g_tip[64];       /* what the text tooltip says */
+
 static void open_tooltip_for_hit(McDock *dk, const DockHit *hb) {
     const McDockGroup *g;
     char text[64];
@@ -5756,7 +5932,11 @@ static void open_tooltip_for_hit(McDock *dk, const DockHit *hb) {
         McDockPlug *pl = dplug_get(&dk->plugs, dk->pinned[g->pinned_idx].path);
         if (pl) dplug_text(pl, text, sizeof(text));
     }
-    if (!text[0]) return;
+    if (!text[0]) {
+        if (old_tt) rt_close_window(old_tt);
+        return;
+    }
+    rt_strncpy(g_tip, text, sizeof(g_tip));
 
     InitRastPort(&meas);
     if (font) SetFont(&meas, font);
@@ -6067,7 +6247,9 @@ void dock_tick(McDock *dk, struct Window *ov_win, struct Window *prefs_win) {
                     into_target = TRUE;
                 } else if (hg->is_pinned && hg->pinned_idx >= 0 &&
                            hg->pinned_idx < dk->pinned_count &&
-                           dk->pinned[hg->pinned_idx].x.drop_mode != MC_DROP_ADD) {
+                           (dk->pinned[hg->pinned_idx].is_plugin
+                            ? dplug_takes(dplug_get(&dk->plugs, dk->pinned[hg->pinned_idx].path))
+                            : dk->pinned[hg->pinned_idx].x.drop_mode != MC_DROP_ADD)) {
                     into_target = TRUE;
                 }
             }
@@ -6211,6 +6393,13 @@ static BOOL draw_live_icon(McDock *dk, McDockPlug *p) {
     return TRUE;
 }
 
+/* Drawers and files a plugin wants to be opened. */
+static void plug_opens(McDockPlug *p) {
+    char path[200];
+    int i;
+    for (i = 0; i < 8 && dplug_open(p, path, sizeof(path)); i++) item_run(path);
+}
+
 BOOL dock_pointer_near(const McDock *dk) {
     BOOL near = FALSE;
     ULONG lock;
@@ -6242,6 +6431,33 @@ BOOL dock_wants_live(const McDock *dk) {
     return dplug_awake(&dk->plugs);
 }
 
+/* The words of a plugin may change while they are being read: a countdown. */
+static void refresh_tip(McDock *dk, ULONG ms) {
+    static ULONG since;
+    char text[64];
+    const McDockGroup *g;
+    McDockPlug *pl;
+    int i;
+
+    since += ms;
+    if (since < 500) return;
+    since = 0;
+    if (!dk->tt_win || dk->tt_is_preview || dk->tt_dock_idx < 0 || dk->tt_dock_idx >= dk->group_count) return;
+    g = &dk->groups[dk->tt_dock_idx];
+    if (!g->is_pinned || g->count || !dk->pinned[g->pinned_idx].is_plugin || dk->pinned[g->pinned_idx].x.label[0]) return;
+    pl = dplug_get(&dk->plugs, dk->pinned[g->pinned_idx].path);
+    if (!pl) return;
+    text[0] = '\0';
+    dplug_text(pl, text, sizeof(text));
+    if (!text[0] || rt_strcmp(text, g_tip) == 0) return;
+    for (i = 0; i < dk->num_dhits; i++) {
+        if (dk->dhits[i].kind != DHIT_WIN_ITEM || dk->dhits[i].index != dk->tt_dock_idx) continue;
+        dk->tt_dock_idx = -1;                    /* anew */
+        open_tooltip_for_hit(dk, &dk->dhits[i]);
+        break;
+    }
+}
+
 /* The plugins with moving pictures. ms: since the last call. The caller has seen that
  * the layers are free. */
 void dock_live(McDock *dk, ULONG ms) {
@@ -6263,6 +6479,8 @@ void dock_live(McDock *dk, ULONG ms) {
         UnlockIBase(lock);
     }
     dplug_live(&dk->plugs, ms, &f, shown ? dk->win->LeftEdge : 0, shown ? dk->win->TopEdge : 0);
+    for (i = 0; i < dk->plugs.count; i++) plug_opens(&dk->plugs.slot[i]);
+    if (shown) refresh_tip(dk, ms);
     if (dk->live_ms < 1000) dk->live_ms = (UWORD)(dk->live_ms + ms);
     /* the picture waits while the Dock is being changed */
     if (!shown || dk->win_drag || dk->win_follow || dk->drag_active || dk->move_pick_active ||
@@ -6408,8 +6626,33 @@ static BOOL pinned_insert_at(McDock *dk, const char *raw_path, int at) {
     return FALSE;
 }
 
+/* The trashcan under the mouse that would take the dragged icon out of the Dock. Its
+ * edges are left out: there the icon goes past it. Groups and Ops have their menus. */
+static int trash_at(McDock *dk, int pidx, WORD mx, WORD my) {
+    const DockHit *hb = find_dhit(dk, mx, my);
+    const McDockGroup *g;
+    WORD a0, a1, at, edge;
+
+    if (pidx < 0 || pidx >= dk->pinned_count || dk->pinned[pidx].is_mc_icon || dk->pinned[pidx].is_subdock) return -1;
+    if (!hb || hb->kind != DHIT_WIN_ITEM || hb->index < 0 || hb->index >= dk->group_count) return -1;
+    g = &dk->groups[hb->index];
+    if (!g->is_pinned || g->pinned_idx == pidx || !dk->pinned[g->pinned_idx].is_plugin) return -1;
+    a0 = (dk->cfg->dock_pos == MC_DOCK_BOTTOM) ? hb->x0 : hb->y0;
+    a1 = (dk->cfg->dock_pos == MC_DOCK_BOTTOM) ? hb->x1 : hb->y1;
+    at = (dk->cfg->dock_pos == MC_DOCK_BOTTOM) ? mx : my;
+    edge = (WORD)((a1 - a0) / 7);
+    if (at < a0 + edge || at > a1 - edge) return -1;
+    return dplug_is_trash(dplug_get(&dk->plugs, dk->pinned[g->pinned_idx].path)) ? g->pinned_idx : -1;
+}
+
 static void handle_drag_motion(McDock *dk, int tracked_pidx, WORD mx, WORD my) {
     const DockHit *hb = find_dhit(dk, mx, my);
+    int trash = dk->drag_active ? trash_at(dk, tracked_pidx, mx, my) : -1;
+    if (trash != dk->trash_pidx) {
+        dk->trash_pidx = trash;
+        render_dock(dk);
+    }
+    if (trash >= 0) return;
     if (hb && hb->kind == DHIT_WIN_ITEM && hb->index >= 0 && hb->index < dk->group_count) {
         McDockGroup *tg = &dk->groups[hb->index];
         if (tg->is_pinned && tg->pinned_idx != tracked_pidx) {
@@ -6419,6 +6662,11 @@ static void handle_drag_motion(McDock *dk, int tracked_pidx, WORD mx, WORD my) {
             WORD cur = (dk->cfg->dock_pos == MC_DOCK_BOTTOM) ? mx : my;
             int step = (tg->pinned_idx > tracked_pidx) ? 1 : -1;
             WORD near = dk->pinned[tracked_pidx].is_separator ? 0 : 8;
+            if (dk->drag_active && !dk->pinned[tracked_pidx].is_mc_icon && !dk->pinned[tracked_pidx].is_subdock &&
+                dk->pinned[tg->pinned_idx].is_plugin &&
+                dplug_is_trash(dplug_get(&dk->plugs, dk->pinned[tg->pinned_idx].path))) {
+                near = (WORD)(-((dk->cfg->dock_pos == MC_DOCK_BOTTOM ? hb->x1 - hb->x0 : hb->y1 - hb->y0) / 3));
+            }
             if ((step > 0 && cur >= center - near) || (step < 0 && cur <= center + near)) {
                 pinned_swap(dk, tracked_pidx, tg->pinned_idx);
                 rebuild_dock_groups(dk);
@@ -6745,6 +6993,8 @@ void dock_handle_folder_events(McDock *dk) {
     }
 }
 
+static void dock_menu_at(McDock *dk, WORD mx, WORD my);
+
 static void trigger_dock_item(McDock *dk, int dock_idx, WORD win_mx, WORD win_my, McDockActions *act) {
     const McDockGroup *g;
     if (dock_idx < 0 || dock_idx >= dk->group_count) return;
@@ -6770,6 +7020,11 @@ static void trigger_dock_item(McDock *dk, int dock_idx, WORD win_mx, WORD win_my
             return;
         }
         if (r == MCDOCK_CLICK_REDRAW) render_dock(dk);
+        if (r == MCDOCK_CLICK_MENU) {
+            dock_menu_at(dk, win_mx, win_my);
+            return;
+        }
+        if (pl) plug_opens(pl);
         if (r != MCDOCK_CLICK_OPEN || !plugin_open(p)[0]) return;
         if (g->count == 0) {
             dk->launching_active = TRUE;
@@ -7071,6 +7326,7 @@ BOOL dock_handle_events(McDock *dk, McDockActions *out_actions) {
                 if (dy < 0) dy = (WORD)(-dy);
                 if (dx >= 6 || dy >= 6) {
                     dk->drag_active = TRUE;
+                    dk->trash_pidx = -1;
                     close_tooltip(dk);
                     apply_move_cursor(dk);
                     render_dock(dk);
@@ -7153,12 +7409,18 @@ BOOL dock_handle_events(McDock *dk, McDockActions *out_actions) {
                 }
                 if (dk->lmb_down) {
                     BOOL was_drag = dk->drag_active;
-                    int pidx = dk->drag_pinned_idx;
+                    int pidx = dk->drag_pinned_idx, trash = dk->trash_pidx;
                     dk->lmb_down = FALSE;
                     dk->drag_active = FALSE;
                     clear_move_cursor(dk);
 
-                    if (was_drag) {
+                    dk->trash_pidx = -1;
+                    if (was_drag && trash >= 0) {
+                        dk->move_dirty = FALSE;
+                        pinned_remove(dk, pidx);
+                        dock_items_changed(dk);
+                        break;   /* the window may be a new one now */
+                    } else if (was_drag) {
                         if (dk->move_dirty) {
                             dk->move_dirty = FALSE;
                             pinned_save(dk);
@@ -7284,7 +7546,11 @@ BOOL dock_handle_popup_events(McDock *dk, McDockActions *out_actions) {
         if (tidx >= 0 && tidx < dk->group_count && dk->groups[tidx].is_pinned &&
             dk->pinned[dk->groups[tidx].pinned_idx].is_plugin) {
             McDockPlug *pl = dplug_get(&dk->plugs, dk->pinned[dk->groups[tidx].pinned_idx].path);
-            if (pl) dplug_pick(pl, (ULONG)(act - PM_ACT_PLUG_FIRST));
+            if (pl) {
+                dplug_pick(pl, (ULONG)(act - PM_ACT_PLUG_FIRST));
+                render_dock(dk);   /* it may look otherwise now */
+                plug_opens(pl);
+            }
         }
         return TRUE;
     }
@@ -7800,8 +8066,15 @@ void dock_handle_app_messages(McDock *dk) {
 
             if (am->am_ID == 1) {
                 const McPinnedApp *p = item_at(dk, am->am_MouseX, am->am_MouseY);
-                if (p && p->x.drop_mode != MC_DROP_ADD) {
-                    item_drop(p->is_plugin ? p->x.open : p->path, &p->x, am->am_ArgList, am->am_NumArgs);
+                /* a plugin takes the icons itself or not at all */
+                McDockPlug *pl = (p && p->is_plugin) ? dplug_get(&dk->plugs, p->path) : NULL;
+                if (dplug_takes(pl)) {
+                    dplug_drop(pl, am->am_ArgList, am->am_NumArgs);
+                    ReplyMsg((struct Message *)am);
+                    continue;
+                }
+                if (p && !p->is_plugin && p->x.drop_mode != MC_DROP_ADD) {
+                    item_drop(p->path, &p->x, am->am_ArgList, am->am_NumArgs);
                     ReplyMsg((struct Message *)am);
                     continue;
                 }

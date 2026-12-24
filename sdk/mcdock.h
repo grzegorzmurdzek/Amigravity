@@ -2,10 +2,12 @@
 #define MCDOCK_H
 
 /*
- * Amigravity Dock plugins (*.mcdock), API 1 and 2: live, clickable Dock icons.
+ * Amigravity Dock plugins (*.mcdock), API 1 to 3: live, clickable Dock icons.
  * API 2 (Amigravity 1.3) adds pictures that move and entries in the icon's menu:
  * link with sdk/mcdock_entry.S assembled with -DMCDOCK_API=2 and write the three
  * functions marked "API 2" as well. API 1 plugins work as before.
+ * API 3 (Amigravity 1.4) adds icons dropped on the plugin, drawers the Dock opens for
+ * it and the colour of writing on the Dock: -DMCDOCK_API=3 and the two "API 3" functions.
  *
  * A plugin is an ordinary Amiga shared library. It lives in PROGDIR:Plugins/
  * and is added to a Dock with "Dodaj wtyczke..." (or dropped on it). To write
@@ -20,8 +22,9 @@
  */
 
 #include <exec/types.h>
+#include <workbench/startup.h>
 
-#define MCDOCK_API_VERSION 2   /* the newest one; the Dock takes 1 as well */
+#define MCDOCK_API_VERSION 3   /* the newest one; the Dock takes the older ones as well */
 
 /* Library vector offsets (negated), after Open/Close/Expunge/Reserved. */
 #define MCDOCK_LVO_QUERY    30  /* D0 = API version */
@@ -37,11 +40,16 @@
 #define MCDOCK_LVO_MENU     78  /* A0 = instance, A1 = menu */
 #define MCDOCK_LVO_PICK     84  /* A0 = instance, D0 = entry */
 
+/* API 3 only */
+#define MCDOCK_LVO_DROP     90  /* A0 = instance, A1 = drop     -> D0 != 0: taken */
+#define MCDOCK_LVO_OPEN     96  /* A0 = instance, A1 = buffer, D0 = its size -> D0 != 0: open it */
+
 /* What a left click asks Amigravity to do. */
 #define MCDOCK_CLICK_NONE    0
 #define MCDOCK_CLICK_REDRAW  1  /* draw the icon again */
 #define MCDOCK_CLICK_OPEN    2  /* open the program the user attached to the icon */
 #define MCDOCK_CLICK_OPS     3  /* show or hide the window overview */
+#define MCDOCK_CLICK_MENU    4  /* open the menu of the icon (API 3) */
 
 /* Name for a process a plugin starts for its window: the Dock then counts the window as
  * its own and puts no icon for it. (Amigravity 1.3.1 and later) */
@@ -50,6 +58,18 @@
 struct McDockCanvas {
     UBYTE *rgba;   /* size*size pixels, bytes R G B A, premultiplied; all zero */
     UWORD size;    /* the Dock's icon size, about 18..64 */
+    ULONG ink;     /* 1.4 and later: the colour of writing on this Dock, 0xFFRRGGBB;
+                    * for plugins of API 3, which no older Dock loads */
+};
+
+/* API 3: icons dropped on the plugin. With count 0 the Dock only asks whether it takes
+ * any. The locks are gone when the call ends: copy the names.
+ * MCDOCK_DROP_OWN instead of a count: the Dock asks whether an icon of its own, dragged
+ * to the plugin, is to leave the Dock. The file itself stays where it is. */
+#define MCDOCK_DROP_OWN (-1)
+struct McDockDrop {
+    LONG count;
+    const struct WBArg *args;
 };
 
 /* API 2: what the Dock tells a plugin each time it asks for the next picture. */
@@ -74,7 +94,7 @@ struct McDockFrame {
  * clicked or an entry of its menu is chosen; asleep it costs nothing. */
 #define MCDOCK_LIVE_REDRAW 0x10000UL
 
-#define MCDOCK_MENU_MAX 8
+#define MCDOCK_MENU_MAX 10       /* 8 for plugins of API 2 */
 struct McDockMenu {
     UWORD count;
     struct {
@@ -104,6 +124,13 @@ void  mcdock_text(ULONG inst, char *buf, ULONG size);  /* for the hover bubble *
 ULONG mcdock_live(ULONG inst, struct McDockFrame *frame);
 void  mcdock_menu(ULONG inst, struct McDockMenu *menu);   /* fill it in; it comes cleared */
 void  mcdock_pick(ULONG inst, ULONG entry);
+
+/* API 3: */
+ULONG mcdock_drop(ULONG inst, const struct McDockDrop *drop);
+/* Asked after a click, an entry of the menu and mcdock_live(), until it returns 0: a
+ * drawer, disk or file the Dock is to open, the way a double click would, or a command
+ * for the Shell. */
+ULONG mcdock_open(ULONG inst, char *buf, ULONG size);
 
 /* TRUE when the user's first language is Polish (mcdock_lib.c). */
 BOOL  mcdock_polish(void);

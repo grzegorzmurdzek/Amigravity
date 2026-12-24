@@ -32,6 +32,7 @@ extern struct Library *MUIMasterBase;
 extern struct Library *IconBase;
 
 enum {
+    RET_PREFS_DPLUG = 1900,   /* and the next MC_PREFS_DPLUGS */
     RET_PREFS_TARGET = 1990,
     RET_PREFS_SAVE = 1001,
     RET_PREFS_USE,
@@ -1145,6 +1146,75 @@ static void scan_plugins(void) {
     UnLock(lock);
 }
 
+/* The Dock plugins in PROGDIR:Plugins, by name, and what every Dock showed when the
+ * window was opened. A click puts a plugin in the Dock at once, "Cancel" takes back only
+ * what was clicked here. */
+#define MC_PREFS_DPLUGS 24
+static char g_dplug[MC_PREFS_DPLUGS][32];
+static int g_dplug_count;
+static ULONG g_dplug_was[MC_MAX_EXTRA_DOCKS + 1], g_dplug_hit[MC_MAX_EXTRA_DOCKS + 1];
+static APTR g_dplug_chk[MC_PREFS_DPLUGS];
+
+static const char *dplug_label(int i) {
+    static const struct { const char *file; McStrId id; } known[] = {
+        { "Clock.mcdock", MC_MSG_PLUG_CLOCK }, { "DigitalClock.mcdock", MC_MSG_PLUG_DIGITAL },
+        { "Calendar.mcdock", MC_MSG_PLUG_CALENDAR }, { "Loupe.mcdock", MC_MSG_PLUG_LOUPE },
+        { "Reboot.mcdock", MC_MSG_PLUG_REBOOT }, { "Monitor.mcdock", MC_MSG_PLUG_MONITOR },
+        { "Disks.mcdock", MC_MSG_PLUG_DISKS }, { "Timer.mcdock", MC_MSG_PLUG_TIMER },
+        { "Trash.mcdock", MC_MSG_PLUG_TRASH }, { "Screenshot.mcdock", MC_MSG_PLUG_SHOT },
+        { "Clipboard.mcdock", MC_MSG_PLUG_CLIP }, { "Note.mcdock", MC_MSG_PLUG_NOTE }
+    };
+    static char plain[MC_PREFS_DPLUGS][32];
+    ULONG k;
+    for (k = 0; k < sizeof(known) / sizeof(known[0]); k++) {
+        if (rt_stricmp(g_dplug[i], known[k].file) == 0) return mc_str(known[k].id);
+    }
+    rt_strncpy(plain[i], g_dplug[i], rt_strlen(g_dplug[i]) - 6);     /* without ".mcdock" */
+    return plain[i];
+}
+
+static void scan_dock_plugins(void) {
+    struct FileInfoBlock *fib;
+    BPTR lock;
+    int i, j;
+
+    g_dplug_count = 0;
+    lock = Lock((CONST_STRPTR)"PROGDIR:Plugins", ACCESS_READ);
+    fib = (struct FileInfoBlock *)AllocDosObject(DOS_FIB, NULL);
+    if (lock && fib && Examine(lock, fib)) {
+        while (g_dplug_count < MC_PREFS_DPLUGS && ExNext(lock, fib)) {
+            const char *name = (const char *)fib->fib_FileName;
+            ULONG len = rt_strlen(name);
+            if (fib->fib_DirEntryType > 0 || len <= 7 || len >= 32 ||
+                rt_stricmp(name + len - 7, ".mcdock") != 0) continue;
+            for (i = 0; i < g_dplug_count && rt_stricmp(g_dplug[i], name) < 0; i++) { }
+            for (j = g_dplug_count; j > i; j--) rt_strncpy(g_dplug[j], g_dplug[j - 1], 32);
+            rt_strncpy(g_dplug[i], name, 32);
+            g_dplug_count++;
+        }
+    }
+    if (fib) FreeDosObject(DOS_FIB, fib);
+    if (lock) UnLock(lock);
+    for (j = 0; j <= MC_MAX_EXTRA_DOCKS; j++) {
+        const McDock *dk = dock_by_id(j);
+        g_dplug_was[j] = g_dplug_hit[j] = 0;
+        for (i = 0; dk && i < g_dplug_count; i++) {
+            if (dock_has_plugin(dk, g_dplug[i])) g_dplug_was[j] |= 1UL << i;
+        }
+    }
+}
+
+static void undo_dock_plugins(void) {
+    int i, j;
+    for (j = 0; j <= MC_MAX_EXTRA_DOCKS; j++) {
+        McDock *dk = dock_by_id(j);
+        for (i = 0; dk && i < g_dplug_count; i++) {
+            if (g_dplug_hit[j] & (1UL << i)) dock_set_plugin(dk, g_dplug[i], (BOOL)((g_dplug_was[j] >> i) & 1));
+        }
+        g_dplug_hit[j] = 0;
+    }
+}
+
 static BOOL plugin_listed(const char *list, const char *name) {
     ULONG n = rt_strlen(name);
     while (*list) {
@@ -1230,6 +1300,41 @@ static APTR make_system_page(McPrefsMui *pm) {
     return make_plain_group(FALSE, FALSE, 100, a, 3);
 }
 
+/* "Plugins": all there are, those of the Dock shown ticked. */
+static APTR make_plugins_page(McPrefsMui *pm) {
+    const McDock *dk = dock_by_id(pm->target);
+    struct TagItem t[MC_PREFS_DPLUGS + 10];
+    APTR a[3], grp, hint;
+    int i, k = 0;
+
+    if (!dk || !g_dplug_count) return NULL;
+    t[k].ti_Tag = MUIA_Frame;              t[k++].ti_Data = MUIV_Frame_Group;
+    t[k].ti_Tag = MUIA_FrameTitle;         t[k++].ti_Data = (ULONG)mc_str(MC_MSG_SEC_PLUGINS);
+    t[k].ti_Tag = MUIA_Background;         t[k++].ti_Data = MUII_GroupBack;
+    t[k].ti_Tag = MUIA_Group_Columns;      t[k++].ti_Data = 2;
+    t[k].ti_Tag = MUIA_Group_SameWidth;    t[k++].ti_Data = TRUE;
+    t[k].ti_Tag = MUIA_Group_HorizSpacing; t[k++].ti_Data = 8;
+    t[k].ti_Tag = MUIA_Group_VertSpacing;  t[k++].ti_Data = 4;
+    for (i = 0; i < g_dplug_count; i++) {
+        g_dplug_chk[i] = make_check(dock_has_plugin(dk, g_dplug[i]));
+        a[0] = g_dplug_chk[i];
+        a[1] = make_label(dplug_label(i));
+        a[2] = make_spacer();
+        add_child(t, &k, make_plain_group(TRUE, FALSE, 100, a, 3), TRUE);
+    }
+    if (i & 1) add_child(t, &k, make_spacer(), TRUE);
+    t[k].ti_Tag = TAG_DONE;                t[k].ti_Data = 0;
+    grp = MUI_NewObjectA(MUIC_Group, t);
+
+    t[0].ti_Tag = MUIA_Frame;         t[0].ti_Data = MUIV_Frame_Text;
+    t[1].ti_Tag = MUIA_Background;    t[1].ti_Data = MUII_TextBack;
+    t[2].ti_Tag = MUIA_Text_PreParse; t[2].ti_Data = (ULONG)"\33c";
+    t[3].ti_Tag = MUIA_Text_Contents; t[3].ti_Data = (ULONG)mc_str(MC_MSG_PLUG_HINT);
+    t[4].ti_Tag = TAG_DONE;           t[4].ti_Data = 0;
+    hint = MUI_NewObjectA(MUIC_Text, t);
+    return make_page(grp, hint, NULL);
+}
+
 /* One section of the settings: its groups from the top, NULL ones left out. */
 static APTR make_page(APTR g1, APTR g2, APTR g3) {
     struct TagItem t[6];
@@ -1246,8 +1351,8 @@ static APTR make_page(APTR g1, APTR g2, APTR g3) {
 BOOL prefs_mui_open(McPrefsMui *pm) {
     int bar_i;
     APTR mi_about, mi_hide, mi_quit, mi_defaults, mi_lastsaved, mi_restore, menustrip;
-    static const char *sec_titles[9];
-    APTR sec_pages[8];
+    static const char *sec_titles[10];
+    APTR sec_pages[9];
     int n_sec = 0;
     static const char *style_entries[3];
     static const char *pos_entries[4];
@@ -1364,7 +1469,10 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     sep_entries[4] = mc_str(MC_MSG_SEP_AMIDOCK);
     sep_entries[5] = mc_str(MC_MSG_SEP_TOOLMAN);
     sep_entries[6] = mc_str(MC_MSG_SEP_IMAGE);
-    sep_entries[7] = NULL;
+    sep_entries[7] = mc_str(MC_MSG_SEP_GRIP);
+    sep_entries[8] = mc_str(MC_MSG_SEP_FAINT);
+    sep_entries[9] = mc_str(MC_MSG_SEP_GRIPLINE);
+    sep_entries[10] = NULL;
     hilite_entries[0] = mc_str(MC_MSG_HILITE_ROUND);
     hilite_entries[1] = mc_str(MC_MSG_HILITE_SQUARE);
     hilite_entries[2] = mc_str(MC_MSG_HILITE_NONE);
@@ -1399,6 +1507,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
         forget_style_choice();
         pm->backup_cfg = *pm->main_cfg;
         docks_prefs_begin();
+        scan_dock_plugins();
     }
     g_pick_count = 0;
     pm->cyc_target = NULL;
@@ -1817,6 +1926,9 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     sec_pages[n_sec++] = make_page(grp_icons, extra ? NULL : grp_dots, NULL);
     sec_titles[n_sec] = mc_str(MC_MSG_GRP_LABELS_SHORT);
     sec_pages[n_sec++] = make_page(grp_lbl, NULL, NULL);
+    memset(g_dplug_chk, 0, sizeof(g_dplug_chk));
+    sec_pages[n_sec] = make_plugins_page(pm);
+    if (sec_pages[n_sec]) sec_titles[n_sec++] = mc_str(MC_MSG_SEC_PLUGINS);
     if (extra) {
         /* open windows, Ops and the screen bar belong to the program, not to this Dock */
         leave_out(txt_hint);
@@ -1838,7 +1950,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     sec_titles[n_sec] = NULL;
 
     {
-        struct TagItem t[12];
+        struct TagItem t[14];
         ULONG page = pm->rebuilding ? g_reg_page : 0UL;
         int k = 0, i;
         if (page >= (ULONG)n_sec) page = 0;
@@ -2002,6 +2114,9 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
         for (i = 0; i < g_plug_count; i++) {
             mui_notify_retid(pm->chk_plug[i], MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
         }
+    }
+    for (bar_i = 0; bar_i < g_dplug_count; bar_i++) {
+        if (g_dplug_chk[bar_i]) mui_notify_retid(g_dplug_chk[bar_i], MUIA_Selected, MUIV_EveryTime, pm->app, (ULONG)(RET_PREFS_DPLUG + bar_i));
     }
     for (bar_i = 0; bar_i < 3; bar_i++) {
         mui_notify_retid(pm->str_bar[bar_i], MUIA_String_Acknowledge, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
@@ -2426,6 +2541,14 @@ void prefs_mui_handle(McPrefsMui *pm, ULONG recvd_sigs, McPrefsResult *out_res) 
         } else if (ret >= RET_PREFS_PICK_BAR && ret < RET_PREFS_PICK_BAR + 3) {
             pick_bar_image(pm, (int)(ret - RET_PREFS_PICK_BAR));
             need_preview = TRUE;
+        } else if (ret >= RET_PREFS_DPLUG && ret < RET_PREFS_DPLUG + MC_PREFS_DPLUGS) {
+            int i = (int)(ret - RET_PREFS_DPLUG);
+            McDock *dk = dock_by_id(pm->target);
+            if (dk && i < g_dplug_count && g_dplug_chk[i]) {
+                g_dplug_hit[pm->target] |= 1UL << i;
+                dock_set_plugin(dk, g_dplug[i], (BOOL)(get_mui_attr(g_dplug_chk[i], MUIA_Selected) != 0));
+                set_check(g_dplug_chk[i], dock_has_plugin(dk, g_dplug[i]));    /* a full Dock takes no more */
+            }
         } else if (ret == RET_PREFS_PICK_SEP) {
             pick_separator_file(pm);
             need_preview = TRUE;
@@ -2470,6 +2593,7 @@ void prefs_mui_handle(McPrefsMui *pm, ULONG recvd_sigs, McPrefsResult *out_res) 
                    ret == (ULONG)MUIV_Application_ReturnID_Quit) {
             *pm->main_cfg = pm->backup_cfg;
             docks_prefs_cancel();
+            undo_dock_plugins();
             prefs_mui_close(pm);
             if (out_res) {
                 out_res->closed = TRUE;
@@ -2519,21 +2643,34 @@ void prefs_mui_handle(McPrefsMui *pm, ULONG recvd_sigs, McPrefsResult *out_res) 
     }
 }
 
+/* A help bubble; returns the object, for use inside other calls. */
+static APTR with_help(APTR o, McStrId text) {
+    struct TagItem t[2];
+    t[0].ti_Tag = MUIA_ShortHelp; t[0].ti_Data = (ULONG)mc_str(text);
+    t[1].ti_Tag = TAG_DONE;       t[1].ti_Data = 0;
+    if (o) SetAttrsA(o, t);
+    return o;
+}
+
 #define ITEM_ROWS 8   /* text fields of the item settings window */
 #define RET_ITEM_PICK 2000
 
 BOOL prefs_mui_edit_item(struct Screen *scr, const char *name, char *path, ULONG path_max,
                          McItemExtra *x) {
-    static const char *drop_entries[4];
+    static const char *drop_entries[4], *cap_entries[4];
     /* label, program, icon, middle, menu name, menu command, drop command */
     static const McStrId labels[ITEM_ROWS] = {
         MC_MSG_IT_LABEL, MC_MSG_IT_PROGRAM, MC_MSG_IT_ICON, MC_MSG_IT_MIDDLE,
         MC_MSG_IT_MENU_NAME, MC_MSG_IT_MENU_CMD, MC_MSG_IT_DROP_CMD, MC_MSG_IT_OPEN
     };
+    static const McStrId help[ITEM_ROWS] = {
+        MC_MSG_HELP_IT_LABEL, MC_MSG_HELP_IT_PROGRAM, MC_MSG_HELP_IT_ICON, MC_MSG_HELP_IT_MIDDLE,
+        MC_MSG_HELP_IT_MENU_NAME, MC_MSG_HELP_IT_MENU_CMD, MC_MSG_HELP_IT_DROP_CMD, MC_MSG_HELP_IT_OPEN
+    };
     static const UBYTE has_pick[ITEM_ROWS] = { 0, 1, 1, 1, 0, 1, 1, 1 };
-    int rows;
     struct { char *buf; ULONG len; } field[ITEM_ROWS];
-    APTR str[ITEM_ROWS], pick[ITEM_ROWS], cyc_drop;
+    APTR str[ITEM_ROWS], pick[ITEM_ROWS], cyc_drop = NULL, cyc_cap;
+    BOOL shown[ITEM_ROWS], plugin;
     APTR btn_ok, btn_cancel, grp_form, grp_btns, root, win, app;
     char title[96];
     BOOL accepted = FALSE;
@@ -2551,26 +2688,39 @@ BOOL prefs_mui_edit_item(struct Screen *scr, const char *name, char *path, ULONG
     field[5].buf = x->menu_cmd;   field[5].len = sizeof(x->menu_cmd);
     field[6].buf = x->drop_cmd;   field[6].len = sizeof(x->drop_cmd);
     field[7].buf = x->open;       field[7].len = sizeof(x->open);
-    /* the last row is for plugin icons only */
-    rows = dplug_is_plugin(path) ? ITEM_ROWS : ITEM_ROWS - 1;
+    /* What is dropped on a plugin is its own business; the program to open is a matter
+     * of plugins, and only of those that open one. Its own file is not to be edited. */
+    plugin = dplug_is_plugin(path);
+    for (i = 0; i < ITEM_ROWS; i++) shown[i] = TRUE;
+    shown[1] = shown[6] = (BOOL)!plugin;
+    shown[7] = (BOOL)(plugin && dplug_opens_program(path));
 
     g_pick_count = 0;
     drop_entries[0] = mc_str(MC_MSG_IT_DROP_ADD);
     drop_entries[1] = mc_str(MC_MSG_IT_DROP_OPEN);
     drop_entries[2] = mc_str(MC_MSG_IT_DROP_RUN);
     drop_entries[3] = NULL;
-    cyc_drop = make_cycle(drop_entries, (ULONG)(x->drop_mode % 3));
+    cap_entries[0] = mc_str(MC_MSG_CAP_COMMON);
+    cap_entries[1] = mc_str(MC_MSG_CAP_SHOW);
+    cap_entries[2] = mc_str(MC_MSG_CAP_HIDE);
+    cap_entries[3] = NULL;
+    cyc_cap = make_cycle(cap_entries, (ULONG)(x->caption % 3));
+    if (shown[6]) cyc_drop = make_cycle(drop_entries, (ULONG)(x->drop_mode % 3));
+    with_help(cyc_cap, MC_MSG_HELP_IT_CAPTION);
+    with_help(cyc_drop, MC_MSG_HELP_IT_DROP);
     btn_ok = make_button(mc_str(MC_MSG_BTN_OK));
     btn_cancel = make_button(mc_str(MC_MSG_BTN_CANCEL));
 
     {
-        struct TagItem t[3 + 2 * (ITEM_ROWS + 1) + 4];
+        struct TagItem t[3 + 2 * (ITEM_ROWS + 2) + 4];
         k = 0;
         t[k].ti_Tag = MUIA_Group_Columns; t[k++].ti_Data = 2;
-        for (i = 0; i < rows; i++) {
+        for (i = 0; i < ITEM_ROWS; i++) {
             APTR row;
-            str[i] = make_string(field[i].buf, (LONG)(field[i].len - 1));
-            pick[i] = has_pick[i] ? make_compact_button("...") : NULL;
+            str[i] = pick[i] = NULL;
+            if (!shown[i]) continue;
+            str[i] = with_help(make_string(field[i].buf, (LONG)(field[i].len - 1)), help[i]);
+            pick[i] = has_pick[i] ? with_help(make_compact_button("..."), help[i]) : NULL;
             if (pick[i]) {
                 struct TagItem rt[5];
                 rt[0].ti_Tag = MUIA_Group_Horiz;   rt[0].ti_Data = TRUE;
@@ -2584,11 +2734,15 @@ BOOL prefs_mui_edit_item(struct Screen *scr, const char *name, char *path, ULONG
             }
             /* the drop choice sits above the command it may use */
             if (i == 6) {
-                t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_IT_DROP));
+                t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)with_help(make_label2(mc_str(MC_MSG_IT_DROP)), MC_MSG_HELP_IT_DROP);
                 t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)cyc_face(cyc_drop);
             }
-            t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)make_label2(mc_str(labels[i]));
+            t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)with_help(make_label2(mc_str(labels[i])), help[i]);
             t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)row;
+            if (i == 0) {
+                t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)with_help(make_label2(mc_str(MC_MSG_IT_CAPTION)), MC_MSG_HELP_IT_CAPTION);
+                t[k].ti_Tag = MUIA_Group_Child; t[k++].ti_Data = (ULONG)cyc_face(cyc_cap);
+            }
         }
         t[k].ti_Tag = TAG_DONE; t[k].ti_Data = 0;
         grp_form = MUI_NewObjectA(MUIC_Group, t);
@@ -2637,7 +2791,7 @@ BOOL prefs_mui_edit_item(struct Screen *scr, const char *name, char *path, ULONG
     mui_notify_retid(win, MUIA_Window_CloseRequest, TRUE, app, RET_PREFS_CANCEL);
     mui_notify_retid(btn_ok, MUIA_Pressed, FALSE, app, RET_PREFS_USE);
     mui_notify_retid(btn_cancel, MUIA_Pressed, FALSE, app, RET_PREFS_CANCEL);
-    for (i = 0; i < rows; i++) {
+    for (i = 0; i < ITEM_ROWS; i++) {
         if (pick[i]) mui_notify_retid(pick[i], MUIA_Pressed, FALSE, app, (ULONG)(RET_ITEM_PICK + i));
     }
 
@@ -2657,16 +2811,17 @@ BOOL prefs_mui_edit_item(struct Screen *scr, const char *name, char *path, ULONG
         for (;;) {
             ULONG ret = CallHookPkt(&OCLASS(app)->cl_Dispatcher, app, &ni);
             if (ret == RET_PREFS_USE) {
-                for (i = 0; i < rows; i++) {
-                    const char *val = (const char *)get_mui_attr(str[i], MUIA_String_Contents);
+                for (i = 0; i < ITEM_ROWS; i++) {
+                    const char *val = str[i] ? (const char *)get_mui_attr(str[i], MUIA_String_Contents) : NULL;
                     if (val) rt_strncpy(field[i].buf, val, field[i].len);
                 }
-                x->drop_mode = (UBYTE)get_mui_attr(cyc_drop, MUIA_Cycle_Active);
+                if (cyc_drop) x->drop_mode = (UBYTE)get_mui_attr(cyc_drop, MUIA_Cycle_Active);
+                x->caption = (UBYTE)get_mui_attr(cyc_cap, MUIA_Cycle_Active);
                 accepted = TRUE;
                 break;
             }
             if (ret == RET_PREFS_CANCEL || ret == (ULONG)MUIV_Application_ReturnID_Quit) break;
-            if (ret >= RET_ITEM_PICK && ret < RET_ITEM_PICK + (ULONG)rows) {
+            if (ret >= RET_ITEM_PICK && ret < RET_ITEM_PICK + ITEM_ROWS) {
                 char picked[160];
                 i = (int)(ret - RET_ITEM_PICK);
                 if (pick_asl_file((struct Window *)get_mui_attr(win, MUIA_Window_Window), scr,

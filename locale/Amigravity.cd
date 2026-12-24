@@ -723,10 +723,10 @@ MC_MSG_IT_MIDDLE (240//)
 Middle button:
 ;
 MC_MSG_IT_MENU_NAME (241//)
-Menu item - label:
+Extra menu entry:
 ;
 MC_MSG_IT_MENU_CMD (242//)
-Menu item - command:
+Command of that entry:
 ;
 MC_MSG_IT_DROP_CMD (243//)
 Command ({} = files):
@@ -994,4 +994,97 @@ Restart Amigravity
 ;
 MC_MSG_UPD_NOW (331//)
 Check now
+;
+MC_MSG_SEP_GRIP (332//)
+Grip of dots
+;
+MC_MSG_SEP_FAINT (333//)
+Faint line
+;
+MC_MSG_SEP_GRIPLINE (334//)
+Grip, then faint lines
+;
+MC_MSG_SEC_PLUGINS (335//)
+Plugins
+;
+MC_MSG_PLUG_HINT (336//)
+Ticked plugins are in the Dock. Each has its own settings\nin the menu under the right mouse button on its icon.
+;
+MC_MSG_PLUG_CLOCK (337//)
+Clock
+;
+MC_MSG_PLUG_DIGITAL (338//)
+Digital clock
+;
+MC_MSG_PLUG_CALENDAR (339//)
+Calendar
+;
+MC_MSG_PLUG_LOUPE (340//)
+Loupe
+;
+MC_MSG_PLUG_REBOOT (341//)
+Reboot
+;
+MC_MSG_PLUG_MONITOR (342//)
+CPU and memory
+;
+MC_MSG_PLUG_DISKS (343//)
+Disk space
+;
+MC_MSG_PLUG_TIMER (344//)
+Timer
+;
+MC_MSG_PLUG_TRASH (345//)
+Trashcan
+;
+MC_MSG_PLUG_SHOT (346//)
+Screenshot
+;
+MC_MSG_PLUG_CLIP (347//)
+Clipboard
+;
+MC_MSG_PLUG_NOTE (348//)
+Note
+;
+MC_MSG_IT_CAPTION (349//)
+Name under icon:
+;
+MC_MSG_CAP_COMMON (350//)
+As in the settings
+;
+MC_MSG_CAP_SHOW (351//)
+Always shown
+;
+MC_MSG_CAP_HIDE (352//)
+Hidden
+;
+MC_MSG_HELP_IT_LABEL (353//)
+The name under the icon.\nEmpty = the usual name.
+;
+MC_MSG_HELP_IT_CAPTION (354//)
+Whether this icon has its name under it,\nwhatever the settings of the Dock say.
+;
+MC_MSG_HELP_IT_PROGRAM (355//)
+What a click with the left button opens.
+;
+MC_MSG_HELP_IT_ICON (356//)
+A picture instead of the usual one: an icon (.info)\nor an image, e.g. PNG. Empty = the usual icon.
+;
+MC_MSG_HELP_IT_MIDDLE (357//)
+What the middle mouse button starts:\na program, a drawer or a Shell command.\nEmpty = nothing.
+;
+MC_MSG_HELP_IT_MENU_NAME (358//)
+The name of an extra entry in this icon's menu\n(right mouse button), for example: Show startup
+;
+MC_MSG_HELP_IT_MENU_CMD (359//)
+What that entry starts: a program, a drawer\nor a Shell command, for example:\nSYS:Utilities/MultiView S:User-Startup\nEmpty = no entry.\nA plain click on the icon does not start it.
+;
+MC_MSG_HELP_IT_DROP (360//)
+What happens to a file dropped on this icon.
+;
+MC_MSG_HELP_IT_DROP_CMD (361//)
+For: Run command.\n{} stands for the dropped files, for example:\nC:LhA x {} RAM:
+;
+MC_MSG_HELP_IT_OPEN (362//)
+The program a click on this plugin opens.
 ;

@@ -726,10 +726,10 @@ MC_MSG_IT_MIDDLE
 Middelste knop:
 ;
 MC_MSG_IT_MENU_NAME
-Menu-item - naam:
+Extra menu-item:
 ;
 MC_MSG_IT_MENU_CMD
-Menu-item - opdracht:
+Opdracht van dat item:
 ;
 MC_MSG_IT_DROP_CMD
 Opdracht ({} = bestanden):
@@ -997,4 +997,97 @@ Amigravity herstarten
 ;
 MC_MSG_UPD_NOW
 Nu zoeken
+;
+MC_MSG_SEP_GRIP
+Greep van punten
+;
+MC_MSG_SEP_FAINT
+Vage lijn
+;
+MC_MSG_SEP_GRIPLINE
+Greep, dan lijnen
+;
+MC_MSG_SEC_PLUGINS
+Plug-ins
+;
+MC_MSG_PLUG_HINT
+Aangevinkte plug-ins staan in het Dock. Elk heeft eigen instellingen\nin het menu van de rechtermuisknop op het pictogram.
+;
+MC_MSG_PLUG_CLOCK
+Klok
+;
+MC_MSG_PLUG_DIGITAL
+Digitale klok
+;
+MC_MSG_PLUG_CALENDAR
+Kalender
+;
+MC_MSG_PLUG_LOUPE
+Loep
+;
+MC_MSG_PLUG_REBOOT
+Herstarten
+;
+MC_MSG_PLUG_MONITOR
+CPU en geheugen
+;
+MC_MSG_PLUG_DISKS
+Schijfruimte
+;
+MC_MSG_PLUG_TIMER
+Kookwekker
+;
+MC_MSG_PLUG_TRASH
+Prullenbak
+;
+MC_MSG_PLUG_SHOT
+Schermafdruk
+;
+MC_MSG_PLUG_CLIP
+Klembord
+;
+MC_MSG_PLUG_NOTE
+Notitie
+;
+MC_MSG_IT_CAPTION
+Label:
+;
+MC_MSG_CAP_COMMON
+Zoals ingesteld
+;
+MC_MSG_CAP_SHOW
+Altijd tonen
+;
+MC_MSG_CAP_HIDE
+Verborgen
+;
+MC_MSG_HELP_IT_LABEL
+De naam onder het icoon.\nLeeg = de gewone naam.
+;
+MC_MSG_HELP_IT_CAPTION
+Of dit icoon een label heeft,\nongeacht de instellingen van het Dock.
+;
+MC_MSG_HELP_IT_PROGRAM
+Wat een klik met de linkerknop opent.
+;
+MC_MSG_HELP_IT_ICON
+Een afbeelding in plaats van de gewone: een icoon (.info)\nof een plaatje, bijv. PNG. Leeg = het gewone icoon.
+;
+MC_MSG_HELP_IT_MIDDLE
+Wat de middelste muisknop start:\neen programma, een lade of een Shell-opdracht.\nLeeg = niets.
+;
+MC_MSG_HELP_IT_MENU_NAME
+De naam van een extra item in het menu van dit icoon\n(rechtermuisknop), bijvoorbeeld: Toon startup
+;
+MC_MSG_HELP_IT_MENU_CMD
+Wat dat item start: een programma, een lade\nof een Shell-opdracht, bijvoorbeeld:\nSYS:Utilities/MultiView S:User-Startup\nLeeg = geen item.\nEen gewone klik op het icoon start dit niet.
+;
+MC_MSG_HELP_IT_DROP
+Wat er gebeurt met een bestand dat op dit icoon valt.
+;
+MC_MSG_HELP_IT_DROP_CMD
+Voor de keuze: Voer opdracht uit.\n{} staat voor de gesleepte bestanden, bijvoorbeeld:\nC:LhA x {} RAM:
+;
+MC_MSG_HELP_IT_OPEN
+Het programma dat een klik op deze plugin opent.
 ;

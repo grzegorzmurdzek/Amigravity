@@ -50,6 +50,10 @@ func_table:
 	.long	v_menu		| -78
 	.long	v_pick		| -84
 #endif
+#if MCDOCK_API >= 3
+	.long	v_drop		| -90
+	.long	v_openit		| -96
+#endif
 	.long	-1
 
 	.section .text
@@ -131,5 +135,20 @@ v_pick:
 	move.l	%a0,-(%sp)
 	jsr	mcdock_pick
 	lea	8(%sp),%sp
+	rts
+#endif
+#if MCDOCK_API >= 3
+v_drop:
+	move.l	%a1,-(%sp)
+	move.l	%a0,-(%sp)
+	jsr	mcdock_drop
+	lea	8(%sp),%sp
+	rts
+v_openit:
+	move.l	%d0,-(%sp)
+	move.l	%a1,-(%sp)
+	move.l	%a0,-(%sp)
+	jsr	mcdock_open
+	lea	12(%sp),%sp
 	rts
 #endif

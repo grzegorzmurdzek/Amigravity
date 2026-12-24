@@ -2,12 +2,12 @@ Short:        Dock with window control and overview
 Uploader:     grzegorzmurdzek (https://github.com/grzegorzmurdzek/Amigravity)
 Author:       Grzegorz Murdzek
 Type:         util/wb
-Version:      1.3.6
+Version:      1.4
 Architecture: m68k-amigaos >= 3.0.0
 Requires:     68020+, util/libs/mui38usr.lha (Preferences); RTG recommended
 
-Amigravity 1.3.6 - Modern Dock & Window Overview for AmigaOS 3.x
-================================================================
+Amigravity 1.4 - Modern Dock & Window Overview for AmigaOS 3.x
+==============================================================
 
 Amigravity brings a clean, responsive, customizable Dock, an interactive
 window overview (Ops) with live thumbnails and screen minimap, native MUI
@@ -29,7 +29,8 @@ Key Features
 * Nested SubDocks for grouping Workbench icons
 * Folder listing popups (FOLDERLIST:) with mini AmigaOS icons
 * Up to 4 additional independent floating Docks with their own look
-* Custom separators (3D bevel, thin line, dots, AmiDock, ToolManager, PNG)
+* Custom separators (3D bevel, thin or faint line, dots, grip, AmiDock,
+  ToolManager, PNG)
 * Visual presets & 3D glass shelf skins (Default, Clear Glass, Glass,
   Glass Table, Graphite, Midnight, Silver, Slate Blue, Compact Bar)
 * Ops window overview (Left Amiga + Tab):
@@ -37,18 +38,38 @@ Key Features
     - Mode 2: interactive screen map / minimap
     - One-key tiling: F5 (Left 1/2), F6 (Right 1/2), F7 (Max), F8 (Center)
 * Native MUI 3.8+ Preferences window (Dock, Style, Icons, Labels,
-  Windows, Ops, Top bar)
+  Plugins, Windows, Ops, Top bar, System)
 * Extensible plugin system (Plugins/):
     - Screenbar plugins (*.mcbar): clock.mcbar, memory.mcbar
     - Live Dock icon plugins (*.mcdock): Ops, analog clock, digital clock,
-      calendar, magnifier (Loupe), restart panel (Reboot)
+      calendar, processor and memory (Monitor), free space (Disks),
+      screenshots, timer, trash, clipboard, note, magnifier (Loupe),
+      restart panel (Reboot)
 * Multi-language support via locale.library (10 languages):
     - Built-in default: English
     - Included catalogs: polski (ISO-8859-2 + AmigaPL), deutsch, italiano,
       espanol, portugues, francais, svenska, nederlands, czech
 
-Changes in 1.3.6 (24.12.2026)
------------------------------
+Changes in 1.4 (24.12.2026)
+---------------------------
+* Seven new Dock plugins: Monitor (processor and memory), Disks (free space),
+  Screenshot (IFF or PNG), Timer and stopwatch, Trash, Clipboard and Note
+* Trash uses the Trashcan of Workbench. An icon of the Dock dragged to it
+  leaves the Dock, the file itself stays
+* Preferences have a section "Plugins": tick what is to be in the Dock.
+  Plugins that are in no Dock are not kept in memory
+* The digital clock can show just the time and date, without a background,
+  in any font of the system (Font... in its menu)
+* Three new separators: grip, faint line, and a grip followed by lines
+* Each icon can have its own setting for the label under it
+* Dock plugins and the Ops icon now show their pictures on AGA screens too
+* The calendar speaks English unless the system is Polish
+* A Dock started before the wallpaper is loaded refreshes its background
+* The item settings of a plugin show only what works for it
+* Help bubbles and clearer names in the item settings
+
+Changes in 1.3.6
+----------------
 * The program can look for a newer version: button in "About" and in
   Preferences, section "System". On request also by itself, 15 seconds
   after the start (off by default)

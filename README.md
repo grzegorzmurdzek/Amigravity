@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://amigravity.github.io/"><strong>Website &amp; Live Demo Video (EN / PL)</strong></a> &middot;
-  <a href="https://github.com/grzegorzmurdzek/Amigravity/releases/download/v1.3.6/Amigravity-1.3.6.lha"><strong>Download v1.3.6 (.lha)</strong></a> &middot;
+  <a href="https://github.com/grzegorzmurdzek/Amigravity/releases/download/v1.4/Amigravity-1.4.lha"><strong>Download v1.4 (.lha)</strong></a> &middot;
   <a href="Amigravity.guide">AmigaGuide Manual</a> &middot;
   <a href="Amigravity.readme">Aminet .readme</a> &middot;
   <a href="LICENSE">MIT License</a>
@@ -29,13 +29,28 @@
 - **Drag & drop** — Drop icons where the insertion bar shows, or drop a file on a program in the Dock to open it there (set per item).
 - **Ops window overview** (`Left Amiga + Tab`) — Mode 1 live thumbnails with instant search filter, Mode 2 interactive screen map / minimap, and one-key tiling (`F5` Left 1/2, `F6` Right 1/2, `F7` Maximize, `F8` Center).
 - **SubDocks & Folder Lists** — Group Workbench icons in frosted nested SubDocks or turn any pinned drawer into a quick popup menu with mini AmigaOS icons (`FOLDERLIST:`).
-- **Separators & Extra Docks** — Draggable separators (7 styles incl. AmiDock, ToolManager & custom PNG) and up to 4 additional floating Docks.
-- **Native MUI 3.8+ Preferences** — a list of sections (`Dock`, `Style`, `Icons`, `Labels`, `Windows`, `Ops`, `Top bar`, `System`) with live preview, a **Test** button that tries settings without saving, `ENV:` / `ENVARC:` support and standard Commodity (`Exchange`) integration.
+- **Separators & Extra Docks** — Draggable separators (10 styles incl. grip, AmiDock, ToolManager & custom PNG) and up to 4 additional floating Docks.
+- **Native MUI 3.8+ Preferences** — a list of sections (`Dock`, `Style`, `Icons`, `Labels`, `Plugins`, `Windows`, `Ops`, `Top bar`, `System`) with live preview, a **Test** button that tries settings without saving, `ENV:` / `ENVARC:` support and standard Commodity (`Exchange`) integration.
 - **Presets & 3D glass skins** — `Default`, `Clear Glass`, `Glass`, `Glass Table`, `Graphite`, `Midnight`, `Silver`, `Slate Blue`, and `Compact Bar`.
-- **Extensible C Plugin SDK** — Screenbar plugins (`*.mcbar`: clock, free RAM) and live Dock icon plugins (`*.mcdock`: Ops, analog clock, digital clock, calendar, a live magnifier and a restart panel). See `sdk/` and `plugins/`.
+- **Extensible C Plugin SDK** — Screenbar plugins (`*.mcbar`: clock, free RAM) and live Dock icon plugins (`*.mcdock`: Ops, analog clock, digital clock, calendar, processor and memory, free disk space, screenshots, timer, trash, clipboard, note, a live magnifier and a restart panel). See `sdk/` and `plugins/`.
 - **10 languages (`locale.library`)** — English built-in default + compiled catalogs for `polski` (ISO-8859-2 + AmigaPL), `deutsch`, `italiano`, `español`, `português`, `français`, `svenska`, `nederlands`, and `czech`.
 
-## Changes in 1.3.6 (24 December 2026)
+## Changes in 1.4 (24 December 2026)
+
+- Seven new Dock plugins: **Monitor** (processor and memory), **Disks** (free space), **Screenshot** (IFF or PNG), **Timer** (also a stopwatch), **Trash**, **Clipboard** and **Note**.
+- Trash uses the Trashcan of Workbench. An icon of the Dock dragged to it leaves the Dock, the file itself stays.
+- Preferences have a section **Plugins**: tick what is to be in the Dock. Plugins that are in no Dock are not kept in memory.
+- The digital clock can show just the time and date, without a background, in any font of the system (Font... in its menu).
+- Three new separators: grip, faint line, and a grip followed by lines.
+- Each icon can have its own setting for the label under it.
+- Dock plugins and the Ops icon now show their pictures on AGA screens too.
+- The calendar speaks English unless the system is Polish.
+- A Dock started before the wallpaper is loaded refreshes its background by itself.
+- The item settings of a plugin show only what works for it.
+- Help bubbles and clearer names in the item settings.
+- Plugin API 3 (`sdk/mcdock.h`): dropped icons, opening files and drawers. Older plugins work as before.
+
+## Changes in 1.3.6
 
 - The program can look for a newer version: a button in "About" and in the Preferences, section "System". On request it also looks by itself, 15 seconds after the start (off by default).
 - A new version is fetched from Aminet and installed at the press of a button. Only archives signed by the author are accepted. Settings, icons and presets stay, the previous program is kept as `Amigravity.old`.
@@ -116,12 +131,12 @@
 
 - AmigaOS 3.x (tested on AmigaOS 3.2), Motorola 68020+
 - MUI 3.8+ (`muimaster.library` v11+) for Preferences
-- RTG screen (>8-bit truecolor) recommended for transparency, animations, 3D skins and `*.mcdock` plugins (works cleanly on AGA/ECS in gray mode)
+- RTG screen (>8-bit truecolor) recommended for transparency, animations and 3D skins (works cleanly on AGA in gray mode, plugins included)
 
 ## Installation
 
-1. Download **`Amigravity-1.3.6.lha`** from [Releases](https://github.com/grzegorzmurdzek/Amigravity/releases).
-2. Unpack on your Amiga (`lha x Amigravity-1.3.6.lha`) and double-click **`Install-Amigravity`**.
+1. Download **`Amigravity-1.4.lha`** from [Releases](https://github.com/grzegorzmurdzek/Amigravity/releases).
+2. Unpack on your Amiga (`lha x Amigravity-1.4.lha`) and double-click **`Install-Amigravity`**.
 3. Choose your target drawer, catalogs, presets, clean system defaults, and **select which plugins** to install right away.
 4. Optionally let the Installer add a `SYS:WBStartup` project launcher (with `DONOTWAIT`).
 

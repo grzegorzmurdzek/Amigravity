@@ -726,10 +726,10 @@ MC_MSG_IT_MIDDLE
 Bouton milieu :
 ;
 MC_MSG_IT_MENU_NAME
-Menu - nom :
+Entrée de menu en plus :
 ;
 MC_MSG_IT_MENU_CMD
-Menu - commande :
+Commande de l'entrée :
 ;
 MC_MSG_IT_DROP_CMD
 Commande ({} = fichiers) :
@@ -997,4 +997,97 @@ Redémarrer Amigravity
 ;
 MC_MSG_UPD_NOW
 Chercher
+;
+MC_MSG_SEP_GRIP
+Poignée de points
+;
+MC_MSG_SEP_FAINT
+Ligne discrète
+;
+MC_MSG_SEP_GRIPLINE
+Poignée, puis lignes
+;
+MC_MSG_SEC_PLUGINS
+Greffons
+;
+MC_MSG_PLUG_HINT
+Les greffons cochés sont dans le Dock. Chacun a ses réglages\ndans le menu du bouton droit sur son icône.
+;
+MC_MSG_PLUG_CLOCK
+Horloge
+;
+MC_MSG_PLUG_DIGITAL
+Horloge numérique
+;
+MC_MSG_PLUG_CALENDAR
+Calendrier
+;
+MC_MSG_PLUG_LOUPE
+Loupe
+;
+MC_MSG_PLUG_REBOOT
+Redémarrage
+;
+MC_MSG_PLUG_MONITOR
+CPU et mémoire
+;
+MC_MSG_PLUG_DISKS
+Espace disque
+;
+MC_MSG_PLUG_TIMER
+Minuteur
+;
+MC_MSG_PLUG_TRASH
+Corbeille
+;
+MC_MSG_PLUG_SHOT
+Capture d'écran
+;
+MC_MSG_PLUG_CLIP
+Presse-papiers
+;
+MC_MSG_PLUG_NOTE
+Note
+;
+MC_MSG_IT_CAPTION
+Légende :
+;
+MC_MSG_CAP_COMMON
+Selon les réglages
+;
+MC_MSG_CAP_SHOW
+Toujours visible
+;
+MC_MSG_CAP_HIDE
+Masquée
+;
+MC_MSG_HELP_IT_LABEL
+Le nom sous l'icône.\nVide = le nom habituel.
+;
+MC_MSG_HELP_IT_CAPTION
+Si cette icône a une légende,\nquels que soient les réglages du Dock.
+;
+MC_MSG_HELP_IT_PROGRAM
+Ce que le clic gauche ouvre.
+;
+MC_MSG_HELP_IT_ICON
+Une image à la place de l'habituelle : une icône (.info)\nou un graphique, p. ex. PNG. Vide = l'icône habituelle.
+;
+MC_MSG_HELP_IT_MIDDLE
+Ce que lance le bouton du milieu :\nun programme, un tiroir ou une commande Shell.\nVide = rien.
+;
+MC_MSG_HELP_IT_MENU_NAME
+Le nom d'une entrée de plus dans le menu de l'icône\n(bouton droit), par exemple : Voir startup
+;
+MC_MSG_HELP_IT_MENU_CMD
+Ce que lance cette entrée : un programme, un tiroir\nou une commande Shell, par exemple :\nSYS:Utilities/MultiView S:User-Startup\nVide = pas d'entrée.\nUn simple clic sur l'icône ne la lance pas.
+;
+MC_MSG_HELP_IT_DROP
+Ce que devient un fichier déposé sur cette icône.
+;
+MC_MSG_HELP_IT_DROP_CMD
+Pour le choix : Exécuter commande.\n{} remplace les fichiers déposés, par exemple :\nC:LhA x {} RAM:
+;
+MC_MSG_HELP_IT_OPEN
+Le programme qu'ouvre un clic sur ce greffon.
 ;

@@ -339,6 +339,7 @@ int amiga_main(void) {
     ActivateCxObj(broker, 1L);
     rmb_trap_install();
     wbwatch_sc_install();
+    wbwatch_start();
 
     overlay_init(&ov, &cfg, reply_port);
     dock_init(&dk, &cfg, app_port, 0, 0, 0);

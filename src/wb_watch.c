@@ -27,6 +27,7 @@ extern struct Library *WorkbenchBase;
 #define POINTS      (GRID_X * GRID_Y)
 #define HIDDEN      0xFFFFFFFFUL
 #define WAIT_SECS   8
+#define START_SECS  60   /* a program in WBStartup may be there before the backdrop is */
 
 static BOOL st_started;
 static LONG st_last_sec = -1;
@@ -35,6 +36,7 @@ static LONG st_size;
 static ULONG st_seen[POINTS];   /* the backdrop's colours a second ago */
 static WORD st_left;            /* seconds to wait for the new backdrop at most */
 static BOOL st_moved;
+static WORD st_young = START_SECS;
 
 /* TRUE when the preferences file is not what it was at the last call. */
 static BOOL prefs_changed(void) {
@@ -117,6 +119,12 @@ static BOOL recoloured(const ULONG *a, const ULONG *b) {
     return (BOOL)(differ >= 2 && differ * 4 >= both);
 }
 
+void wbwatch_start(void) {
+    if (!look(st_seen)) return;
+    prefs_changed();
+    st_started = TRUE;
+}
+
 BOOL wbwatch_tick(void) {
     struct DateStamp ds;
     ULONG now[POINTS];
@@ -133,6 +141,15 @@ BOOL wbwatch_tick(void) {
     if (prefs_changed()) {
         st_left = WAIT_SECS;
         st_moved = FALSE;
+    }
+    if (st_young > 0 && st_left == 0) {
+        differs = (BOOL)(st_started && recoloured(st_seen, now));
+        if (differs) st_moved = TRUE;
+        else if (st_moved) {
+            st_moved = FALSE;
+            done = TRUE;
+        }
+        st_young--;
     }
     st_started = TRUE;
     if (st_left > 0) {

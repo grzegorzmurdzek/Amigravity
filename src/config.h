@@ -61,7 +61,10 @@
 #define MC_SEP_AMIDOCK 4
 #define MC_SEP_TOOLMAN 5
 #define MC_SEP_IMAGE   6
-#define MC_SEP_COUNT   7
+#define MC_SEP_GRIP    7   /* a small grip of dots */
+#define MC_SEP_FAINT   8   /* a short, faint line */
+#define MC_SEP_GRIPLINE 9  /* the grip at the beginning, faint lines further on */
+#define MC_SEP_COUNT   10
 
 /* How the Dock marks the active program's icon. */
 #define MC_HILITE_ROUND   0

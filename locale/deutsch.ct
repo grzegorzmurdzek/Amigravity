@@ -726,10 +726,10 @@ MC_MSG_IT_MIDDLE
 Mittlere Taste:
 ;
 MC_MSG_IT_MENU_NAME
-Menüeintrag - Name:
+Zusätzlicher Menüpunkt:
 ;
 MC_MSG_IT_MENU_CMD
-Menüeintrag - Befehl:
+Befehl dieses Punkts:
 ;
 MC_MSG_IT_DROP_CMD
 Befehl ({} = Dateien):
@@ -997,4 +997,97 @@ Neu starten
 ;
 MC_MSG_UPD_NOW
 Jetzt suchen
+;
+MC_MSG_SEP_GRIP
+Griff aus Punkten
+;
+MC_MSG_SEP_FAINT
+Zarte Linie
+;
+MC_MSG_SEP_GRIPLINE
+Griff, dann Linien
+;
+MC_MSG_SEC_PLUGINS
+Plugins
+;
+MC_MSG_PLUG_HINT
+Markierte Plugins sind im Dock. Jedes hat seine Einstellungen\nim Menü der rechten Maustaste auf seinem Symbol.
+;
+MC_MSG_PLUG_CLOCK
+Uhr
+;
+MC_MSG_PLUG_DIGITAL
+Digitaluhr
+;
+MC_MSG_PLUG_CALENDAR
+Kalender
+;
+MC_MSG_PLUG_LOUPE
+Lupe
+;
+MC_MSG_PLUG_REBOOT
+Neustart
+;
+MC_MSG_PLUG_MONITOR
+CPU und Speicher
+;
+MC_MSG_PLUG_DISKS
+Plattenplatz
+;
+MC_MSG_PLUG_TIMER
+Kurzzeitwecker
+;
+MC_MSG_PLUG_TRASH
+Papierkorb
+;
+MC_MSG_PLUG_SHOT
+Bildschirmfoto
+;
+MC_MSG_PLUG_CLIP
+Zwischenablage
+;
+MC_MSG_PLUG_NOTE
+Notiz
+;
+MC_MSG_IT_CAPTION
+Beschriftung:
+;
+MC_MSG_CAP_COMMON
+Wie eingestellt
+;
+MC_MSG_CAP_SHOW
+Immer zeigen
+;
+MC_MSG_CAP_HIDE
+Ausblenden
+;
+MC_MSG_HELP_IT_LABEL
+Der Name unter dem Icon.\nLeer = der übliche Name.
+;
+MC_MSG_HELP_IT_CAPTION
+Ob dieses Icon beschriftet ist,\nunabhängig von den Dock-Einstellungen.
+;
+MC_MSG_HELP_IT_PROGRAM
+Was ein Klick mit der linken Taste öffnet.
+;
+MC_MSG_HELP_IT_ICON
+Ein Bild statt des üblichen: ein Icon (.info)\noder eine Grafik, z. B. PNG. Leer = das übliche Icon.
+;
+MC_MSG_HELP_IT_MIDDLE
+Was die mittlere Maustaste startet:\nProgramm, Schublade oder Shell-Befehl.\nLeer = nichts.
+;
+MC_MSG_HELP_IT_MENU_NAME
+Der Name eines weiteren Punkts im Menü dieses Icons\n(rechte Maustaste), z. B. Startup zeigen
+;
+MC_MSG_HELP_IT_MENU_CMD
+Was dieser Punkt startet: Programm, Schublade\noder Shell-Befehl, z. B.\nSYS:Utilities/MultiView S:User-Startup\nLeer = kein Punkt.\nEin Klick auf das Icon startet ihn nicht.
+;
+MC_MSG_HELP_IT_DROP
+Was mit einer Datei geschieht, die auf dieses Icon gelegt wird.
+;
+MC_MSG_HELP_IT_DROP_CMD
+Für die Wahl: Befehl ausführen.\n{} steht für die abgelegten Dateien, z. B.\nC:LhA x {} RAM:
+;
+MC_MSG_HELP_IT_OPEN
+Das Programm, das ein Klick auf dieses Plugin öffnet.
 ;
