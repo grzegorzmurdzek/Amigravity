@@ -938,3 +938,63 @@ Copiato negli appunti.
 MC_MSG_SYS_NOCOPY
 Impossibile usare gli appunti.
 ;
+MC_MSG_UPD_CHECK
+Cerca una nuova versione...
+;
+MC_MSG_UPD_AUTO
+Cerca una nuova versione all'avvio
+;
+MC_MSG_UPD_TITLE
+Aggiornamento di Amigravity
+;
+MC_MSG_UPD_CHECKING
+Ricerca di una nuova versione...
+;
+MC_MSG_UPD_LATEST
+Hai la versione più recente.
+;
+MC_MSG_UPD_NEW
+C'è una nuova versione:
+;
+MC_MSG_UPD_YOURS
+La tua versione:
+;
+MC_MSG_UPD_NONET
+Nessuna connessione al server.
+;
+MC_MSG_UPD_ANSWER
+Il server ha dato una risposta inattesa.
+;
+MC_MSG_UPD_INSTALL
+Aggiorna
+;
+MC_MSG_UPD_LATER
+Più tardi
+;
+MC_MSG_UPD_LOADING
+Scaricamento della nuova versione...
+;
+MC_MSG_UPD_VERIFYING
+Controllo della firma...
+;
+MC_MSG_UPD_UNPACKING
+Installazione...
+;
+MC_MSG_UPD_BADSIG
+Il file è danneggiato o non autentico.\nNulla è stato modificato.
+;
+MC_MSG_UPD_NOLHA
+Impossibile estrarre il file, serve C:lha.\nIl file si trova qui:
+;
+MC_MSG_UPD_NOWRITE
+Impossibile scrivere i file.\nNulla è stato modificato.
+;
+MC_MSG_UPD_DONE
+La nuova versione è installata.\nIl vecchio programma resta come Amigravity.old.
+;
+MC_MSG_UPD_RESTART
+Riavvia Amigravity
+;
+MC_MSG_UPD_NOW
+Cerca ora
+;

@@ -1,12 +1,12 @@
 @database "Amigravity.guide"
 @author "Grzegorz Murdzek"
 @(c) "Copyright (c) 2026 Grzegorz Murdzek"
-@$VER: Amigravity.guide 1.3.5 (23.12.2026)
+@$VER: Amigravity.guide 1.3.6 (24.12.2026)
 @wordwrap
 
-@node Main "Amigravity 1.3.5 - User Manual"
+@node Main "Amigravity 1.3.6 - User Manual"
 
-    @{b}Amigravity 1.3.5@{ub}
+    @{b}Amigravity 1.3.6@{ub}
     Modern Dock, Ops Window Overview & Plugins for AmigaOS 3.x (68020+)
     -------------------------------------------------------------------
 
@@ -29,7 +29,7 @@
     @{" Configuration Files         " link Config}   ENV: / ENVARC: reference
     @{" Keyboard Shortcuts          " link Keys}   Quick reference table
     @{" Troubleshooting & FAQ       " link FAQ}   Common questions
-    @{" Latest Changes              " link News}   1.3.5 of 23.12.2026
+    @{" Latest Changes              " link News}   1.3.6 of 24.12.2026
     @{" Credits & Legal             " link Credits}   Author, history & notes
 
 @endnode
@@ -301,11 +301,22 @@ Choose a section in the list on the left (mouse or cursor keys):
   * @{b}System:@{ub} this Amiga, the versions of the system and the libraries in
     use, and how long drawing takes. @{b}Copy@{ub} puts it on the clipboard:
     paste it when you report a problem.
+    Below it: @{b}Check for a new version at start@{ub} (15 seconds after it, and
+    only news are shown) and @{b}Check now@{ub}.
+
+@{b}New versions@{ub}
+
+The program asks aminet.net for the readme of its package and sends its own
+version number, nothing else. This needs a TCP/IP stack (bsdsocket.library).
+"Update" fetches the archive, checks the signature of the author, unpacks it
+with C:lha and replaces the program, its plugins, texts and catalogs. Settings,
+icons and presets stay. The previous program is kept as Amigravity.old.
+Without C:lha the checked archive stays in the drawer Amigravity-update.
 
 The settings of an extra Dock have the first four sections only.
 
-With MUI 3.8 the choice buttons open their list while the mouse button is
-held on them; a click on the arrow takes the next choice.
+The choice buttons open their list with a click, another click chooses; so
+they do with MUI 3.8.
 
 Shortcuts: S/U/C (Save/Use/Cancel), Esc (Cancel), Amiga+H (Hide),
 Amiga+Q (Quit), Amiga+D (Defaults), Amiga+L (Last saved), Amiga+R (Restore),
@@ -456,7 +467,17 @@ DONOTWAIT), never copy the binary itself into SYS:WBStartup.
 @endnode
 
 @node News "Latest Changes"
-@{b}Amigravity 1.3.5 - 23.12.2026@{ub}
+@{b}Amigravity 1.3.6 - 24.12.2026@{ub}
+
+  * The program can look for a newer version: button in "About" and in
+    Preferences, section "System". On request also by itself, 15 seconds
+    after the start (off by default)
+  * A new version is fetched from Aminet and installed at the press of a
+    button. Only archives signed by the author are accepted. Settings, icons
+    and presets stay, the previous program is kept as Amigravity.old
+  * Quitting while the "About" window is open is safer with MUI 5
+
+@{b}Amigravity 1.3.5@{ub}
 
   * MUI 3.8: a plain click anywhere on a cycle button opens a list that stays
     open, another click chooses. MUI 4 and 5 work as before
@@ -560,7 +581,7 @@ DONOTWAIT), never copy the binary itself into SYS:WBStartup.
 @endnode
 
 @node Credits "Credits & Legal"
-@{b}Amigravity 1.3.5@{ub}
+@{b}Amigravity 1.3.6@{ub}
 
   Author:   Grzegorz Murdzek
   Website:  https://amigravity.github.io/

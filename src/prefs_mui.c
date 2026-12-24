@@ -1,5 +1,6 @@
 #include "prefs_mui.h"
 #include "sysinfo.h"
+#include "update.h"
 #include "version.h"
 #include "dock_plug.h"
 #include "docks.h"
@@ -48,6 +49,7 @@ enum {
     RET_PREFS_TEST,
     RET_PREFS_ABOUT,
     RET_PREFS_COPY,
+    RET_PREFS_UPDATE,
     RET_PREFS_PICK_BAR   /* and the two after it */
 };
 
@@ -618,9 +620,11 @@ static APTR make_plain_group(BOOL horiz, BOOL same, UWORD weight, const APTR *ki
 /* "About": over the open preferences, or a window of its own, or without MUI
  * the system's requester. */
 void prefs_mui_about(void) {
-    char text[420];
+    char text[420], gads[96];
     BOOL mui;
-    APTR a[2], btn, win, app = NULL;
+    APTR txt;
+    APTR a[2], btn, upd, win, app = NULL;
+    BOOL check = FALSE, stop = FALSE;
 
     if (!UtilityBase) UtilityBase = OpenLibrary((CONST_STRPTR)"utility.library", 37);
     if (!MUIMasterBase) MUIMasterBase = OpenLibrary((CONST_STRPTR)MUIMASTER_NAME, MUIMASTER_VMIN);
@@ -647,9 +651,12 @@ void prefs_mui_about(void) {
         t[3].ti_Tag = MUIA_InnerRight;    t[3].ti_Data = 16;
         t[4].ti_Tag = MUIA_Text_Contents; t[4].ti_Data = (ULONG)text;
         t[5].ti_Tag = TAG_DONE;           t[5].ti_Data = 0;
-        a[0] = MUI_NewObjectA(MUIC_Text, t);
+        txt = MUI_NewObjectA(MUIC_Text, t);
         btn = make_button(mc_str(MC_MSG_BTN_OK));
+        a[0] = upd = make_button(mc_str(MC_MSG_UPD_CHECK));
         a[1] = btn;
+        a[1] = make_plain_group(TRUE, FALSE, 100, a, 2);
+        a[0] = txt;
         t[0].ti_Tag = MUIA_Window_Title;      t[0].ti_Data = (ULONG)"Amigravity";
         t[1].ti_Tag = MUIA_Window_ID;         t[1].ti_Data = 0x4D434142UL;
         t[2].ti_Tag = MUIA_Window_RootObject; t[2].ti_Data = (ULONG)make_plain_group(FALSE, FALSE, 100, a, 2);
@@ -662,6 +669,7 @@ void prefs_mui_about(void) {
         if (app && win) {
             mui_notify_retid(win, MUIA_Window_CloseRequest, TRUE, app, RET_PREFS_CANCEL);
             mui_notify_retid(btn, MUIA_Pressed, FALSE, app, RET_PREFS_CANCEL);
+            mui_notify_retid(upd, MUIA_Pressed, FALSE, app, RET_PREFS_UPDATE);
             set_mui_attr(win, MUIA_Window_ActiveObject, (ULONG)btn);
             set_mui_attr(win, MUIA_Window_Open, TRUE);
         }
@@ -673,12 +681,13 @@ void prefs_mui_about(void) {
             for (;;) {
                 ULONG ret = CallHookPkt(&OCLASS(app)->cl_Dispatcher, app, &ni);
                 if (ret == RET_PREFS_CANCEL || ret == (ULONG)MUIV_Application_ReturnID_Quit) break;
+                if (ret == RET_PREFS_UPDATE) { check = TRUE; break; }
                 if (ret) {
                     sigs = 0;
                 } else if (sigs) {
                     sigs = Wait(sigs | SIGBREAKF_CTRL_C);
                     if (sigs & SIGBREAKF_CTRL_C) {
-                        SetSignal(SIGBREAKF_CTRL_C, SIGBREAKF_CTRL_C);   /* it was for the Dock */
+                        stop = TRUE;
                         break;
                     }
                 } else {
@@ -694,9 +703,15 @@ void prefs_mui_about(void) {
         es.es_Flags = 0;
         es.es_Title = (UBYTE *)"Amigravity";
         es.es_TextFormat = (UBYTE *)text;
-        es.es_GadgetFormat = (UBYTE *)mc_str(MC_MSG_BTN_OK);
-        mc_easy_request(&es, NULL);
+        rt_strncpy(gads, mc_str(MC_MSG_UPD_CHECK), sizeof(gads));
+        rt_strcat_safe(gads, "|", sizeof(gads));
+        rt_strcat_safe(gads, mc_str(MC_MSG_BTN_OK), sizeof(gads));
+        es.es_GadgetFormat = (UBYTE *)gads;
+        check = (BOOL)(mc_easy_request(&es, NULL) == 1);
     }
+    /* The break was for the Dock. Only now: MUI 5 must not get one while it disposes. */
+    if (stop) SetSignal(SIGBREAKF_CTRL_C, SIGBREAKF_CTRL_C);
+    if (check) update_check();
 }
 
 BOOL prefs_mui_edit_group(struct Screen *scr, McSubDock *sd) {
@@ -1174,18 +1189,30 @@ static APTR make_menu(const char *title, APTR a, APTR b, APTR c) {
     return MUI_NewObjectA(MUIC_Menu, t);
 }
 
-/* "System": what this Amiga is and what it runs, to read and to copy. NULL where
- * the MUI class for it is missing: the other sections must open all the same. */
+static APTR make_page(APTR g1, APTR g2, APTR g3);
+
+/* "System": newer versions, and what this Amiga is and what it runs, to read and to
+ * copy. Without the list where the MUI class for it is missing. */
 static APTR make_system_page(McPrefsMui *pm) {
     struct TagItem t[7];
-    APTR a[2], lv;
+    APTR a[3], lv, upd;
+
+    pm->chk_update = make_check(pm->main_cfg->update_auto);
+    pm->btn_update = make_button(mc_str(MC_MSG_UPD_NOW));
+    a[0] = pm->chk_update;
+    a[1] = make_label(mc_str(MC_MSG_UPD_AUTO));
+    a[2] = make_spacer();
+    a[0] = make_plain_group(TRUE, FALSE, 100, a, 3);
+    a[1] = pm->btn_update;
+    set_mui_attr(pm->btn_update, MUIA_Weight, 0);
+    upd = make_plain_group(TRUE, FALSE, 0, a, 2);
 
     t[0].ti_Tag = MUIA_Frame;          t[0].ti_Data = MUIV_Frame_ReadList;
     t[1].ti_Tag = MUIA_Font;           t[1].ti_Data = MUIV_Font_Fixed;
     t[2].ti_Tag = MUIA_Floattext_Text; t[2].ti_Data = (ULONG)sysinfo_text(pm->main_cfg);
     t[3].ti_Tag = TAG_DONE;            t[3].ti_Data = 0;
     pm->lst_sys = MUI_NewObjectA(MUIC_Floattext, t);
-    if (!pm->lst_sys) return NULL;
+    if (!pm->lst_sys) return make_page(upd, NULL, NULL);
     t[0].ti_Tag = MUIA_Listview_List;  t[0].ti_Data = (ULONG)pm->lst_sys;
     t[1].ti_Tag = MUIA_Listview_Input; t[1].ti_Data = FALSE;
     t[2].ti_Tag = MUIA_CycleChain;     t[2].ti_Data = 1;
@@ -1198,8 +1225,9 @@ static APTR make_system_page(McPrefsMui *pm) {
     pm->txt_sys = MUI_NewObjectA(MUIC_Text, t);
     a[0] = pm->btn_sys; a[1] = pm->txt_sys;
     a[1] = make_plain_group(TRUE, FALSE, 0, a, 2);
+    a[2] = upd;
     a[0] = lv;
-    return make_plain_group(FALSE, FALSE, 100, a, 2);
+    return make_plain_group(FALSE, FALSE, 100, a, 3);
 }
 
 /* One section of the settings: its groups from the top, NULL ones left out. */
@@ -1779,6 +1807,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     }
 
     pm->btn_sys = NULL;
+    pm->chk_update = pm->btn_update = NULL;
     /* The sections follow what is set, and the list on the left can name them in full. */
     sec_titles[n_sec] = mc_str(MC_MSG_TAB_GENERAL);
     sec_pages[n_sec++] = make_page(grp_layout, extra ? NULL : txt_hint, NULL);
@@ -1937,6 +1966,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     if (pm->cyc_preset) mui_notify_retid(pm->cyc_preset, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PRESET);
     mui_notify_retid(pm->btn_pick_wall, MUIA_Pressed, FALSE, pm->app, RET_PREFS_PICK_WALL);
     mui_notify_retid(pm->btn_clear_wall, MUIA_Pressed, FALSE, pm->app, RET_PREFS_CLEAR_WALL);
+    if (pm->btn_update) mui_notify_retid(pm->btn_update, MUIA_Pressed, FALSE, pm->app, RET_PREFS_UPDATE);
     if (pm->btn_sys) mui_notify_retid(pm->btn_sys, MUIA_Pressed, FALSE, pm->app, RET_PREFS_COPY);
     mui_notify_retid(pm->btn_save, MUIA_Pressed, FALSE, pm->app, RET_PREFS_SAVE);
     mui_notify_retid(pm->btn_use, MUIA_Pressed, FALSE, pm->app, RET_PREFS_USE);
@@ -2130,6 +2160,7 @@ static void read_widgets_to_cfg(McPrefsMui *pm, McConfig *cfg, BOOL *popkey_chan
     cfg->dock_tooltip            = (BOOL)get_mui_attr(pm->chk_tooltip, MUIA_Selected);
     cfg->dock_fold               = (BOOL)get_mui_attr(pm->chk_fold, MUIA_Selected);
     cfg->fast_draw               = (BOOL)get_mui_attr(pm->chk_fast, MUIA_Selected);
+    if (pm->chk_update) cfg->update_auto = (BOOL)get_mui_attr(pm->chk_update, MUIA_Selected);
     cfg->dock_launch_clock       = (BOOL)get_mui_attr(pm->chk_clock, MUIA_Selected);
     cfg->dock_skin_lift          = (BYTE)(LONG)get_mui_attr(pm->sld_lift, MUIA_Slider_Level);
     cfg->ops_refresh             = (BOOL)get_mui_attr(pm->chk_ops_refresh, MUIA_Selected);
@@ -2398,6 +2429,8 @@ void prefs_mui_handle(McPrefsMui *pm, ULONG recvd_sigs, McPrefsResult *out_res) 
         } else if (ret == RET_PREFS_PICK_SEP) {
             pick_separator_file(pm);
             need_preview = TRUE;
+        } else if (ret == RET_PREFS_UPDATE) {
+            update_check();
         } else if (ret == RET_PREFS_ABOUT) {
             prefs_mui_about();
         } else if (ret == RET_PREFS_COPY) {

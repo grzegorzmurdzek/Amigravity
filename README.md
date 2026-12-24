@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://amigravity.github.io/"><strong>Website &amp; Live Demo Video (EN / PL)</strong></a> &middot;
-  <a href="https://github.com/grzegorzmurdzek/Amigravity/releases/download/v1.3.5/Amigravity-1.3.5.lha"><strong>Download v1.3.5 (.lha)</strong></a> &middot;
+  <a href="https://github.com/grzegorzmurdzek/Amigravity/releases/download/v1.3.6/Amigravity-1.3.6.lha"><strong>Download v1.3.6 (.lha)</strong></a> &middot;
   <a href="Amigravity.guide">AmigaGuide Manual</a> &middot;
   <a href="Amigravity.readme">Aminet .readme</a> &middot;
   <a href="LICENSE">MIT License</a>
@@ -35,7 +35,13 @@
 - **Extensible C Plugin SDK** — Screenbar plugins (`*.mcbar`: clock, free RAM) and live Dock icon plugins (`*.mcdock`: Ops, analog clock, digital clock, calendar, a live magnifier and a restart panel). See `sdk/` and `plugins/`.
 - **10 languages (`locale.library`)** — English built-in default + compiled catalogs for `polski` (ISO-8859-2 + AmigaPL), `deutsch`, `italiano`, `español`, `português`, `français`, `svenska`, `nederlands`, and `czech`.
 
-## Changes in 1.3.5 (23 December 2026)
+## Changes in 1.3.6 (24 December 2026)
+
+- The program can look for a newer version: a button in "About" and in the Preferences, section "System". On request it also looks by itself, 15 seconds after the start (off by default).
+- A new version is fetched from Aminet and installed at the press of a button. Only archives signed by the author are accepted. Settings, icons and presets stay, the previous program is kept as `Amigravity.old`.
+- Quitting while the "About" window is open is safer with MUI 5.
+
+## Changes in 1.3.5
 
 - MUI 3.8: a plain click anywhere on a cycle button in the Preferences opens a list that stays open, another click chooses. MUI 4 and 5 work as before.
 - Graphics cards with slow reading: the pictures of windows are made by the card itself where that is clearly faster; the program finds out on its own. With slow reading simulated on an emulated 68060 a picture takes 20 ms instead of 610 ms.
@@ -114,8 +120,8 @@
 
 ## Installation
 
-1. Download **`Amigravity-1.3.5.lha`** from [Releases](https://github.com/grzegorzmurdzek/Amigravity/releases).
-2. Unpack on your Amiga (`lha x Amigravity-1.3.5.lha`) and double-click **`Install-Amigravity`**.
+1. Download **`Amigravity-1.3.6.lha`** from [Releases](https://github.com/grzegorzmurdzek/Amigravity/releases).
+2. Unpack on your Amiga (`lha x Amigravity-1.3.6.lha`) and double-click **`Install-Amigravity`**.
 3. Choose your target drawer, catalogs, presets, clean system defaults, and **select which plugins** to install right away.
 4. Optionally let the Installer add a `SYS:WBStartup` project launcher (with `DONOTWAIT`).
 

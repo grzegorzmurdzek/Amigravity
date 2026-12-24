@@ -90,6 +90,8 @@ typedef struct McPrefsMui {
     APTR btn_sys;           /* "System": copies what the list shows */
     APTR lst_sys;
     APTR txt_sys;
+    APTR chk_update;
+    APTR btn_update;
     APTR btn_save;
     APTR btn_use;
     APTR btn_test;

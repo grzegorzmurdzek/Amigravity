@@ -938,3 +938,63 @@ Kopierat till urklipp.
 MC_MSG_SYS_NOCOPY
 Urklipp kunde inte användas.
 ;
+MC_MSG_UPD_CHECK
+Sök efter ny version...
+;
+MC_MSG_UPD_AUTO
+Sök efter ny version vid start
+;
+MC_MSG_UPD_TITLE
+Uppdatering av Amigravity
+;
+MC_MSG_UPD_CHECKING
+Söker efter en ny version...
+;
+MC_MSG_UPD_LATEST
+Du har den senaste versionen.
+;
+MC_MSG_UPD_NEW
+Det finns en ny version:
+;
+MC_MSG_UPD_YOURS
+Din version:
+;
+MC_MSG_UPD_NONET
+Ingen anslutning till servern.
+;
+MC_MSG_UPD_ANSWER
+Servern gav ett oväntat svar.
+;
+MC_MSG_UPD_INSTALL
+Uppdatera
+;
+MC_MSG_UPD_LATER
+Senare
+;
+MC_MSG_UPD_LOADING
+Hämtar den nya versionen...
+;
+MC_MSG_UPD_VERIFYING
+Kontrollerar signaturen...
+;
+MC_MSG_UPD_UNPACKING
+Installerar...
+;
+MC_MSG_UPD_BADSIG
+Filen är skadad eller inte äkta.\nInget har ändrats.
+;
+MC_MSG_UPD_NOLHA
+Filen kunde inte packas upp, C:lha behövs.\nDen finns här:
+;
+MC_MSG_UPD_NOWRITE
+Filerna kunde inte skrivas.\nInget har ändrats.
+;
+MC_MSG_UPD_DONE
+Den nya versionen är installerad.\nDet gamla programmet finns kvar som Amigravity.old.
+;
+MC_MSG_UPD_RESTART
+Starta om Amigravity
+;
+MC_MSG_UPD_NOW
+Sök nu
+;

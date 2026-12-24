@@ -331,6 +331,26 @@ static const char *const g_en_strings[MC_MSG_COUNT] = {
     "Useful when you report a problem.", /* MC_MSG_SYS_HINT */
     "Copied to the clipboard.", /* MC_MSG_SYS_COPIED */
     "The clipboard could not be used.", /* MC_MSG_SYS_NOCOPY */
+    "Check for a new version...", /* MC_MSG_UPD_CHECK */
+    "Check for a new version at start", /* MC_MSG_UPD_AUTO */
+    "Amigravity update", /* MC_MSG_UPD_TITLE */
+    "Checking for a new version...", /* MC_MSG_UPD_CHECKING */
+    "You have the newest version.", /* MC_MSG_UPD_LATEST */
+    "There is a new version:", /* MC_MSG_UPD_NEW */
+    "Your version:", /* MC_MSG_UPD_YOURS */
+    "There is no connection to the server.", /* MC_MSG_UPD_NONET */
+    "The server gave an unexpected answer.", /* MC_MSG_UPD_ANSWER */
+    "Update", /* MC_MSG_UPD_INSTALL */
+    "Later", /* MC_MSG_UPD_LATER */
+    "Downloading the new version...", /* MC_MSG_UPD_LOADING */
+    "Checking the signature...", /* MC_MSG_UPD_VERIFYING */
+    "Installing...", /* MC_MSG_UPD_UNPACKING */
+    "The file is damaged or not genuine.\nNothing was changed.", /* MC_MSG_UPD_BADSIG */
+    "The file could not be unpacked, C:lha is needed.\nYou will find it here:", /* MC_MSG_UPD_NOLHA */
+    "The files could not be written.\nNothing was changed.", /* MC_MSG_UPD_NOWRITE */
+    "The new version is installed.\nThe previous program stays as Amigravity.old.", /* MC_MSG_UPD_DONE */
+    "Restart Amigravity", /* MC_MSG_UPD_RESTART */
+    "Check now", /* MC_MSG_UPD_NOW */
 };
 
 /* Small transcode pool if Polish AmigaPL locale is detected with ISO-8859-2 catalog */

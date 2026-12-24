@@ -938,3 +938,63 @@ Naar het klembord gekopieerd.
 MC_MSG_SYS_NOCOPY
 Het klembord kon niet worden gebruikt.
 ;
+MC_MSG_UPD_CHECK
+Nieuwe versie zoeken...
+;
+MC_MSG_UPD_AUTO
+Bij het starten naar nieuwe versie zoeken
+;
+MC_MSG_UPD_TITLE
+Amigravity bijwerken
+;
+MC_MSG_UPD_CHECKING
+Zoeken naar een nieuwe versie...
+;
+MC_MSG_UPD_LATEST
+U hebt de nieuwste versie.
+;
+MC_MSG_UPD_NEW
+Er is een nieuwe versie:
+;
+MC_MSG_UPD_YOURS
+Uw versie:
+;
+MC_MSG_UPD_NONET
+Geen verbinding met de server.
+;
+MC_MSG_UPD_ANSWER
+De server gaf een onverwacht antwoord.
+;
+MC_MSG_UPD_INSTALL
+Bijwerken
+;
+MC_MSG_UPD_LATER
+Later
+;
+MC_MSG_UPD_LOADING
+Nieuwe versie downloaden...
+;
+MC_MSG_UPD_VERIFYING
+Handtekening controleren...
+;
+MC_MSG_UPD_UNPACKING
+Installeren...
+;
+MC_MSG_UPD_BADSIG
+Het bestand is beschadigd of niet echt.\nEr is niets gewijzigd.
+;
+MC_MSG_UPD_NOLHA
+Het bestand kon niet worden uitgepakt, C:lha is nodig.\nHet staat hier:
+;
+MC_MSG_UPD_NOWRITE
+De bestanden konden niet worden geschreven.\nEr is niets gewijzigd.
+;
+MC_MSG_UPD_DONE
+De nieuwe versie is geïnstalleerd.\nHet vorige programma blijft als Amigravity.old.
+;
+MC_MSG_UPD_RESTART
+Amigravity herstarten
+;
+MC_MSG_UPD_NOW
+Nu zoeken
+;

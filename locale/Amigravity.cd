@@ -935,3 +935,63 @@ Copied to the clipboard.
 MC_MSG_SYS_NOCOPY (311//)
 The clipboard could not be used.
 ;
+MC_MSG_UPD_CHECK (312//)
+Check for a new version...
+;
+MC_MSG_UPD_AUTO (313//)
+Check for a new version at start
+;
+MC_MSG_UPD_TITLE (314//)
+Amigravity update
+;
+MC_MSG_UPD_CHECKING (315//)
+Checking for a new version...
+;
+MC_MSG_UPD_LATEST (316//)
+You have the newest version.
+;
+MC_MSG_UPD_NEW (317//)
+There is a new version:
+;
+MC_MSG_UPD_YOURS (318//)
+Your version:
+;
+MC_MSG_UPD_NONET (319//)
+There is no connection to the server.
+;
+MC_MSG_UPD_ANSWER (320//)
+The server gave an unexpected answer.
+;
+MC_MSG_UPD_INSTALL (321//)
+Update
+;
+MC_MSG_UPD_LATER (322//)
+Later
+;
+MC_MSG_UPD_LOADING (323//)
+Downloading the new version...
+;
+MC_MSG_UPD_VERIFYING (324//)
+Checking the signature...
+;
+MC_MSG_UPD_UNPACKING (325//)
+Installing...
+;
+MC_MSG_UPD_BADSIG (326//)
+The file is damaged or not genuine.\nNothing was changed.
+;
+MC_MSG_UPD_NOLHA (327//)
+The file could not be unpacked, C:lha is needed.\nYou will find it here:
+;
+MC_MSG_UPD_NOWRITE (328//)
+The files could not be written.\nNothing was changed.
+;
+MC_MSG_UPD_DONE (329//)
+The new version is installed.\nThe previous program stays as Amigravity.old.
+;
+MC_MSG_UPD_RESTART (330//)
+Restart Amigravity
+;
+MC_MSG_UPD_NOW (331//)
+Check now
+;

@@ -76,3 +76,16 @@ mc_pick_entry:
 	addq.l	#4,%sp
 	movem.l	(%sp)+,%a2/%a6
 	rts
+
+	.global mc_lib_call
+/* LONG mc_lib_call(base, offset, d0, d1, d2, d3, a0, a1, a2, a3): for libraries
+ * whose base belongs to one process only (bsdsocket.library). */
+mc_lib_call:
+	movem.l	%d2-%d3/%a2-%a3/%a5-%a6,-(%sp)
+	move.l	28(%sp),%a6
+	move.l	32(%sp),%a5
+	add.l	%a6,%a5
+	movem.l	36(%sp),%d0-%d3/%a0-%a3
+	jsr	(%a5)
+	movem.l	(%sp)+,%d2-%d3/%a2-%a3/%a5-%a6
+	rts

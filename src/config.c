@@ -376,6 +376,8 @@ static void apply_kv(McConfig *cfg, const char *key, const char *val) {
         rt_strncpy(cfg->screenbar_hide, val, sizeof(cfg->screenbar_hide));
     } else if (rt_stricmp(key, "FAST_DRAWING") == 0) {
         cfg->fast_draw = parse_bool((CONST_STRPTR)val, cfg->fast_draw);
+    } else if (rt_stricmp(key, "UPDATE_CHECK") == 0) {
+        cfg->update_auto = parse_bool((CONST_STRPTR)val, cfg->update_auto);
     } else if (rt_stricmp(key, "DOCK_LAUNCH_CLOCK") == 0) {
         cfg->dock_launch_clock = parse_bool((CONST_STRPTR)val, cfg->dock_launch_clock);
     } else if (rt_stricmp(key, "DOCK_FOLD") == 0) {
@@ -467,6 +469,7 @@ void config_init_defaults(McConfig *cfg) {
     cfg->dock_skin_lift = 0;
     cfg->dock_fold = FALSE;
     cfg->dock_launch_clock = TRUE;
+    cfg->update_auto = FALSE;
     rt_strncpy(cfg->screenbar_hide, "clock,memory", sizeof(cfg->screenbar_hide));
     rt_strncpy(cfg->dock_sep_image, "PROGDIR:Presets/Separators/Grip.png", sizeof(cfg->dock_sep_image));
     cfg->dot_act_r = 0x55; cfg->dot_act_g = 0xDD; cfg->dot_act_b = 0x55;
@@ -970,6 +973,7 @@ static const char *format_prefs(const McConfig *cfg) {
     append_kv_num(out, sizeof(out), "DOCK_SKIN_LIFT", (LONG)cfg->dock_skin_lift);
     append_kv_str(out, sizeof(out), "DOCK_FOLD", cfg->dock_fold ? "YES" : "NO");
     append_kv_str(out, sizeof(out), "FAST_DRAWING", cfg->fast_draw ? "YES" : "NO");
+    append_kv_str(out, sizeof(out), "UPDATE_CHECK", cfg->update_auto ? "YES" : "NO");
     append_kv_str(out, sizeof(out), "DOCK_LAUNCH_CLOCK", cfg->dock_launch_clock ? "YES" : "NO");
     append_kv_str(out, sizeof(out), "DOCK_HIGHLIGHT", hilite_names[cfg->dock_highlight < 3 ? cfg->dock_highlight : 0]);
     append_kv_str(out, sizeof(out), "DOCK_SEP_STYLE", sep_names[cfg->dock_sep_style < MC_SEP_COUNT ? cfg->dock_sep_style : 0]);

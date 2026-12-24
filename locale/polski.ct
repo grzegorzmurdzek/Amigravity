@@ -938,3 +938,63 @@ Skopiowano do schowka.
 MC_MSG_SYS_NOCOPY
 Nie uda³o siê u¿yæ schowka.
 ;
+MC_MSG_UPD_CHECK
+Sprawd¼ now± wersjê...
+;
+MC_MSG_UPD_AUTO
+Sprawdzaj now± wersjê po starcie
+;
+MC_MSG_UPD_TITLE
+Aktualizacja Amigravity
+;
+MC_MSG_UPD_CHECKING
+Sprawdzanie, czy jest nowa wersja...
+;
+MC_MSG_UPD_LATEST
+Masz najnowsz± wersjê.
+;
+MC_MSG_UPD_NEW
+Jest nowa wersja:
+;
+MC_MSG_UPD_YOURS
+Twoja wersja:
+;
+MC_MSG_UPD_NONET
+Brak po³±czenia z serwerem.
+;
+MC_MSG_UPD_ANSWER
+Serwer odpowiedzia³ w nieoczekiwany sposób.
+;
+MC_MSG_UPD_INSTALL
+Aktualizuj
+;
+MC_MSG_UPD_LATER
+Pó¼niej
+;
+MC_MSG_UPD_LOADING
+Pobieranie nowej wersji...
+;
+MC_MSG_UPD_VERIFYING
+Sprawdzanie podpisu...
+;
+MC_MSG_UPD_UNPACKING
+Instalowanie...
+;
+MC_MSG_UPD_BADSIG
+Plik jest uszkodzony lub nieoryginalny.\nNic nie zosta³o zmienione.
+;
+MC_MSG_UPD_NOLHA
+Nie uda³o siê rozpakowaæ pliku, potrzebny jest C:lha.\nPlik jest tutaj:
+;
+MC_MSG_UPD_NOWRITE
+Nie uda³o siê zapisaæ plików.\nNic nie zosta³o zmienione.
+;
+MC_MSG_UPD_DONE
+Nowa wersja jest zainstalowana.\nPoprzedni program zosta³ jako Amigravity.old.
+;
+MC_MSG_UPD_RESTART
+Uruchom ponownie
+;
+MC_MSG_UPD_NOW
+Sprawd¼ teraz
+;

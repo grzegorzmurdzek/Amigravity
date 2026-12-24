@@ -938,3 +938,63 @@ In die Zwischenablage kopiert.
 MC_MSG_SYS_NOCOPY
 Die Zwischenablage ist nicht verfügbar.
 ;
+MC_MSG_UPD_CHECK
+Nach neuer Version suchen...
+;
+MC_MSG_UPD_AUTO
+Nach dem Start nach neuer Version suchen
+;
+MC_MSG_UPD_TITLE
+Amigravity-Aktualisierung
+;
+MC_MSG_UPD_CHECKING
+Suche nach einer neuen Version...
+;
+MC_MSG_UPD_LATEST
+Sie haben die neueste Version.
+;
+MC_MSG_UPD_NEW
+Es gibt eine neue Version:
+;
+MC_MSG_UPD_YOURS
+Ihre Version:
+;
+MC_MSG_UPD_NONET
+Keine Verbindung zum Server.
+;
+MC_MSG_UPD_ANSWER
+Der Server hat unerwartet geantwortet.
+;
+MC_MSG_UPD_INSTALL
+Aktualisieren
+;
+MC_MSG_UPD_LATER
+Später
+;
+MC_MSG_UPD_LOADING
+Neue Version wird geladen...
+;
+MC_MSG_UPD_VERIFYING
+Signatur wird geprüft...
+;
+MC_MSG_UPD_UNPACKING
+Installation läuft...
+;
+MC_MSG_UPD_BADSIG
+Die Datei ist beschädigt oder nicht echt.\nNichts wurde geändert.
+;
+MC_MSG_UPD_NOLHA
+Die Datei konnte nicht entpackt werden, C:lha wird benötigt.\nSie liegt hier:
+;
+MC_MSG_UPD_NOWRITE
+Die Dateien konnten nicht geschrieben werden.\nNichts wurde geändert.
+;
+MC_MSG_UPD_DONE
+Die neue Version ist installiert.\nDas alte Programm bleibt als Amigravity.old.
+;
+MC_MSG_UPD_RESTART
+Neu starten
+;
+MC_MSG_UPD_NOW
+Jetzt suchen
+;

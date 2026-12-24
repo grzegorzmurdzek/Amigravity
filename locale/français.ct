@@ -938,3 +938,63 @@ Copié dans le presse-papiers.
 MC_MSG_SYS_NOCOPY
 Le presse-papiers n'a pas pu être utilisé.
 ;
+MC_MSG_UPD_CHECK
+Chercher une nouvelle version...
+;
+MC_MSG_UPD_AUTO
+Chercher une nouvelle version au démarrage
+;
+MC_MSG_UPD_TITLE
+Mise à jour d'Amigravity
+;
+MC_MSG_UPD_CHECKING
+Recherche d'une nouvelle version...
+;
+MC_MSG_UPD_LATEST
+Vous avez la version la plus récente.
+;
+MC_MSG_UPD_NEW
+Il y a une nouvelle version :
+;
+MC_MSG_UPD_YOURS
+Votre version :
+;
+MC_MSG_UPD_NONET
+Pas de connexion au serveur.
+;
+MC_MSG_UPD_ANSWER
+Le serveur a donné une réponse inattendue.
+;
+MC_MSG_UPD_INSTALL
+Mettre à jour
+;
+MC_MSG_UPD_LATER
+Plus tard
+;
+MC_MSG_UPD_LOADING
+Téléchargement de la nouvelle version...
+;
+MC_MSG_UPD_VERIFYING
+Vérification de la signature...
+;
+MC_MSG_UPD_UNPACKING
+Installation...
+;
+MC_MSG_UPD_BADSIG
+Le fichier est endommagé ou n'est pas authentique.\nRien n'a été modifié.
+;
+MC_MSG_UPD_NOLHA
+Impossible de décompresser le fichier, C:lha est nécessaire.\nIl se trouve ici :
+;
+MC_MSG_UPD_NOWRITE
+Impossible d'écrire les fichiers.\nRien n'a été modifié.
+;
+MC_MSG_UPD_DONE
+La nouvelle version est installée.\nL'ancien programme reste sous le nom Amigravity.old.
+;
+MC_MSG_UPD_RESTART
+Redémarrer Amigravity
+;
+MC_MSG_UPD_NOW
+Chercher
+;

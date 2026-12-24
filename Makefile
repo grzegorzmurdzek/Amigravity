@@ -9,7 +9,7 @@ CFLAGS   = -m68020-60 -O2 -Wall -Wextra -Wno-unused-parameter -fomit-frame-point
            -I$(GCC_INC) -I$(NDK_INC) -Isrc
 LDFLAGS  = -m68020-60 -nostdlib -T amiga.ld -Wl,--emit-relocs
 
-SRCS     = src/main.c src/amiga_rt.c src/mc_locale.c src/config.c src/gfx_scale.c src/win_mgr.c src/icon_cache.c src/overlay.c src/popup_menu.c src/dock.c src/screenbar.c src/prefs_mui.c src/app_ctl.c src/rmb_trap.c src/item.c src/docks.c src/dock_plug.c src/wb_watch.c src/perf.c src/sysinfo.c
+SRCS     = src/main.c src/amiga_rt.c src/mc_locale.c src/config.c src/gfx_scale.c src/win_mgr.c src/icon_cache.c src/overlay.c src/popup_menu.c src/dock.c src/screenbar.c src/prefs_mui.c src/app_ctl.c src/rmb_trap.c src/item.c src/docks.c src/dock_plug.c src/wb_watch.c src/perf.c src/sysinfo.c src/update.c src/sign.c
 OBJS     = src/entry.o $(SRCS:.c=.o)
 DEPS     = $(SRCS:.c=.d)
 
@@ -35,10 +35,11 @@ build/sdk_lib.o: sdk/mcbar_lib.c sdk/mcbar.h | build
 build/plugin_%.o: plugins/%.c sdk/mcbar.h | build
 	$(CC) $(CFLAGS) -MF build/plugin_$*.d -Isdk -c $< -o $@
 
+# bar_: clock.elf and Clock.elf are one file on a Mac
 dist/Plugins/%.mcbar: build/sdk_entry.o build/sdk_lib.o build/plugin_%.o amiga.ld
 	mkdir -p dist/Plugins
-	$(CC) $(LDFLAGS) build/sdk_entry.o build/sdk_lib.o build/plugin_$*.o -o build/$*.elf
-	$(ELF2HUNK) build/$*.elf $@ -s
+	$(CC) $(LDFLAGS) build/sdk_entry.o build/sdk_lib.o build/plugin_$*.o -o build/bar_$*.elf
+	$(ELF2HUNK) build/bar_$*.elf $@ -s
 
 build/dk_entry.o: sdk/mcdock_entry.S | build
 	$(CC) -m68020-60 -c $< -o $@
@@ -71,7 +72,7 @@ src/entry.o: src/entry.S
 src/%.o: src/%.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
--include $(DEPS)
+-include $(DEPS) $(wildcard build/*.d)
 
 $(ELF): build $(OBJS) amiga.ld
 	$(CC) $(LDFLAGS) $(OBJS) -o $(ELF)

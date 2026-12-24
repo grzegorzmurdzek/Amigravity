@@ -938,3 +938,63 @@ Copiado para a área de transferência.
 MC_MSG_SYS_NOCOPY
 Não foi possível usar a área de transferência.
 ;
+MC_MSG_UPD_CHECK
+Procurar uma nova versão...
+;
+MC_MSG_UPD_AUTO
+Procurar uma nova versão ao iniciar
+;
+MC_MSG_UPD_TITLE
+Atualização do Amigravity
+;
+MC_MSG_UPD_CHECKING
+A procurar uma nova versão...
+;
+MC_MSG_UPD_LATEST
+Tem a versão mais recente.
+;
+MC_MSG_UPD_NEW
+Há uma nova versão:
+;
+MC_MSG_UPD_YOURS
+A sua versão:
+;
+MC_MSG_UPD_NONET
+Sem ligação ao servidor.
+;
+MC_MSG_UPD_ANSWER
+O servidor deu uma resposta inesperada.
+;
+MC_MSG_UPD_INSTALL
+Atualizar
+;
+MC_MSG_UPD_LATER
+Mais tarde
+;
+MC_MSG_UPD_LOADING
+A transferir a nova versão...
+;
+MC_MSG_UPD_VERIFYING
+A verificar a assinatura...
+;
+MC_MSG_UPD_UNPACKING
+A instalar...
+;
+MC_MSG_UPD_BADSIG
+O ficheiro está danificado ou não é autêntico.\nNada foi alterado.
+;
+MC_MSG_UPD_NOLHA
+Não foi possível descompactar o ficheiro, é preciso o C:lha.\nEstá aqui:
+;
+MC_MSG_UPD_NOWRITE
+Não foi possível gravar os ficheiros.\nNada foi alterado.
+;
+MC_MSG_UPD_DONE
+A nova versão está instalada.\nO programa anterior fica como Amigravity.old.
+;
+MC_MSG_UPD_RESTART
+Reiniciar o Amigravity
+;
+MC_MSG_UPD_NOW
+Procurar agora
+;

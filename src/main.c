@@ -26,6 +26,7 @@
 #include "prefs_mui.h"
 #include "version.h"
 #include "perf.h"
+#include "update.h"
 
 const char ver_tag[] = MC_VERTAG;
 
@@ -344,6 +345,8 @@ int amiga_main(void) {
     docks_init(&cfg);
     screenbar_init(&sb, &cfg);
     prefs_mui_init(&g_prefs, &cfg);
+    update_init(wb_msg);
+    if (cfg.update_auto) update_check_later();
 
     if (cfg.dock_enabled && cfg.dock_visibility != MC_DOCK_VIS_AUTOHIDE) {
         dock_open(&dk);
@@ -802,6 +805,7 @@ int amiga_main(void) {
     }
 
 cleanup:
+    update_shutdown();
     win_mgr_set_own_windows(NULL, NULL);
     prefs_mui_shutdown(&g_prefs);
     wbwatch_sc_remove();
@@ -847,6 +851,7 @@ cleanup:
     if (LayersBase)    CloseLibrary(LayersBase);
     if (GfxBase)       CloseLibrary((struct Library *)GfxBase);
     if (IntuitionBase) CloseLibrary((struct Library *)IntuitionBase);
+    update_restart();
     if (DOSBase)       CloseLibrary((struct Library *)DOSBase);
 
     if (wb_msg) {

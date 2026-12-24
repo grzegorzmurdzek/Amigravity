@@ -938,3 +938,63 @@ Copiado al portapapeles.
 MC_MSG_SYS_NOCOPY
 No se pudo usar el portapapeles.
 ;
+MC_MSG_UPD_CHECK
+Buscar una versión nueva...
+;
+MC_MSG_UPD_AUTO
+Buscar una versión nueva al iniciar
+;
+MC_MSG_UPD_TITLE
+Actualización de Amigravity
+;
+MC_MSG_UPD_CHECKING
+Buscando una versión nueva...
+;
+MC_MSG_UPD_LATEST
+Tiene la versión más reciente.
+;
+MC_MSG_UPD_NEW
+Hay una versión nueva:
+;
+MC_MSG_UPD_YOURS
+Su versión:
+;
+MC_MSG_UPD_NONET
+No hay conexión con el servidor.
+;
+MC_MSG_UPD_ANSWER
+El servidor dio una respuesta inesperada.
+;
+MC_MSG_UPD_INSTALL
+Actualizar
+;
+MC_MSG_UPD_LATER
+Más tarde
+;
+MC_MSG_UPD_LOADING
+Descargando la versión nueva...
+;
+MC_MSG_UPD_VERIFYING
+Comprobando la firma...
+;
+MC_MSG_UPD_UNPACKING
+Instalando...
+;
+MC_MSG_UPD_BADSIG
+El archivo está dañado o no es auténtico.\nNo se ha cambiado nada.
+;
+MC_MSG_UPD_NOLHA
+No se pudo descomprimir el archivo, hace falta C:lha.\nEstá aquí:
+;
+MC_MSG_UPD_NOWRITE
+No se pudieron escribir los archivos.\nNo se ha cambiado nada.
+;
+MC_MSG_UPD_DONE
+La versión nueva está instalada.\nEl programa anterior queda como Amigravity.old.
+;
+MC_MSG_UPD_RESTART
+Reiniciar Amigravity
+;
+MC_MSG_UPD_NOW
+Buscar ahora
+;

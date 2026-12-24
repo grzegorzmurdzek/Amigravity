@@ -938,3 +938,63 @@ Zkopírováno do schránky.
 MC_MSG_SYS_NOCOPY
 Schránku nelze pou¾ít.
 ;
+MC_MSG_UPD_CHECK
+Zkontrolovat novou verzi...
+;
+MC_MSG_UPD_AUTO
+Kontrolovat novou verzi po startu
+;
+MC_MSG_UPD_TITLE
+Aktualizace Amigravity
+;
+MC_MSG_UPD_CHECKING
+Hledání nové verze...
+;
+MC_MSG_UPD_LATEST
+Máte nejnovìj¹í verzi.
+;
+MC_MSG_UPD_NEW
+Je k dispozici nová verze:
+;
+MC_MSG_UPD_YOURS
+Va¹e verze:
+;
+MC_MSG_UPD_NONET
+Není spojení se serverem.
+;
+MC_MSG_UPD_ANSWER
+Server odpovìdìl neoèekávanì.
+;
+MC_MSG_UPD_INSTALL
+Aktualizovat
+;
+MC_MSG_UPD_LATER
+Pozdìji
+;
+MC_MSG_UPD_LOADING
+Stahování nové verze...
+;
+MC_MSG_UPD_VERIFYING
+Kontrola podpisu...
+;
+MC_MSG_UPD_UNPACKING
+Instalace...
+;
+MC_MSG_UPD_BADSIG
+Soubor je po¹kozený nebo není pravý.\nNic nebylo zmìnìno.
+;
+MC_MSG_UPD_NOLHA
+Soubor se nepodaøilo rozbalit, je potøeba C:lha.\nNajdete ho zde:
+;
+MC_MSG_UPD_NOWRITE
+Soubory se nepodaøilo zapsat.\nNic nebylo zmìnìno.
+;
+MC_MSG_UPD_DONE
+Nová verze je nainstalována.\nPøedchozí program zùstal jako Amigravity.old.
+;
+MC_MSG_UPD_RESTART
+Restartovat Amigravity
+;
+MC_MSG_UPD_NOW
+Zkontrolovat
+;

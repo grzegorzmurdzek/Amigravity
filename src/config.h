@@ -147,6 +147,7 @@ typedef struct McConfig {
     UBYTE dock_spacing;        /* extra room between neighbouring tiles, 0..24 */
     BOOL dock_fold;            /* a knob at the end that folds the icons away */
     BOOL fast_draw;            /* no steps of animations, coarse window pictures */
+    BOOL update_auto;          /* looks for a newer version after the start */
     BOOL dock_launch_clock;    /* a clock on the icon while its program starts */
     BYTE dock_skin_lift;       /* skin: icons this many pixels higher, -16..16 */
     BOOL screenbar_plain;      /* own symbols even where gadgets are buttons */
