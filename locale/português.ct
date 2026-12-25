@@ -1091,3 +1091,36 @@ Para a opção: Executar comando.\n{} representa os ficheiros largados, por exempl
 MC_MSG_HELP_IT_OPEN
 O programa que abre um clique neste plugin.
 ;
+MC_MSG_LBL_SCREENS
+Ecrãs:
+;
+MC_MSG_SCREENS_WB
+Workbench e clones
+;
+MC_MSG_SCREENS_ALL
+Todos os ecrãs
+;
+MC_MSG_LBL_OWN_IMAGE
+Imagem própria:
+;
+MC_MSG_BAR_HINT
+Assinale para mostrar o botão na barra. A imagem própria é opcional:\ncom o campo vazio o programa desenha o seu símbolo.
+;
+MC_MSG_DOT_ACTIVE
+ativo:
+;
+MC_MSG_DOT_RUNNING
+aberto:
+;
+MC_MSG_LBL_COLORS
+Cores:
+;
+MC_MSG_COL_BG
+fundo:
+;
+MC_MSG_COL_TEXT
+texto:
+;
+MC_MSG_COL_SEL
+seleção:
+;

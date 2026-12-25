@@ -1088,3 +1088,36 @@ For: Run command.\n{} stands for the dropped files, for example:\nC:LhA x {} RAM
 MC_MSG_HELP_IT_OPEN (362//)
 The program a click on this plugin opens.
 ;
+MC_MSG_LBL_SCREENS (363//)
+Screens:
+;
+MC_MSG_SCREENS_WB (364//)
+Workbench and its clones
+;
+MC_MSG_SCREENS_ALL (365//)
+All screens
+;
+MC_MSG_LBL_OWN_IMAGE (366//)
+Own picture:
+;
+MC_MSG_BAR_HINT (367//)
+Check a box to show the button on the bar. A picture of your own is optional:\nleave the field empty and the program draws its symbol.
+;
+MC_MSG_DOT_ACTIVE (368//)
+active:
+;
+MC_MSG_DOT_RUNNING (369//)
+running:
+;
+MC_MSG_LBL_COLORS (370//)
+Colors:
+;
+MC_MSG_COL_BG (371//)
+background:
+;
+MC_MSG_COL_TEXT (372//)
+text:
+;
+MC_MSG_COL_SEL (373//)
+selected:
+;

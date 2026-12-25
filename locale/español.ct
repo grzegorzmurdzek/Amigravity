@@ -1091,3 +1091,36 @@ Para la opción: Ejecutar comando.\n{} representa los archivos soltados, por ejem
 MC_MSG_HELP_IT_OPEN
 El programa que abre un clic en este complemento.
 ;
+MC_MSG_LBL_SCREENS
+Pantallas:
+;
+MC_MSG_SCREENS_WB
+Workbench y sus clones
+;
+MC_MSG_SCREENS_ALL
+Todas las pantallas
+;
+MC_MSG_LBL_OWN_IMAGE
+Imagen propia:
+;
+MC_MSG_BAR_HINT
+Marque la casilla para ver el botón en la barra. La imagen propia es opcional:\ncon el campo vacío el programa dibuja su símbolo.
+;
+MC_MSG_DOT_ACTIVE
+activo:
+;
+MC_MSG_DOT_RUNNING
+abierto:
+;
+MC_MSG_LBL_COLORS
+Colores:
+;
+MC_MSG_COL_BG
+fondo:
+;
+MC_MSG_COL_TEXT
+texto:
+;
+MC_MSG_COL_SEL
+selección:
+;

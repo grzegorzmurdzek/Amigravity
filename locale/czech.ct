@@ -1091,3 +1091,36 @@ Pro volbu: Spustit pøíkaz.\n{} zastupuje pøeta¾ené soubory, napø.\nC:LhA x {} RA
 MC_MSG_HELP_IT_OPEN
 Program, který otevøe kliknutí na tento plugin.
 ;
+MC_MSG_LBL_SCREENS
+Obrazovky:
+;
+MC_MSG_SCREENS_WB
+Workbench a jeho klony
+;
+MC_MSG_SCREENS_ALL
+V¹echny obrazovky
+;
+MC_MSG_LBL_OWN_IMAGE
+Vlastní obrázek:
+;
+MC_MSG_BAR_HINT
+Za¹krtnutí pøidá tlaèítko na li¹tu. Vlastní obrázek není nutný:\nje-li pole prázdné, program nakreslí svùj symbol.
+;
+MC_MSG_DOT_ACTIVE
+aktivní:
+;
+MC_MSG_DOT_RUNNING
+spu¹tìný:
+;
+MC_MSG_LBL_COLORS
+Barvy:
+;
+MC_MSG_COL_BG
+pozadí:
+;
+MC_MSG_COL_TEXT
+text:
+;
+MC_MSG_COL_SEL
+vybrané:
+;

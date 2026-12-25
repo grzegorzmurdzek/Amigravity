@@ -700,11 +700,11 @@ BOOL screenbar_open(McScreenBar *sb) {
     if (sb->is_open) return TRUE;
     if (!sb->cfg || sb->cfg->screenbar_mode == MC_SCRBAR_OFF) return FALSE;
 
+    scr = win_mgr_home_screen(sb->cfg->all_screens);
     lock = LockIBase(0);
-    scr = IntuitionBase->FirstScreen;
+    if (scr != IntuitionBase->FirstScreen) scr = NULL;   /* a bar behind is no use */
     UnlockIBase(lock);
     if (!scr) return FALSE;
-    if ((scr->Flags & SCREENTYPE) != WBENCHSCREEN) return FALSE;
     if (!(scr->Flags & SHOWTITLE)) return FALSE;
 
     sb->scr = scr;
@@ -802,9 +802,13 @@ void screenbar_tick(McScreenBar *sb, struct Window *ov_win, struct Window *prefs
         return;
     }
 
-    lock = LockIBase(0);
-    scr = IntuitionBase->FirstScreen;
-    if (scr && (scr->Flags & SCREENTYPE) == WBENCHSCREEN && (scr->Flags & SHOWTITLE)) {
+    {
+        struct Screen *home = win_mgr_home_screen(sb->cfg->all_screens);
+        lock = LockIBase(0);
+        scr = IntuitionBase->FirstScreen;
+        if (scr != home) scr = NULL;
+    }
+    if (scr && (scr->Flags & SHOWTITLE)) {
         visible_wb = TRUE;
     }
     if (sb->is_open && sb->win && visible_wb && scr == sb->scr) {

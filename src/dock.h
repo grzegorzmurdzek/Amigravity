@@ -377,4 +377,7 @@ void dock_handle_subdock_events(McDock *dk);
 void dock_handle_folder_events(McDock *dk);
 void dock_handle_app_messages(McDock *dk);
 
+/* Ops as a plugin, for the other Docks; the main one has it built in. */
+#define MC_OPS_PLUGIN "Ops.mcdock"
+
 #endif

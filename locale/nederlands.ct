@@ -1091,3 +1091,36 @@ Voor de keuze: Voer opdracht uit.\n{} staat voor de gesleepte bestanden, bijvoor
 MC_MSG_HELP_IT_OPEN
 Het programma dat een klik op deze plugin opent.
 ;
+MC_MSG_LBL_SCREENS
+Schermen:
+;
+MC_MSG_SCREENS_WB
+Workbench en klonen
+;
+MC_MSG_SCREENS_ALL
+Alle schermen
+;
+MC_MSG_LBL_OWN_IMAGE
+Eigen plaatje:
+;
+MC_MSG_BAR_HINT
+Een vinkje toont de knop op de balk. Een eigen plaatje is niet nodig:\nbij een leeg veld tekent het programma zijn symbool.
+;
+MC_MSG_DOT_ACTIVE
+actief:
+;
+MC_MSG_DOT_RUNNING
+gestart:
+;
+MC_MSG_LBL_COLORS
+Kleuren:
+;
+MC_MSG_COL_BG
+achtergrond:
+;
+MC_MSG_COL_TEXT
+tekst:
+;
+MC_MSG_COL_SEL
+selectie:
+;

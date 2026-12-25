@@ -19,6 +19,7 @@
 #include <graphics/clip.h>
 #include <graphics/scale.h>
 #include <intuition/intuitionbase.h>
+#include <intuition/screens.h>
 
 extern struct ExecBase *SysBase;
 extern struct IntuitionBase *IntuitionBase;
@@ -130,6 +131,33 @@ void win_mgr_shutdown(void) {
         }
     }
     free_scratch_bm();
+}
+
+static BOOL is_public_screen(const struct Screen *scr) {
+    struct List *list = LockPubScreenList();
+    struct Node *n;
+    BOOL found = FALSE;
+    for (n = list->lh_Head; n->ln_Succ; n = n->ln_Succ) {
+        const struct PubScreenNode *p = (const struct PubScreenNode *)n;
+        if (p->psn_Screen == scr && !(p->psn_Flags & PSNF_PRIVATE)) {
+            found = TRUE;
+            break;
+        }
+    }
+    UnlockPubScreenList();
+    return found;
+}
+
+struct Screen *win_mgr_home_screen(BOOL all_screens) {
+    struct Screen *front, *s, *wb = NULL;
+    ULONG lock = LockIBase(0);
+    front = IntuitionBase->FirstScreen;
+    for (s = front; s != NULL; s = s->NextScreen) {
+        if ((s->Flags & SCREENTYPE) == WBENCHSCREEN) { wb = s; break; }
+    }
+    UnlockIBase(lock);
+    if (all_screens || !front || front == wb || is_public_screen(front)) return front;
+    return wb;
 }
 
 BOOL win_mgr_layers_busy(void) {

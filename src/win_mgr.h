@@ -58,6 +58,11 @@ void win_mgr_set_listed_window(struct Window *win);
 BOOL win_mgr_is_covered(struct Window *win);
 /* Somebody holds the front screen's layers, e.g. for an icon drag. Never waits. */
 BOOL win_mgr_layers_busy(void);
+
+/* Where our windows go: the front screen if it is the Workbench or a public screen (a
+ * clone of it), else the Workbench, which may be behind. With all_screens the front
+ * screen whatever it is. NULL: no Workbench. Not to be called under LockIBase. */
+struct Screen *win_mgr_home_screen(BOOL all_screens);
 /* Remembering and restoring the depth of a window that is closed and reopened:
  * the other program's window directly behind it (NULL if none). */
 struct Window *win_mgr_window_behind(struct Window *win);

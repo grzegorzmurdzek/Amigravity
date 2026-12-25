@@ -2,12 +2,12 @@ Short:        Dock with window control and overview
 Uploader:     grzegorzmurdzek (https://github.com/grzegorzmurdzek/Amigravity)
 Author:       Grzegorz Murdzek
 Type:         util/wb
-Version:      1.4
+Version:      1.4.1
 Architecture: m68k-amigaos >= 3.0.0
 Requires:     68020+, util/libs/mui38usr.lha (Preferences); RTG recommended
 
-Amigravity 1.4 - Modern Dock & Window Overview for AmigaOS 3.x
-==============================================================
+Amigravity 1.4.1 - Modern Dock & Window Overview for AmigaOS 3.x
+================================================================
 
 Amigravity brings a clean, responsive, customizable Dock, an interactive
 window overview (Ops) with live thumbnails and screen minimap, native MUI
@@ -49,6 +49,17 @@ Key Features
     - Built-in default: English
     - Included catalogs: polski (ISO-8859-2 + AmigaPL), deutsch, italiano,
       espanol, portugues, francais, svenska, nederlands, czech
+
+Changes in 1.4.1 (25.12.2026)
+-----------------------------
+* The Dock, the top bar and Ops keep to the Workbench screen and public
+  screens. Over a game or another private screen they stay away. Want them
+  there too: Preferences -> Dock -> "Screens: All screens"
+* The top bar is shown on public screens as well
+* Ops in the main Dock has one switch: Preferences -> Ops, or the Dock's
+  menu. An Ops plugin already there becomes that icon, in the same place
+* Preferences: fields for your own pictures and the colour buttons are now
+  labelled
 
 Changes in 1.4 (24.12.2026)
 ---------------------------

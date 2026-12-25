@@ -348,6 +348,8 @@ static void apply_kv(McConfig *cfg, const char *key, const char *val) {
         cfg->ops_refresh = parse_bool((CONST_STRPTR)val, cfg->ops_refresh);
     } else if (rt_stricmp(key, "SNAPSHOTS") == 0) {
         cfg->snapshots = parse_bool((CONST_STRPTR)val, cfg->snapshots);
+    } else if (rt_stricmp(key, "SCREENS") == 0) {
+        cfg->all_screens = (BOOL)(rt_stricmp(val, "ALL") == 0);
     } else if (rt_stricmp(key, "SHOW_BACKDROP") == 0) {
         cfg->show_backdrop = parse_bool((CONST_STRPTR)val, cfg->show_backdrop);
     } else if (rt_stricmp(key, "SHOW_DOCKS") == 0) {
@@ -423,6 +425,7 @@ void config_init_defaults(McConfig *cfg) {
     cfg->ops_refresh = TRUE;
     cfg->show_backdrop = FALSE;
     cfg->show_docks = FALSE;
+    cfg->all_screens = FALSE;
     cfg->ignore_titles[0] = '\0';
     cfg->dock_enabled = TRUE;
     cfg->dock_pos = MC_DOCK_BOTTOM;
@@ -523,6 +526,11 @@ static void apply_disk_object(McConfig *cfg, struct DiskObject *dobj) {
     val = FindToolType((CONST_STRPTR *)dobj->do_ToolTypes, (CONST_STRPTR)"SHOW_DOCKS");
     if (val) {
         cfg->show_docks = parse_bool(val, cfg->show_docks);
+    }
+
+    val = FindToolType((CONST_STRPTR *)dobj->do_ToolTypes, (CONST_STRPTR)"SCREENS");
+    if (val) {
+        cfg->all_screens = (BOOL)(rt_stricmp((const char *)val, "ALL") == 0);
     }
 
     val = FindToolType((CONST_STRPTR *)dobj->do_ToolTypes, (CONST_STRPTR)"IGNORE");
@@ -961,6 +969,7 @@ static const char *format_prefs(const McConfig *cfg) {
     format_hex_color(hex, cfg->preview_hi_r, cfg->preview_hi_g, cfg->preview_hi_b);
     append_kv_str(out, sizeof(out), "PREVIEW_HILITE", hex);
 
+    append_kv_str(out, sizeof(out), "SCREENS", cfg->all_screens ? "ALL" : "WORKBENCH");
     append_kv_str(out, sizeof(out), "OPS_REFRESH", cfg->ops_refresh ? "YES" : "NO");
     append_kv_str(out, sizeof(out), "DOCK_DOT_STYLE", dot_names[cfg->dock_dot_style & 3]);
     append_kv_str(out, sizeof(out), "DOCK_SEP_IMAGE", cfg->dock_sep_image);
@@ -1043,6 +1052,16 @@ void config_copy_style(McConfig *dst, const McConfig *src) {
     dst->dock_bg_image[0] = '\0';
     dst->dock_sep_image[0] = '\0';
     apply_lines(dst, s, (LONG)rt_strlen(s));
+}
+
+void config_keep_mc_icon(const McConfig *cfg) {
+    static McConfig kept;
+
+    config_save_file(cfg, "ENV:Amigravity.prefs");
+    config_init_defaults(&kept);
+    if (!config_apply_preset(&kept, "ENVARC:Amigravity.prefs")) kept = *cfg;
+    kept.dock_mc_icon = TRUE;
+    config_save_file(&kept, "ENVARC:Amigravity.prefs");
 }
 
 BOOL config_save_prefs(const McConfig *cfg, BOOL permanent) {

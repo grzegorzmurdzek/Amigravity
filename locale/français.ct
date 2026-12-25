@@ -1091,3 +1091,36 @@ Pour le choix : Exécuter commande.\n{} remplace les fichiers déposés, par exempl
 MC_MSG_HELP_IT_OPEN
 Le programme qu'ouvre un clic sur ce greffon.
 ;
+MC_MSG_LBL_SCREENS
+Écrans :
+;
+MC_MSG_SCREENS_WB
+Workbench et ses clones
+;
+MC_MSG_SCREENS_ALL
+Tous les écrans
+;
+MC_MSG_LBL_OWN_IMAGE
+Votre image :
+;
+MC_MSG_BAR_HINT
+Cochez pour afficher le bouton dans la barre. Votre image est facultative :\nsi le champ est vide, le programme dessine son symbole.
+;
+MC_MSG_DOT_ACTIVE
+actif :
+;
+MC_MSG_DOT_RUNNING
+lancé :
+;
+MC_MSG_LBL_COLORS
+Couleurs :
+;
+MC_MSG_COL_BG
+fond :
+;
+MC_MSG_COL_TEXT
+texte :
+;
+MC_MSG_COL_SEL
+sélection :
+;

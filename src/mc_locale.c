@@ -382,6 +382,17 @@ static const char *const g_en_strings[MC_MSG_COUNT] = {
     "What happens to a file dropped on this icon.", /* MC_MSG_HELP_IT_DROP */
     "For: Run command.\n{} stands for the dropped files, for example:\nC:LhA x {} RAM:", /* MC_MSG_HELP_IT_DROP_CMD */
     "The program a click on this plugin opens.", /* MC_MSG_HELP_IT_OPEN */
+    "Screens:", /* MC_MSG_LBL_SCREENS */
+    "Workbench and its clones", /* MC_MSG_SCREENS_WB */
+    "All screens", /* MC_MSG_SCREENS_ALL */
+    "Own picture:", /* MC_MSG_LBL_OWN_IMAGE */
+    "Check a box to show the button on the bar. A picture of your own is optional:\nleave the field empty and the program draws its symbol.", /* MC_MSG_BAR_HINT */
+    "active:", /* MC_MSG_DOT_ACTIVE */
+    "running:", /* MC_MSG_DOT_RUNNING */
+    "Colors:", /* MC_MSG_LBL_COLORS */
+    "background:", /* MC_MSG_COL_BG */
+    "text:", /* MC_MSG_COL_TEXT */
+    "selected:", /* MC_MSG_COL_SEL */
 };
 
 /* Small transcode pool if Polish AmigaPL locale is detected with ISO-8859-2 catalog */

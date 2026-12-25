@@ -550,8 +550,6 @@ static void pinned_save_to_file(McDock *dk, const char *fname) {
         const McPinnedApp *p = &dk->pinned[i];
         if (p->is_separator) {
             write_str(fh, "SEPARATOR\n");
-        } else if (p->is_mc_icon) {
-            write_str(fh, "MCICON\n");
         } else if (p->is_subdock) {
             char nb[12];
             rt_fmt_u32(nb, p->subdock_id);
@@ -560,12 +558,16 @@ static void pinned_save_to_file(McDock *dk, const char *fname) {
             write_str(fh, ":");
             write_str(fh, p->name);
             write_str(fh, "\n");
-        } else if (p->path[0]) {
+        } else if (p->is_mc_icon || p->path[0]) {
             McItemExtra x = p->x;
             int a;
-            if (p->folder_list) write_str(fh, "FOLDERLIST:");
-            write_str(fh, p->path);
-            write_str(fh, "\n");
+            if (p->is_mc_icon) {
+                write_str(fh, "MCICON\n");
+            } else {
+                if (p->folder_list) write_str(fh, "FOLDERLIST:");
+                write_str(fh, p->path);
+                write_str(fh, "\n");
+            }
             for (a = 0; a < ATTR_COUNT; a++) {
                 ULONG len;
                 const char *field = attr_field(&x, a, &len);
@@ -1202,11 +1204,44 @@ static void group_rules_file(McDock *dk, BOOL save) {
     me->pr_WindowPtr = old_wp;
 }
 
+static int plugin_pin(const McDock *dk, const char *file);
+
+/* The main Dock has Ops built in, with one switch for it: an Ops.mcdock found there
+ * becomes that icon, where it stands and with its settings. The other Docks have no
+ * built-in one and keep the plugin. */
+static void adopt_ops_plugin(McDock *dk) {
+    int at, i;
+    BOOL built_in = FALSE;
+
+    if (dk->dock_id || (at = plugin_pin(dk, MC_OPS_PLUGIN)) < 0) return;
+    for (i = 0; i < dk->pinned_count; i++) if (dk->pinned[i].is_mc_icon) built_in = TRUE;
+    if (!built_in || !dk->cfg->dock_mc_icon) {
+        McPinnedApp *p = &dk->pinned[at];
+        McItemExtra x = p->x;
+        memset(p, 0, sizeof(*p));
+        p->is_mc_icon = TRUE;
+        p->x = x;
+        rt_strncpy(p->path, "PROGDIR:Amigravity", sizeof(p->path));
+        rt_strncpy(p->name, "Ops", sizeof(p->name));
+        for (i = dk->pinned_count - 1; i >= 0; i--) {
+            if (i != at && dk->pinned[i].is_mc_icon) {
+                pinned_remove(dk, i);          /* the one that was switched off */
+                if (i < at) at--;
+            }
+        }
+        dk->cfg->dock_mc_icon = TRUE;
+        config_keep_mc_icon(dk->cfg);
+    }
+    while ((at = plugin_pin(dk, MC_OPS_PLUGIN)) >= 0) pinned_remove(dk, at);
+    pinned_save(dk);
+}
+
 static void rebuild_dock_groups(McDock *dk) {
     BOOL claimed[MC_MAX_WINDOWS];
     int i, p, g;
     int transient_start;
 
+    adopt_ops_plugin(dk);
     if (!dk->dock_id) pinned_ensure_mc_icon(dk);
     dk->last_cx_sig = refresh_broker_cache(dk);
     memset(claimed, 0, sizeof(claimed));
@@ -4636,6 +4671,7 @@ void dock_init(McDock *dk, McConfig *cfg, struct MsgPort *app_port, UBYTE id, WO
     popup_menu_init(&dk->popup);
     if (!id) app_ctl_init();
     pinned_load(dk);
+    adopt_ops_plugin(dk);              /* now: a hidden Dock may not open for a while */
     group_rules_file(dk, FALSE);
 }
 
@@ -4880,10 +4916,13 @@ static void open_edge_strip(McDock *dk) {
     ULONG lock;
     const WORD t = 3;
 
+    struct Screen *home;
+
     if (dk->edge_win || !WorkbenchBase || !dk->app_port) return;
+    home = win_mgr_home_screen(dk->cfg->all_screens);
     lock = LockIBase(0);
     scr = IntuitionBase->FirstScreen;
-    if (scr && (scr->Flags & SCREENTYPE) == WBENCHSCREEN) {
+    if (scr && scr == home) {
         wb = TRUE;
         sw = scr->Width;
         sh = scr->Height;
@@ -4979,9 +5018,7 @@ BOOL dock_open(McDock *dk) {
     if (!dk->cfg->dock_enabled) return FALSE;
     close_edge_strip(dk);
 
-    lock = LockIBase(0);
-    scr = IntuitionBase->FirstScreen;
-    UnlockIBase(lock);
+    scr = win_mgr_home_screen(dk->cfg->all_screens);
     if (!scr) return FALSE;
 
     dk->scr = scr;
@@ -5551,10 +5588,7 @@ void dock_refresh_if_changed(McDock *dk, BOOL force) {
         return;
     }
 
-    lock = LockIBase(0);
-    front = IntuitionBase->FirstScreen;
-    UnlockIBase(lock);
-
+    front = win_mgr_home_screen(dk->cfg->all_screens);
     if (front && front != dk->scr) {
         dock_close(dk);
         dock_open(dk);
@@ -6095,9 +6129,10 @@ void dock_tick(McDock *dk, struct Window *ov_win, struct Window *prefs_win) {
         }
     } else if (!dk->is_open) {
         BOOL show_now = FALSE;
+        struct Screen *home = win_mgr_home_screen(dk->cfg->all_screens);
         lock = LockIBase(0);
         scr = IntuitionBase->FirstScreen;
-        if (scr) {
+        if (scr && scr == home) {
             if (prefs_win) {
                 show_now = TRUE;
             } else if (!ov_win && !rmb_trap_lmb_down() && cursor_on_dock_edge(dk, scr, scr->MouseX, scr->MouseY)) {
@@ -7757,6 +7792,11 @@ BOOL dock_handle_popup_events(McDock *dk, McDockActions *out_actions) {
             char picked[160];
             if (dk->scr && prefs_mui_pick_file(dk->scr, mc_str(MC_MSG_PM_ADD_PLUGIN),
                                                "PROGDIR:Plugins/", TRUE, "#?.mcdock", picked, sizeof(picked))) {
+                if (!dk->dock_id && rt_stricmp(dock_basename(picked), MC_OPS_PLUGIN) == 0) {
+                    /* here that is the built-in icon */
+                    if (!dk->cfg->dock_mc_icon && out_actions) out_actions->toggle_mc_icon = TRUE;
+                    break;
+                }
                 pinned_add_internal(dk, picked);
                 pinned_save(dk);
                 dock_items_changed(dk);

@@ -989,16 +989,25 @@ static void pick_wallpaper_file(McPrefsMui *pm) {
     }
 }
 
-/* [x] [picture file] [Choose]; an empty name means the program's own symbol. */
+/* [x] Own picture: [file] [Choose]; an empty name means the program's own symbol. */
 static APTR make_bar_row(McPrefsMui *pm, int i) {
-    struct TagItem t[6];
-    t[0].ti_Tag = MUIA_Group_Horiz;   t[0].ti_Data = TRUE;
-    t[1].ti_Tag = MUIA_Group_Spacing; t[1].ti_Data = 4;
-    t[2].ti_Tag = MUIA_Group_Child;   t[2].ti_Data = (ULONG)pm->chk_bar[i];
-    t[3].ti_Tag = MUIA_Group_Child;   t[3].ti_Data = (ULONG)pm->str_bar[i];
-    t[4].ti_Tag = MUIA_Group_Child;   t[4].ti_Data = (ULONG)pm->btn_bar[i];
-    t[5].ti_Tag = TAG_DONE;           t[5].ti_Data = 0;
-    return MUI_NewObjectA(MUIC_Group, t);
+    APTR a[4];
+    a[0] = pm->chk_bar[i];
+    a[1] = make_label2(mc_str(MC_MSG_LBL_OWN_IMAGE));
+    a[2] = pm->str_bar[i];
+    a[3] = pm->btn_bar[i];
+    return make_plain_group(TRUE, FALSE, 100, a, 4);
+}
+
+/* A few words under the settings of a page. */
+static APTR make_hint(const char *text) {
+    struct TagItem t[5];
+    t[0].ti_Tag = MUIA_Frame;         t[0].ti_Data = MUIV_Frame_Text;
+    t[1].ti_Tag = MUIA_Background;    t[1].ti_Data = MUII_TextBack;
+    t[2].ti_Tag = MUIA_Text_PreParse; t[2].ti_Data = (ULONG)"\33c";
+    t[3].ti_Tag = MUIA_Text_Contents; t[3].ti_Data = (ULONG)text;
+    t[4].ti_Tag = TAG_DONE;           t[4].ti_Data = 0;
+    return MUI_NewObjectA(MUIC_Text, t);
 }
 
 static void pick_bar_image(McPrefsMui *pm, int i) {
@@ -1305,7 +1314,7 @@ static APTR make_plugins_page(McPrefsMui *pm) {
     const McDock *dk = dock_by_id(pm->target);
     struct TagItem t[MC_PREFS_DPLUGS + 10];
     APTR a[3], grp, hint;
-    int i, k = 0;
+    int i, k = 0, shown = 0;
 
     if (!dk || !g_dplug_count) return NULL;
     t[k].ti_Tag = MUIA_Frame;              t[k++].ti_Data = MUIV_Frame_Group;
@@ -1316,13 +1325,16 @@ static APTR make_plugins_page(McPrefsMui *pm) {
     t[k].ti_Tag = MUIA_Group_HorizSpacing; t[k++].ti_Data = 8;
     t[k].ti_Tag = MUIA_Group_VertSpacing;  t[k++].ti_Data = 4;
     for (i = 0; i < g_dplug_count; i++) {
+        /* the main Dock's Ops is switched on the Ops page */
+        if (!pm->target && rt_stricmp(g_dplug[i], MC_OPS_PLUGIN) == 0) continue;
+        shown++;
         g_dplug_chk[i] = make_check(dock_has_plugin(dk, g_dplug[i]));
         a[0] = g_dplug_chk[i];
         a[1] = make_label(dplug_label(i));
         a[2] = make_spacer();
         add_child(t, &k, make_plain_group(TRUE, FALSE, 100, a, 3), TRUE);
     }
-    if (i & 1) add_child(t, &k, make_spacer(), TRUE);
+    if (shown & 1) add_child(t, &k, make_spacer(), TRUE);
     t[k].ti_Tag = TAG_DONE;                t[k].ti_Data = 0;
     grp = MUI_NewObjectA(MUIC_Group, t);
 
@@ -1360,6 +1372,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     static const char *isz_entries[4];
     static const char *mode_entries[3];
     static const char *vis_entries[5];
+    static const char *screens_entries[3];
     static const char *wins_entries[4];
     static const char *slide_entries[5];
     static const char *run_icon_entries[4];
@@ -1411,6 +1424,9 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     vis_entries[2] = mc_str(MC_MSG_VIS_TOP);
     vis_entries[3] = mc_str(MC_MSG_VIS_AUTOHIDE);
     vis_entries[4] = NULL;
+    screens_entries[0] = mc_str(MC_MSG_SCREENS_WB);
+    screens_entries[1] = mc_str(MC_MSG_SCREENS_ALL);
+    screens_entries[2] = NULL;
     wins_entries[0] = mc_str(MC_MSG_WINS_ALL);
     wins_entries[1] = mc_str(MC_MSG_WINS_PINNED);
     wins_entries[2] = mc_str(MC_MSG_WINS_NONE);
@@ -1547,6 +1563,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     pm->chk_tooltip     = make_check(pm->live_cfg->dock_tooltip);
     pm->chk_fold        = make_check(pm->live_cfg->dock_fold);
     pm->chk_fast        = make_check(pm->live_cfg->fast_draw);
+    pm->cyc_screens     = make_cycle(screens_entries, pm->live_cfg->all_screens ? 1UL : 0UL);
     pm->chk_clock       = make_check(pm->live_cfg->dock_launch_clock);
     pm->sld_lift        = make_slider(-16, 16, pm->live_cfg->dock_skin_lift);
     pm->chk_ops_refresh = make_check(pm->live_cfg->ops_refresh);
@@ -1565,7 +1582,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     for (bar_i = 0; bar_i < 3; bar_i++) {
         struct TagItem st[2];
         pm->str_bar[bar_i] = make_string(pm->live_cfg->bar_image[bar_i], 127);
-        pm->btn_bar[bar_i] = make_compact_button("...");
+        pm->btn_bar[bar_i] = make_compact_button(mc_str(MC_MSG_BTN_PICK));
         st[0].ti_Tag = MUIA_ShortHelp; st[0].ti_Data = (ULONG)mc_str(MC_MSG_HELP_BARIMG);
         st[1].ti_Tag = TAG_DONE;       st[1].ti_Data = 0;
         if (pm->str_bar[bar_i]) SetAttrsA(pm->str_bar[bar_i], st);
@@ -1642,6 +1659,8 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
         add_child(t, &k, pm->cyc_vis, !extra);
         add_child(t, &k, make_label2(mc_str(MC_MSG_LBL_SLIDE)), !extra);
         add_child(t, &k, pm->cyc_slide, !extra);
+        add_child(t, &k, make_label2(mc_str(MC_MSG_LBL_SCREENS)), !extra);
+        add_child(t, &k, pm->cyc_screens, !extra);
         add_child(t, &k, make_label(mc_str(MC_MSG_LBL_FAST)), !extra);
         add_child(t, &k, make_left_row(pm->chk_fast), !extra);
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_FOLD));
@@ -1792,16 +1811,14 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     }
 
     {
-        struct TagItem rt[5];
+        APTR c[6];
         struct TagItem t[16];
         APTR row;
         int k = 0;
-        rt[0].ti_Tag = MUIA_Group_Horiz;   rt[0].ti_Data = TRUE;
-        rt[1].ti_Tag = MUIA_Group_Child;   rt[1].ti_Data = (ULONG)pm->pop_pv_bg;
-        rt[2].ti_Tag = MUIA_Group_Child;   rt[2].ti_Data = (ULONG)pm->pop_pv_text;
-        rt[3].ti_Tag = MUIA_Group_Child;   rt[3].ti_Data = (ULONG)pm->pop_pv_hi;
-        rt[4].ti_Tag = TAG_DONE;           rt[4].ti_Data = 0;
-        row = MUI_NewObjectA(MUIC_Group, rt);
+        c[0] = make_label2(mc_str(MC_MSG_COL_BG));   c[1] = pm->pop_pv_bg;
+        c[2] = make_label2(mc_str(MC_MSG_COL_TEXT)); c[3] = pm->pop_pv_text;
+        c[4] = make_label2(mc_str(MC_MSG_COL_SEL));  c[5] = pm->pop_pv_hi;
+        row = make_plain_group(TRUE, FALSE, 100, c, 6);
 
         t[k].ti_Tag = MUIA_Frame;              t[k++].ti_Data = MUIV_Frame_Group;
         t[k].ti_Tag = MUIA_FrameTitle;         t[k++].ti_Data = (ULONG)mc_str(MC_MSG_GRP_PREVIEW);
@@ -1811,22 +1828,20 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
         t[k].ti_Tag = MUIA_Group_VertSpacing;  t[k++].ti_Data = 4;
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_COLOR_MODE));
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)cyc_face(pm->cyc_pv_mode);
-        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_PV_COLORS));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_COLORS));
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(row);
         t[k].ti_Tag = TAG_DONE;                t[k++].ti_Data = 0;
         grp_pv = MUI_NewObjectA(MUIC_Group, t);
     }
 
     {
-        struct TagItem rt[4];
+        APTR c[4];
         struct TagItem t[24];
         APTR row;
         int k = 0;
-        rt[0].ti_Tag = MUIA_Group_Horiz;   rt[0].ti_Data = TRUE;
-        rt[1].ti_Tag = MUIA_Group_Child;   rt[1].ti_Data = (ULONG)pm->pop_dot_act;
-        rt[2].ti_Tag = MUIA_Group_Child;   rt[2].ti_Data = (ULONG)pm->pop_dot_run;
-        rt[3].ti_Tag = TAG_DONE;           rt[3].ti_Data = 0;
-        row = MUI_NewObjectA(MUIC_Group, rt);
+        c[0] = make_label2(mc_str(MC_MSG_DOT_ACTIVE));  c[1] = pm->pop_dot_act;
+        c[2] = make_label2(mc_str(MC_MSG_DOT_RUNNING)); c[3] = pm->pop_dot_run;
+        row = make_plain_group(TRUE, FALSE, 100, c, 4);
 
         t[k].ti_Tag = MUIA_Frame;              t[k++].ti_Data = MUIV_Frame_Group;
         t[k].ti_Tag = MUIA_FrameTitle;         t[k++].ti_Data = (ULONG)mc_str(MC_MSG_GRP_DOTS);
@@ -1943,7 +1958,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
         sec_titles[n_sec] = "Ops";
         sec_pages[n_sec++] = make_page(grp_mc, NULL, NULL);
         sec_titles[n_sec] = mc_str(MC_MSG_GRP_BAR);
-        sec_pages[n_sec++] = make_page(grp_bar, NULL, NULL);
+        sec_pages[n_sec++] = make_page(grp_bar, make_hint(mc_str(MC_MSG_BAR_HINT)), NULL);
         sec_pages[n_sec] = make_system_page(pm);
         if (sec_pages[n_sec]) sec_titles[n_sec++] = mc_str(MC_MSG_SEC_SYSTEM);
     }
@@ -2106,6 +2121,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     mui_notify_retid(pm->chk_group, MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
     mui_notify_retid(pm->cyc_slide, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
     mui_notify_retid(pm->cyc_vis, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->cyc_screens, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
     mui_notify_retid(pm->cyc_wins, MUIA_Cycle_Active, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
     mui_notify_retid(pm->chk_mcicon, MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
     for (bar_i = 0; bar_i < 3; bar_i++) mui_notify_retid(pm->chk_bar[bar_i], MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
@@ -2274,6 +2290,7 @@ static void read_widgets_to_cfg(McPrefsMui *pm, McConfig *cfg, BOOL *popkey_chan
     cfg->dock_show_labels        = (BOOL)get_mui_attr(pm->chk_labels, MUIA_Selected);
     cfg->dock_tooltip            = (BOOL)get_mui_attr(pm->chk_tooltip, MUIA_Selected);
     cfg->dock_fold               = (BOOL)get_mui_attr(pm->chk_fold, MUIA_Selected);
+    cfg->all_screens             = (BOOL)(get_mui_attr(pm->cyc_screens, MUIA_Cycle_Active) == 1);
     cfg->fast_draw               = (BOOL)get_mui_attr(pm->chk_fast, MUIA_Selected);
     if (pm->chk_update) cfg->update_auto = (BOOL)get_mui_attr(pm->chk_update, MUIA_Selected);
     cfg->dock_launch_clock       = (BOOL)get_mui_attr(pm->chk_clock, MUIA_Selected);

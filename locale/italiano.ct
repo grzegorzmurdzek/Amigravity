@@ -1091,3 +1091,36 @@ Per la scelta: Esegui comando.\n{} sta per i file rilasciati, ad esempio:\nC:LhA
 MC_MSG_HELP_IT_OPEN
 Il programma aperto da un clic su questo plugin.
 ;
+MC_MSG_LBL_SCREENS
+Schermi:
+;
+MC_MSG_SCREENS_WB
+Workbench e i suoi cloni
+;
+MC_MSG_SCREENS_ALL
+Tutti gli schermi
+;
+MC_MSG_LBL_OWN_IMAGE
+Immagine propria:
+;
+MC_MSG_BAR_HINT
+La spunta mostra il pulsante sulla barra. L'immagine propria è facoltativa:\ncon il campo vuoto il programma disegna il suo simbolo.
+;
+MC_MSG_DOT_ACTIVE
+attivo:
+;
+MC_MSG_DOT_RUNNING
+avviato:
+;
+MC_MSG_LBL_COLORS
+Colori:
+;
+MC_MSG_COL_BG
+sfondo:
+;
+MC_MSG_COL_TEXT
+testo:
+;
+MC_MSG_COL_SEL
+selezione:
+;

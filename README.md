@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://amigravity.github.io/"><strong>Website &amp; Live Demo Video (EN / PL)</strong></a> &middot;
-  <a href="https://github.com/grzegorzmurdzek/Amigravity/releases/download/v1.4/Amigravity-1.4.lha"><strong>Download v1.4 (.lha)</strong></a> &middot;
+  <a href="https://github.com/grzegorzmurdzek/Amigravity/releases/download/v1.4.1/Amigravity-1.4.1.lha"><strong>Download v1.4.1 (.lha)</strong></a> &middot;
   <a href="Amigravity.guide">AmigaGuide Manual</a> &middot;
   <a href="Amigravity.readme">Aminet .readme</a> &middot;
   <a href="LICENSE">MIT License</a>
@@ -34,6 +34,13 @@
 - **Presets & 3D glass skins** — `Default`, `Clear Glass`, `Glass`, `Glass Table`, `Graphite`, `Midnight`, `Silver`, `Slate Blue`, and `Compact Bar`.
 - **Extensible C Plugin SDK** — Screenbar plugins (`*.mcbar`: clock, free RAM) and live Dock icon plugins (`*.mcdock`: Ops, analog clock, digital clock, calendar, processor and memory, free disk space, screenshots, timer, trash, clipboard, note, a live magnifier and a restart panel). See `sdk/` and `plugins/`.
 - **10 languages (`locale.library`)** — English built-in default + compiled catalogs for `polski` (ISO-8859-2 + AmigaPL), `deutsch`, `italiano`, `español`, `português`, `français`, `svenska`, `nederlands`, and `czech`.
+
+## Changes in 1.4.1 (25 December 2026)
+
+- The Dock, the top bar and Ops keep to the Workbench screen and public screens. Over a game or another private screen they stay away. To have them there too: Preferences, **Dock**, "Screens: All screens" (tooltype `SCREENS=ALL`).
+- The top bar is shown on public screens as well.
+- Ops in the main Dock has one switch: Preferences, **Ops**, or the Dock's menu. An Ops plugin already there becomes that icon, in the same place.
+- Preferences: fields for your own pictures and the colour buttons are now labelled.
 
 ## Changes in 1.4 (24 December 2026)
 
@@ -135,8 +142,8 @@
 
 ## Installation
 
-1. Download **`Amigravity-1.4.lha`** from [Releases](https://github.com/grzegorzmurdzek/Amigravity/releases).
-2. Unpack on your Amiga (`lha x Amigravity-1.4.lha`) and double-click **`Install-Amigravity`**.
+1. Download **`Amigravity-1.4.1.lha`** from [Releases](https://github.com/grzegorzmurdzek/Amigravity/releases).
+2. Unpack on your Amiga (`lha x Amigravity-1.4.1.lha`) and double-click **`Install-Amigravity`**.
 3. Choose your target drawer, catalogs, presets, clean system defaults, and **select which plugins** to install right away.
 4. Optionally let the Installer add a `SYS:WBStartup` project launcher (with `DONOTWAIT`).
 

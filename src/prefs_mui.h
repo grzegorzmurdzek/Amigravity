@@ -39,6 +39,7 @@ typedef struct McPrefsMui {
     APTR chk_tooltip;
     APTR chk_fold;
     APTR chk_fast;
+    APTR cyc_screens;
     APTR chk_clock;
     APTR sld_lift;          /* icons higher or lower on a skin */
     APTR chk_ops_refresh;

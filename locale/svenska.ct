@@ -1091,3 +1091,36 @@ För valet: Kör kommando.\n{} står för de släppta filerna, till exempel:\nC:LhA x
 MC_MSG_HELP_IT_OPEN
 Programmet som ett klick på tillägget öppnar.
 ;
+MC_MSG_LBL_SCREENS
+Skärmar:
+;
+MC_MSG_SCREENS_WB
+Workbench och kloner
+;
+MC_MSG_SCREENS_ALL
+Alla skärmar
+;
+MC_MSG_LBL_OWN_IMAGE
+Egen bild:
+;
+MC_MSG_BAR_HINT
+En bock visar knappen på listen. En egen bild behövs inte:\nmed tomt fält ritar programmet sin symbol.
+;
+MC_MSG_DOT_ACTIVE
+aktivt:
+;
+MC_MSG_DOT_RUNNING
+startat:
+;
+MC_MSG_LBL_COLORS
+Färger:
+;
+MC_MSG_COL_BG
+bakgrund:
+;
+MC_MSG_COL_TEXT
+text:
+;
+MC_MSG_COL_SEL
+markerat:
+;

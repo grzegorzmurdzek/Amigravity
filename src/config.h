@@ -158,6 +158,7 @@ typedef struct McConfig {
     char dock_sep_image[160];  /* picture for MC_SEP_IMAGE */
     UBYTE dot_act_r, dot_act_g, dot_act_b;
     UBYTE dot_run_r, dot_run_g, dot_run_b;
+    BOOL all_screens;          /* not only the Workbench and public screens */
 } McConfig;
 
 void config_init_defaults(McConfig *cfg);
@@ -168,6 +169,9 @@ void config_load_from_cli(McConfig *cfg, char *preset, ULONG preset_max);
 BOOL config_apply_preset(McConfig *cfg, const char *path);
 BOOL config_load_prefs(McConfig *cfg);
 BOOL config_save_prefs(const McConfig *cfg, BOOL permanent);
+/* Keeps the Ops icon of the main Dock switched on across reboots, without making any
+ * other setting that was only "used" permanent. */
+void config_keep_mc_icon(const McConfig *cfg);
 BOOL config_save_file(const McConfig *cfg, const char *path);
 /* A style is the part of the settings that says how the Dock looks. */
 BOOL config_save_style(const McConfig *cfg, const char *path);

@@ -1091,3 +1091,36 @@ Für die Wahl: Befehl ausführen.\n{} steht für die abgelegten Dateien, z. B.\nC:L
 MC_MSG_HELP_IT_OPEN
 Das Programm, das ein Klick auf dieses Plugin öffnet.
 ;
+MC_MSG_LBL_SCREENS
+Bildschirme:
+;
+MC_MSG_SCREENS_WB
+Workbench und Klone
+;
+MC_MSG_SCREENS_ALL
+Alle Bildschirme
+;
+MC_MSG_LBL_OWN_IMAGE
+Eigenes Bild:
+;
+MC_MSG_BAR_HINT
+Ein Häkchen zeigt den Knopf in der Leiste. Ein eigenes Bild ist nicht nötig:\nbei leerem Feld zeichnet das Programm sein Symbol.
+;
+MC_MSG_DOT_ACTIVE
+aktiv:
+;
+MC_MSG_DOT_RUNNING
+gestartet:
+;
+MC_MSG_LBL_COLORS
+Farben:
+;
+MC_MSG_COL_BG
+Hintergrund:
+;
+MC_MSG_COL_TEXT
+Text:
+;
+MC_MSG_COL_SEL
+Gewählt:
+;

@@ -1091,3 +1091,36 @@ Dotyczy: Uruchamia polecenie.\n{} zastêpuj± upuszczone pliki, np.\nC:LhA x {} RA
 MC_MSG_HELP_IT_OPEN
 Program, który otwiera klikniêcie tej wtyczki.
 ;
+MC_MSG_LBL_SCREENS
+Ekrany:
+;
+MC_MSG_SCREENS_WB
+Workbench i jego klony
+;
+MC_MSG_SCREENS_ALL
+Wszystkie ekrany
+;
+MC_MSG_LBL_OWN_IMAGE
+W³asny obrazek:
+;
+MC_MSG_BAR_HINT
+Zaznaczenie dodaje przycisk na belce. W³asny obrazek nie jest potrzebny:\nprzy pustym polu program sam rysuje symbol.
+;
+MC_MSG_DOT_ACTIVE
+aktywny:
+;
+MC_MSG_DOT_RUNNING
+uruchomiony:
+;
+MC_MSG_LBL_COLORS
+Kolory:
+;
+MC_MSG_COL_BG
+t³o:
+;
+MC_MSG_COL_TEXT
+tekst:
+;
+MC_MSG_COL_SEL
+wskazane:
+;

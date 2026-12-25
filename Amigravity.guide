@@ -1,12 +1,12 @@
 @database "Amigravity.guide"
 @author "Grzegorz Murdzek"
 @(c) "Copyright (c) 2026 Grzegorz Murdzek"
-@$VER: Amigravity.guide 1.4 (24.12.2026)
+@$VER: Amigravity.guide 1.4.1 (25.12.2026)
 @wordwrap
 
-@node Main "Amigravity 1.4 - User Manual"
+@node Main "Amigravity 1.4.1 - User Manual"
 
-    @{b}Amigravity 1.4@{ub}
+    @{b}Amigravity 1.4.1@{ub}
     Modern Dock, Ops Window Overview & Plugins for AmigaOS 3.x (68020+)
     -------------------------------------------------------------------
 
@@ -29,7 +29,7 @@
     @{" Configuration Files         " link Config}   ENV: / ENVARC: reference
     @{" Keyboard Shortcuts          " link Keys}   Quick reference table
     @{" Troubleshooting & FAQ       " link FAQ}   Common questions
-    @{" Latest Changes              " link News}   1.4 of 24.12.2026
+    @{" Latest Changes              " link News}   1.4.1 of 25.12.2026
     @{" Credits & Legal             " link Credits}   Author, history & notes
 
 @endnode
@@ -286,6 +286,9 @@ Choose a section in the list on the left (mouse or cursor keys):
   * @{b}Dock:@{ub} on/off, position, alignment, visibility (Normal / Raise at
     edge / Always on top / Auto-hide), slide speed, folding arrow, fast
     drawing (no steps of animations, coarser window pictures).
+    @{b}Screens@{ub}: "Workbench and its clones" (the default) keeps the windows of
+    the program to the Workbench screen and public screens; "All screens" lets
+    them follow any screen in front. Tooltype: SCREENS=WORKBENCH|ALL.
   * @{b}Style:@{ub} built-in presets + "Save As", background (Auto /
     Transparent / Gray / Dark / Custom / Wallpaper / Skin), frame, opacity
     & menu opacity.
@@ -297,7 +300,7 @@ Choose a section in the list on the left (mouse or cursor keys):
   * @{b}Plugins:@{ub} a checkmark for each plugin in the drawer
     @{i}Plugins/@{ui}: ticked, its icon is in the Dock. With more Docks this is
     for the Dock chosen at the top. The settings of a plugin are in the menu of
-    its icon.
+    its icon. Ops of the main Dock is not on this list, see @{b}Ops@{ub} below.
   * @{b}Windows:@{ub} grouping, open windows filter, second icon image, hover
     preview and its colors.
   * @{b}Ops:@{ub} hotkey, default Ops mode, live auto-refresh, Ops icon toggle.
@@ -372,7 +375,8 @@ SDK header: @{i}sdk/mcbar.h@{ui} (API 1).
 
 Tick them in Preferences -> Plugins, or RMB -> "Add plugin...". Only plugins
 that are in some Dock are loaded; one taken out leaves the memory at once.
-  * @{b}Ops.mcdock@{ub}          Opens the Ops window overview.
+  * @{b}Ops.mcdock@{ub}          Opens the Ops window overview, for extra Docks.
+                       The main Dock has its own Ops icon: Preferences -> Ops.
   * @{b}Clock.mcdock@{ub}        Analog clock (default click: Clock).
   * @{b}DigitalClock.mcdock@{ub} Digital clock (hours over minutes). Its menu:
                        "Time and date only", straight on the Dock, and then
@@ -531,6 +535,17 @@ DONOTWAIT), never copy the binary itself into SYS:WBStartup.
 @endnode
 
 @node News "Latest Changes"
+@{b}Amigravity 1.4.1 - 25.12.2026@{ub}
+
+  * The Dock, the top bar and Ops keep to the Workbench screen and public
+    screens. Over a game or another private screen they stay away. Want them
+    there too: Preferences -> Dock -> "Screens: All screens"
+  * The top bar is shown on public screens as well
+  * Ops in the main Dock has one switch: Preferences -> Ops, or the Dock's
+    menu. An Ops plugin already there becomes that icon, in the same place
+  * Preferences: fields for your own pictures and the colour buttons are now
+    labelled
+
 @{b}Amigravity 1.4 - 24.12.2026@{ub}
 
   * Seven new Dock plugins: Monitor (processor and memory), Disks (free space),
@@ -664,7 +679,7 @@ DONOTWAIT), never copy the binary itself into SYS:WBStartup.
 @endnode
 
 @node Credits "Credits & Legal"
-@{b}Amigravity 1.4@{ub}
+@{b}Amigravity 1.4.1@{ub}
 
   Author:   Grzegorz Murdzek
   Website:  https://amigravity.github.io/

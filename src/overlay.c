@@ -984,12 +984,17 @@ BOOL overlay_open(McOverlay *ov) {
 
     if (ov->is_open) return TRUE;
 
-    win_mgr_capture_front_screen(NULL, ov->cfg->snapshots);
-
-    lock = LockIBase(0);
-    scr = IntuitionBase->FirstScreen;
-    UnlockIBase(lock);
+    scr = win_mgr_home_screen(ov->cfg->all_screens);
     if (!scr) return FALSE;
+    {
+        BOOL behind;
+        lock = LockIBase(0);
+        behind = (BOOL)(scr != IntuitionBase->FirstScreen);
+        UnlockIBase(lock);
+        if (behind) ScreenToFront(scr);      /* asked for over a private screen */
+    }
+
+    win_mgr_capture_front_screen(NULL, ov->cfg->snapshots);
 
     ov->scr = scr;
     alloc_palette(ov);

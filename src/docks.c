@@ -31,12 +31,8 @@ typedef struct McExtra {
 static McExtra *g_x[MC_MAX_EXTRA_DOCKS];   /* slot i holds the Dock with id i+1 */
 static const McConfig *g_main;
 
-static struct Screen *front_screen(void) {
-    struct Screen *scr;
-    ULONG lock = LockIBase(0);
-    scr = IntuitionBase->FirstScreen;
-    UnlockIBase(lock);
-    return scr;
+static struct Screen *home_screen(void) {
+    return win_mgr_home_screen(g_main && g_main->all_screens);
 }
 
 /* "ENV:Amigravity.look1" and so on. */
@@ -74,10 +70,11 @@ static BOOL read_look(McConfig *look, const char *base, int id) {
 
 /* The Dock's own settings, turned into those of a launcher that stays put. */
 static void sync_cfg(McExtra *x) {
-    struct Screen *scr = front_screen();
+    struct Screen *scr = home_screen();
 
     x->cfg = x->look;
     rt_strncpy(x->cfg.ignore_titles, g_main->ignore_titles, sizeof(x->cfg.ignore_titles));
+    x->cfg.all_screens = g_main->all_screens;
     x->cfg.dock_enabled = TRUE;
     x->cfg.dock_style = MC_DOCK_MACOS;
     /* the side the popups open to */
@@ -271,7 +268,7 @@ static void delete_files(int id) {
 }
 
 void docks_add(void) {
-    struct Screen *scr = front_screen();
+    struct Screen *scr = home_screen();
     McExtra *x;
     char name[32], nb[12];
     int id;
