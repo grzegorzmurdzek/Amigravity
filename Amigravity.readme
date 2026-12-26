@@ -2,11 +2,11 @@ Short:        Dock with window control and overview
 Uploader:     grzegorzmurdzek (https://github.com/grzegorzmurdzek/Amigravity)
 Author:       Grzegorz Murdzek
 Type:         util/wb
-Version:      1.4.1
+Version:      1.4.2
 Architecture: m68k-amigaos >= 3.0.0
 Requires:     68020+, util/libs/mui38usr.lha (Preferences); RTG recommended
 
-Amigravity 1.4.1 - Modern Dock & Window Overview for AmigaOS 3.x
+Amigravity 1.4.2 - Modern Dock & Window Overview for AmigaOS 3.x
 ================================================================
 
 Amigravity brings a clean, responsive, customizable Dock, an interactive
@@ -49,6 +49,17 @@ Key Features
     - Built-in default: English
     - Included catalogs: polski (ISO-8859-2 + AmigaPL), deutsch, italiano,
       espanol, portugues, francais, svenska, nederlands, czech
+
+Changes in 1.4.2 (26.12.2026)
+-----------------------------
+* Timer: the countdown is spoken, at 10 minutes, 2:30, 2, 1, 30 seconds,
+  from 10 to 1 and at the end. Voices: Erinome (Polish, English), Charon
+  (Polish), or just the bell. The voices are synthetic (Google Gemini)
+* Timer: seconds too. "Another time..." has 15 s, 30 s and two sliders;
+  the menu offers 1, 2, 3, 5, 10 and 15 minutes
+* Timer: the end is no longer lost when a window of the plugin is open
+* Each voice is one file, Plugins/Timer_<name>.voice, so an update made from
+  the program brings the voices too
 
 Changes in 1.4.1 (25.12.2026)
 -----------------------------

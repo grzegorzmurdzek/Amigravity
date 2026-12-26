@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://amigravity.github.io/"><strong>Website &amp; Live Demo Video (EN / PL)</strong></a> &middot;
-  <a href="https://github.com/grzegorzmurdzek/Amigravity/releases/download/v1.4.1/Amigravity-1.4.1.lha"><strong>Download v1.4.1 (.lha)</strong></a> &middot;
+  <a href="https://github.com/grzegorzmurdzek/Amigravity/releases/download/v1.4.2/Amigravity-1.4.2.lha"><strong>Download v1.4.2 (.lha)</strong></a> &middot;
   <a href="Amigravity.guide">AmigaGuide Manual</a> &middot;
   <a href="Amigravity.readme">Aminet .readme</a> &middot;
   <a href="LICENSE">MIT License</a>
@@ -34,6 +34,13 @@
 - **Presets & 3D glass skins** — `Default`, `Clear Glass`, `Glass`, `Glass Table`, `Graphite`, `Midnight`, `Silver`, `Slate Blue`, and `Compact Bar`.
 - **Extensible C Plugin SDK** — Screenbar plugins (`*.mcbar`: clock, free RAM) and live Dock icon plugins (`*.mcdock`: Ops, analog clock, digital clock, calendar, processor and memory, free disk space, screenshots, timer, trash, clipboard, note, a live magnifier and a restart panel). See `sdk/` and `plugins/`.
 - **10 languages (`locale.library`)** — English built-in default + compiled catalogs for `polski` (ISO-8859-2 + AmigaPL), `deutsch`, `italiano`, `español`, `português`, `français`, `svenska`, `nederlands`, and `czech`.
+
+## Changes in 1.4.2 (26 December 2026)
+
+- **Timer** speaks the countdown: at 10 minutes, 2:30, 2, 1, 30 seconds, from 10 to 1 and at the end. Voices: Erinome (Polish, English), Charon (Polish), or just the bell. The voices are synthetic, made with Google Gemini.
+- Times in seconds too: "Another time..." has 15 s, 30 s and two sliders. The menu offers 1, 2, 3, 5, 10 and 15 minutes.
+- The end of a countdown is no longer lost when a window of the plugin is open.
+- Each voice is one file, `Plugins/Timer_<name>.voice`, so an update made from the program brings the voices too.
 
 ## Changes in 1.4.1 (25 December 2026)
 
@@ -142,8 +149,8 @@
 
 ## Installation
 
-1. Download **`Amigravity-1.4.1.lha`** from [Releases](https://github.com/grzegorzmurdzek/Amigravity/releases).
-2. Unpack on your Amiga (`lha x Amigravity-1.4.1.lha`) and double-click **`Install-Amigravity`**.
+1. Download **`Amigravity-1.4.2.lha`** from [Releases](https://github.com/grzegorzmurdzek/Amigravity/releases).
+2. Unpack on your Amiga (`lha x Amigravity-1.4.2.lha`) and double-click **`Install-Amigravity`**.
 3. Choose your target drawer, catalogs, presets, clean system defaults, and **select which plugins** to install right away.
 4. Optionally let the Installer add a `SYS:WBStartup` project launcher (with `DONOTWAIT`).
 
