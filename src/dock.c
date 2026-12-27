@@ -3036,16 +3036,23 @@ static WORD icon_margin(const McDock *dk, WORD isz) {
 
 /* Names under the icons: whether there is room for them at all, and whether this one
  * is shown. An icon without its name sits in the middle. */
-static BOOL label_room(const McDock *dk) {
+static BOOL base_label_room(const McDock *dk) {
     int i;
     if (dk->cfg->dock_show_labels) return TRUE;
     for (i = 0; i < dk->pinned_count; i++) if (dk->pinned[i].x.caption == MC_CAPTION_SHOW) return TRUE;
     return FALSE;
 }
 
+static BOOL label_room(const McDock *dk) {
+    if (dk->labels_auto_hidden) return FALSE;
+    return base_label_room(dk);
+}
+
 static BOOL shows_label(const McDock *dk, const McDockGroup *g) {
-    UBYTE c = (g->is_pinned && g->pinned_idx >= 0 && g->pinned_idx < dk->pinned_count)
-              ? dk->pinned[g->pinned_idx].x.caption : MC_CAPTION_COMMON;
+    UBYTE c;
+    if (dk->labels_auto_hidden) return FALSE;
+    c = (g->is_pinned && g->pinned_idx >= 0 && g->pinned_idx < dk->pinned_count)
+        ? dk->pinned[g->pinned_idx].x.caption : MC_CAPTION_COMMON;
     return (BOOL)(c == MC_CAPTION_COMMON ? dk->cfg->dock_show_labels : c == MC_CAPTION_SHOW);
 }
 
@@ -3297,6 +3304,60 @@ static void compute_dock_geometry(McDock *dk, struct Screen *scr, int n_items,
     *out_y = dy;
     *out_w = dw;
     *out_h = dh;
+}
+
+static BOOL dock_overlaps_wb_window_unlocked(const McDock *dk, WORD dx0, WORD dy0, WORD dx1, WORD dy1) {
+    struct Window *w;
+    struct Task *self = FindTask(NULL);
+
+    if (!dk->scr) return FALSE;
+    for (w = dk->scr->FirstWindow; w != NULL; w = w->NextWindow) {
+        if (w == dk->win || w == dk->sub_win || w == dk->tt_win ||
+            w == dk->popup.win || w == dk->fl_win || w == dk->edge_win) continue;
+        if (w->Flags & WFLG_BACKDROP) continue;
+        /* Ignore Amigravity's own windows (Prefs, Ops, other Docks). */
+        if (w->UserPort && (w->UserPort->mp_Flags & PF_ACTION) == PA_SIGNAL &&
+            w->UserPort->mp_SigTask == self) continue;
+        if (w->LeftEdge < dx1 && (WORD)(w->LeftEdge + w->Width) > dx0 &&
+            w->TopEdge < dy1 && (WORD)(w->TopEdge + w->Height) > dy0) {
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+/* Uses the full (with-labels) Dock rect so shrinking never causes a bounce loop. */
+static BOOL dock_wants_auto_hide_labels(McDock *dk, struct Screen *scr, int n_items) {
+    WORD dx, dy, dw, dh;
+    WORD save_dx, save_dy, save_gap;
+    BOOL save_first, save_hid, overlaps;
+    ULONG lock;
+
+    if (!scr || !dk->cfg->dock_hide_labels_overlap ||
+        dk->cfg->dock_style != MC_DOCK_MACOS ||
+        !base_label_room(dk)) {
+        return FALSE;
+    }
+
+    save_dx = dk->fold_dx;
+    save_dy = dk->fold_dy;
+    save_gap = dk->fold_gap;
+    save_first = dk->knob_first;
+    save_hid = dk->labels_auto_hidden;
+
+    dk->labels_auto_hidden = FALSE;
+    compute_dock_geometry(dk, scr, n_items, &dx, &dy, &dw, &dh);
+
+    dk->fold_dx = save_dx;
+    dk->fold_dy = save_dy;
+    dk->fold_gap = save_gap;
+    dk->knob_first = save_first;
+    dk->labels_auto_hidden = save_hid;
+
+    lock = LockIBase(0);
+    overlaps = dock_overlaps_wb_window_unlocked(dk, dx, dy, (WORD)(dx + dw), (WORD)(dy + dh));
+    UnlockIBase(lock);
+    return overlaps;
 }
 
 /* Popups of a horizontal Dock open above it, or below when there is no room. */
@@ -3559,6 +3620,7 @@ static BOOL draw_dock_into_rp(McDock *dk, struct RastPort *rp, WORD W, WORD H) {
 #define cached g_dock_cached
 
     key = hash_more(2166136261UL, dk->cfg, sizeof(*dk->cfg));
+    key = hash_more(key, &dk->labels_auto_hidden, sizeof(dk->labels_auto_hidden));
     key = hash_more(key, &bgp, sizeof(bgp));
     key = hash_more(key, &dk->pen_bg, (ULONG)((UBYTE *)&dk->active_allocated - (UBYTE *)&dk->pen_bg));
     key = hash_more(key, &W, sizeof(W));
@@ -5030,6 +5092,7 @@ BOOL dock_open(McDock *dk) {
     dk->last_sig = win_mgr_get_state_signature(dk->cfg->show_backdrop, dk->cfg->show_docks,
                                                dk->cfg->ignore_titles, FALSE);
 
+    dk->labels_auto_hidden = dock_wants_auto_hide_labels(dk, scr, dk->group_count);
     compute_dock_geometry(dk, scr, dk->group_count, &dx, &dy, &dw, &dh);
 
     ensure_wallpaper_loaded(dk);
@@ -5137,6 +5200,7 @@ void dock_reapply_layout_and_bg(McDock *dk, BOOL recapture_bg) {
         alloc_dock_palette(dk);
         ensure_wallpaper_loaded(dk);
         rebuild_dock_groups(dk);
+        dk->labels_auto_hidden = dock_wants_auto_hide_labels(dk, dk->scr, dk->group_count);
         compute_dock_geometry(dk, dk->scr, dk->group_count, &dx, &dy, &dw, &dh);
 
         if (uses_rtg_rgb_compositor(dk)) {
@@ -5580,6 +5644,7 @@ void dock_refresh_if_changed(McDock *dk, BOOL force) {
     WORD dx, dy, dw, dh;
     struct Screen *front;
     ULONG lock;
+    BOOL old_hide;
 
     if (!dk->is_open || !dk->win) return;
     if (!force && (dk->popup.is_open || dk->sub_open ||
@@ -5604,18 +5669,21 @@ void dock_refresh_if_changed(McDock *dk, BOOL force) {
     dk->last_cx_sig = cx_sig;
     if (dk->tt_win) close_tooltip(dk);
     old_n = morph_snapshot(dk, g_morph_old);
+    old_hide = dk->labels_auto_hidden;
     win_mgr_collect(&dk->wins, NULL, dk->cfg->show_backdrop, dk->cfg->show_docks,
                     dk->cfg->ignore_titles, FALSE);
     rebuild_dock_groups(dk);
+    dk->labels_auto_hidden = dock_wants_auto_hide_labels(dk, dk->scr, dk->group_count);
     compute_dock_geometry(dk, dk->scr, dk->group_count, &dx, &dy, &dw, &dh);
 
     if (uses_rtg_rgb_compositor(dk) &&
         (dx != dk->win->LeftEdge || dy != dk->win->TopEdge ||
          dw != dk->win->Width || dh != dk->win->Height ||
+         old_hide != dk->labels_auto_hidden ||
          morph_items_differ(dk, g_morph_old, old_n))) {
         BOOL fresh;
         lock = LockIBase(0);
-        fresh = dk->bg_recapture_ticks > 0 ||
+        fresh = old_hide != dk->labels_auto_hidden || dk->bg_recapture_ticks > 0 ||
                 compute_dock_overlap_unlocked(dk) != dk->last_overlap_sig;
         UnlockIBase(lock);
         if (dock_morph(dk, g_morph_old, old_n, fresh)) return;
@@ -6250,6 +6318,16 @@ void dock_tick(McDock *dk, struct Window *ov_win, struct Window *prefs_win) {
         int n = morph_snapshot(dk, g_morph_old);
         if (!dock_morph(dk, g_morph_old, n, TRUE)) dock_reopen_fresh_bg(dk);
         return;
+    }
+
+    if (layers_free && !blocked_by_ui && !dk->lmb_down && !dk->win_drag && !dk->win_follow) {
+        BOOL want_hide = dock_wants_auto_hide_labels(dk, dk->scr, dk->group_count);
+        if (want_hide != dk->labels_auto_hidden) {
+            int n = morph_snapshot(dk, g_morph_old);
+            dk->labels_auto_hidden = want_hide;
+            if (!dock_morph(dk, g_morph_old, n, TRUE)) dock_reopen_fresh_bg(dk);
+            return;
+        }
     }
 
     if (layers_free && need_raise && win_mgr_is_covered(dk->win)) {

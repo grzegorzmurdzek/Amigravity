@@ -1124,3 +1124,6 @@ Text:
 MC_MSG_COL_SEL
 Gewählt:
 ;
+MC_MSG_LBL_HIDE_LABELS_OVERLAP
+Bei Fensterüberdeckung ausblenden:
+;

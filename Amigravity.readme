@@ -2,11 +2,11 @@ Short:        Dock with window control and overview
 Uploader:     grzegorzmurdzek (https://github.com/grzegorzmurdzek/Amigravity)
 Author:       Grzegorz Murdzek
 Type:         util/wb
-Version:      1.4.2
+Version:      1.4.3
 Architecture: m68k-amigaos >= 3.0.0
 Requires:     68020+, util/libs/mui38usr.lha (Preferences); RTG recommended
 
-Amigravity 1.4.2 - Modern Dock & Window Overview for AmigaOS 3.x
+Amigravity 1.4.3 - Modern Dock & Window Overview for AmigaOS 3.x
 ================================================================
 
 Amigravity brings a clean, responsive, customizable Dock, an interactive
@@ -49,6 +49,13 @@ Key Features
     - Built-in default: English
     - Included catalogs: polski (ISO-8859-2 + AmigaPL), deutsch, italiano,
       espanol, portugues, francais, svenska, nederlands, czech
+
+Changes in 1.4.3 (28.12.2026)
+-----------------------------
+* Labels: new option "Hide when overlapping a window" (Preferences ->
+  Labels, key DOCK_LABELS_HIDE_OVERLAP). While the Dock overlaps another
+  window on Workbench, icon labels are hidden and the Dock shrinks.
+  Backdrop windows and Amigravity's own windows do not trigger it.
 
 Changes in 1.4.2 (26.12.2026)
 -----------------------------

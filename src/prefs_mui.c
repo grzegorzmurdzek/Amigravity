@@ -1560,6 +1560,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     pm->sld_tile_pad    = make_slider(0, 12, (LONG)pm->live_cfg->dock_tile_pad);
     pm->sld_spacing     = make_slider(0, 24, (LONG)pm->live_cfg->dock_spacing);
     pm->chk_labels      = make_check(pm->live_cfg->dock_show_labels);
+    pm->chk_labels_overlap = make_check(pm->live_cfg->dock_hide_labels_overlap);
     pm->chk_tooltip     = make_check(pm->live_cfg->dock_tooltip);
     pm->chk_fold        = make_check(pm->live_cfg->dock_fold);
     pm->chk_fast        = make_check(pm->live_cfg->fast_draw);
@@ -1786,7 +1787,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     }
 
     {
-        struct TagItem t[34];
+        struct TagItem t[38];
         int k = 0;
         t[k].ti_Tag = MUIA_Frame;              t[k++].ti_Data = MUIV_Frame_Group;
         t[k].ti_Tag = MUIA_FrameTitle;         t[k++].ti_Data = (ULONG)mc_str(MC_MSG_GRP_LABELS);
@@ -1796,6 +1797,8 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
         t[k].ti_Tag = MUIA_Group_VertSpacing;  t[k++].ti_Data = 4;
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_SHOW_LABELS));
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pm->chk_labels);
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_HIDE_LABELS_OVERLAP));
+        t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_left_row(pm->chk_labels_overlap);
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label2(mc_str(MC_MSG_LBL_COLOR_MODE));
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)cyc_face(pm->cyc_lbl_mode);
         t[k].ti_Tag = MUIA_Group_Child;        t[k++].ti_Data = (ULONG)make_label(mc_str(MC_MSG_LBL_CUSTOM_COLOR));
@@ -2110,6 +2113,7 @@ BOOL prefs_mui_open(McPrefsMui *pm) {
     mui_notify_retid(pm->sld_tile_pad, MUIA_Slider_Level, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
     mui_notify_retid(pm->sld_spacing, MUIA_Slider_Level, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
     mui_notify_retid(pm->chk_labels, MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
+    mui_notify_retid(pm->chk_labels_overlap, MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
     mui_notify_retid(pm->chk_tooltip, MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
     mui_notify_retid(pm->chk_fold, MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
     mui_notify_retid(pm->chk_fast, MUIA_Selected, MUIV_EveryTime, pm->app, RET_PREFS_PREVIEW);
@@ -2288,6 +2292,7 @@ static void read_widgets_to_cfg(McPrefsMui *pm, McConfig *cfg, BOOL *popkey_chan
     cfg->dock_tile_pad           = (UBYTE)get_mui_attr(pm->sld_tile_pad, MUIA_Slider_Level);
     cfg->dock_spacing            = (UBYTE)get_mui_attr(pm->sld_spacing, MUIA_Slider_Level);
     cfg->dock_show_labels        = (BOOL)get_mui_attr(pm->chk_labels, MUIA_Selected);
+    cfg->dock_hide_labels_overlap = (BOOL)get_mui_attr(pm->chk_labels_overlap, MUIA_Selected);
     cfg->dock_tooltip            = (BOOL)get_mui_attr(pm->chk_tooltip, MUIA_Selected);
     cfg->dock_fold               = (BOOL)get_mui_attr(pm->chk_fold, MUIA_Selected);
     cfg->all_screens             = (BOOL)(get_mui_attr(pm->cyc_screens, MUIA_Cycle_Active) == 1);

@@ -1124,3 +1124,6 @@ tekst:
 MC_MSG_COL_SEL
 wskazane:
 ;
+MC_MSG_LBL_HIDE_LABELS_OVERLAP
+Ukryj, gdy zas³ania okno:
+;

@@ -1124,3 +1124,6 @@ texto:
 MC_MSG_COL_SEL
 seleção:
 ;
+MC_MSG_LBL_HIDE_LABELS_OVERLAP
+Ocultar sobre uma janela:
+;

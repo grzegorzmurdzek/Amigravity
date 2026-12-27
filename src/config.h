@@ -114,6 +114,7 @@ typedef struct McConfig {
     UBYTE dock_visibility;
     UBYTE dock_slide;
     BOOL dock_show_labels;
+    BOOL dock_hide_labels_overlap;
     BOOL dock_tooltip;
     BOOL dock_transparent_icons;
     UBYTE dock_bg_mode;

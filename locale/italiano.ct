@@ -1124,3 +1124,6 @@ testo:
 MC_MSG_COL_SEL
 selezione:
 ;
+MC_MSG_LBL_HIDE_LABELS_OVERLAP
+Nascondi se copre una finestra:
+;

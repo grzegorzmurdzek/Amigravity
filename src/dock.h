@@ -126,6 +126,7 @@ typedef struct McDock {
     int group_count;
     ULONG last_sig;
     ULONG last_overlap_sig;
+    BOOL labels_auto_hidden;    /* hidden while the Dock overlaps a Workbench window */
     int bg_recapture_ticks;
 
     /* Palette pens (for non-RTG / text / indicators) */

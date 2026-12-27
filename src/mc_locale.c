@@ -393,6 +393,7 @@ static const char *const g_en_strings[MC_MSG_COUNT] = {
     "background:", /* MC_MSG_COL_BG */
     "text:", /* MC_MSG_COL_TEXT */
     "selected:", /* MC_MSG_COL_SEL */
+    "Hide when overlapping a window:", /* MC_MSG_LBL_HIDE_LABELS_OVERLAP */
 };
 
 /* Small transcode pool if Polish AmigaPL locale is detected with ISO-8859-2 catalog */

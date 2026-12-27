@@ -405,6 +405,7 @@ typedef enum McStrId {
     MC_MSG_COL_BG,
     MC_MSG_COL_TEXT,
     MC_MSG_COL_SEL,
+    MC_MSG_LBL_HIDE_LABELS_OVERLAP,
     MC_MSG_COUNT
 } McStrId;
 
