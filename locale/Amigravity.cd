@@ -1121,3 +1121,6 @@ text:
 MC_MSG_COL_SEL (373//)
 selected:
 ;
+MC_MSG_LBL_HIDE_LABELS_OVERLAP (374//)
+Hide when overlapping a window:
+;

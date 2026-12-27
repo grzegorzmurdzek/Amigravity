@@ -312,6 +312,7 @@ static void apply_kv(McConfig *cfg, const char *key, const char *val) {
         cfg->edge_raise = (cfg->dock_visibility == MC_DOCK_VIS_EDGE_RAISE);
     }
     else if (rt_stricmp(key, "DOCK_LABELS") == 0) cfg->dock_show_labels = parse_bool((CONST_STRPTR)val, cfg->dock_show_labels);
+    else if (rt_stricmp(key, "DOCK_LABELS_HIDE_OVERLAP") == 0) cfg->dock_hide_labels_overlap = parse_bool((CONST_STRPTR)val, cfg->dock_hide_labels_overlap);
     else if (rt_stricmp(key, "DOCK_TOOLTIP") == 0) cfg->dock_tooltip = parse_bool((CONST_STRPTR)val, cfg->dock_tooltip);
     else if (rt_stricmp(key, "DOCK_TRANS_ICONS") == 0) cfg->dock_transparent_icons = parse_bool((CONST_STRPTR)val, cfg->dock_transparent_icons);
     else if (rt_stricmp(key, "DOCK_BG") == 0) cfg->dock_bg_mode = parse_bg_mode((CONST_STRPTR)val, cfg->dock_bg_mode);
@@ -440,6 +441,7 @@ void config_init_defaults(McConfig *cfg) {
     cfg->dock_visibility = MC_DOCK_VIS_NORMAL;
     cfg->dock_slide = MC_SLIDE_FAST;
     cfg->dock_show_labels = TRUE;
+    cfg->dock_hide_labels_overlap = FALSE;
     cfg->dock_tooltip = FALSE;
     cfg->dock_transparent_icons = TRUE;
     cfg->dock_bg_mode = MC_BG_CUSTOM;
@@ -902,6 +904,7 @@ static const char *format_prefs(const McConfig *cfg) {
         append_kv_str(out, sizeof(out), "DOCK_SLIDE", slide_names[cfg->dock_slide & 3]);
     }
     append_kv_str(out, sizeof(out), "DOCK_LABELS", cfg->dock_show_labels ? "YES" : "NO");
+    append_kv_str(out, sizeof(out), "DOCK_LABELS_HIDE_OVERLAP", cfg->dock_hide_labels_overlap ? "YES" : "NO");
     append_kv_str(out, sizeof(out), "DOCK_TOOLTIP", cfg->dock_tooltip ? "YES" : "NO");
     append_kv_str(out, sizeof(out), "DOCK_TRANS_ICONS", cfg->dock_transparent_icons ? "YES" : "NO");
 
@@ -1003,7 +1006,7 @@ BOOL config_save_file(const McConfig *cfg, const char *path) {
 /* The keys a style carries: how the Dock looks, not where it is or what it does. */
 static const char *const style_keys[] = {
     "DOCK_STYLE", "DOCK_ICON_SIZE", "DOCK_PADDING", "DOCK_TILE_PADDING", "DOCK_SPACING", "DOCK_SKIN_LIFT",
-    "DOCK_LABELS",
+    "DOCK_LABELS", "DOCK_LABELS_HIDE_OVERLAP",
     "DOCK_TRANS_ICONS", "DOCK_BG", "DOCK_FRAME", "DOCK_OPACITY", "DOCK_COLOR", "DOCK_WALLPAPER",
     "DOCK_LABEL_CUSTOM", "DOCK_LABEL_COLOR", "DOCK_LABEL_SHADOW", "DOCK_SHADOW_COLOR",
     "DOCK_HIGHLIGHT", "DOCK_DOT_STYLE", "DOCK_DOT_COLOR_ACTIVE", "DOCK_DOT_COLOR",

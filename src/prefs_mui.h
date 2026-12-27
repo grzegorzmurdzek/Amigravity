@@ -36,6 +36,7 @@ typedef struct McPrefsMui {
     APTR cyc_iconsz;
     APTR sld_padding;
     APTR chk_labels;
+    APTR chk_labels_overlap;
     APTR chk_tooltip;
     APTR chk_fold;
     APTR chk_fast;
